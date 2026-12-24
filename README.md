@@ -8,9 +8,10 @@ plan. No Python, no local AI models.
 > version, including Linux and Omarchy support, is kept on the
 > [`python-legacy`](../../tree/python-legacy) branch and the `python-final-v22` tag.
 
-## What works today (milestone 1)
+## What works today (milestones 0 to 2)
 
-Type a command at Kayra's prompt:
+Type a command at Kayra's prompt. Known commands run locally; anything else goes to Claude
+Code (install it and sign in once), which can act on your PC through Kayra's tools:
 
 | You type | Kayra does |
 | --- | --- |
@@ -25,7 +26,12 @@ Type a command at Kayra's prompt:
 | `undo` | Puts back the last volume, brightness, window or Wi-Fi change |
 | `go to sleep`, `wake up`, `stop listening`, `exit` | Kayra's own lifecycle |
 
-Voice, Claude answers, the new UI and the Chrome bridge come in the next milestones.
+| Anything else ("open calculator and type 12 plus 5", "tell me a fun fact") | Claude answers or uses Kayra's tools; risky steps still ask you |
+
+Voice, the new UI and the Chrome bridge come next. See [docs/roadmap.md](docs/roadmap.md).
+
+Your own apps and websites go in `%APPDATA%\Kayra\catalog.toml` (same shape as
+[the built-in list](crates/kayra-core/data/catalog.toml)).
 
 ## Build and run
 
@@ -33,10 +39,12 @@ Voice, Claude answers, the new UI and the Chrome bridge come in the next milesto
 cargo build --release -p kayra
 target\release\kayra.exe            # tray icon + typed commands
 target\release\kayra.exe doctor     # check this PC
+claude mcp add kayra -- C:\path\to\kayra.exe mcp   # optional: Kayra's tools in your own Claude Code
 ```
 
-See [docs/windows-testing.md](docs/windows-testing.md) for the full checklist and
-[docs/architecture.md](docs/architecture.md) for how it fits together.
+See [docs/windows-testing.md](docs/windows-testing.md) for the full checklist,
+[docs/architecture.md](docs/architecture.md) for how it fits together, and
+[AGENTS.md](AGENTS.md) if you're changing the code (with an AI or by hand).
 
 ## Repository layout
 

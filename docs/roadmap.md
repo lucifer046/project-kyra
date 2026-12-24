@@ -1,0 +1,58 @@
+# Roadmap
+
+Status of every feature in the rebuild. **Done** means written, compile-checked for Windows
+and unit tested where the code is platform-independent; it still needs your Windows check
+(`docs/windows-testing.md`). **Pending** means deliberately not started: the major parts
+(PC control, automations, core, brain) come first.
+
+Decisions (2026-12-24): Claude is the only brain; Windows voices only; `main` switches to Rust
+after milestone 5; no hand gestures.
+
+## Done
+
+| Feature | Where |
+| --- | --- |
+| Python version saved (`python-legacy`, `python-final-v22`) | git |
+| Cargo workspace, Windows CI, README / AGENTS / CLAUDE | root, `.github/` |
+| Safety gate: ALLOW/CONFIRM/DENY, power-target rule, bound confirmations, audit | `kayra-policy` |
+| Local router: lifecycle words and fast PC basics | `kayra-router` |
+| PC control: apps, sites, volume, mute, brightness, windows, media keys, hotkeys, typing, screenshots, battery, system info, lock, shutdown, restart, sign out, sleep, Wi-Fi | `kayra-hands` |
+| Undo for volume, mute, brightness, window moves, closed apps, Wi-Fi, pending shutdown | `kayra-hands`, `kayra-core` |
+| Timers | `kayra-core` |
+| App and website catalogue as data, with user overrides | `kayra-core/data/catalog.toml` |
+| Tray icon, Ctrl+. stop hotkey, typed commands, `kayra run/actions/doctor/mcp` | `kayra` |
+| Audit and undo logs in SQLite | `kayra-store` |
+| Brain: Claude Code headless, streaming sentences, interrupt, idle close, spoken errors | `kayra-brain` |
+| Tool catalogue for Claude (19 tools), every call through the gate | `kayra-core/src/tools.rs` |
+| Kayra as an MCP server, bridged to the running core | `kayra-mcp` |
+| Speech spike and dev identity packaging | `kayra-voice`, `packaging/windows/dev-identity` |
+
+## Next (major)
+
+| Feature | Milestone | Notes |
+| --- | --- | --- |
+| Windows wake word, dictation and voices behind the voice traits; barge-in | 3 | Spike results decide packaging |
+| Warm the brain on the wake word | 3 | `ClaudeBrain::warm` exists |
+| Routines and triggers ("when the download finishes, shut down", time, battery, app closed) | 6 | Stored as TOML; Claude can create them through a tool |
+| Clipboard actions ("summarise what I copied") | 2 | Tool that reads the clipboard for Claude, with the user's ask |
+| Screen reading with UI Automation and Windows OCR ("click Submit") | 6 | Screenshot to Claude only after a yes |
+| Slint UI: orb, command bar, dashboard | 4 | Separate `kayra-ui.exe` |
+| Chrome bridge server in Rust (extension unchanged) | 5 | Protocol notes in `docs/legacy/` |
+
+## Pending (not started on purpose)
+
+- Memory and learned names in SQLite; "no, the other one"; forget commands.
+- Backups and restore of memory, names, recipes, settings.
+- Deep research (6 stages, Markdown + HTML report) on a Sonnet web brain.
+- Page agent and saved recipes in Chrome.
+- Proactive suggestions and presence.
+- Desktop notifications inbox.
+- Dictation into any app.
+- Coding desk (start or message a Claude Code session in a folder).
+- MSIX installer, automatic updates, v2.0.0 release.
+- Settings for hotkeys other than stop (push-to-talk, command bar, dashboard) once voice and UI exist.
+
+## Dropped
+
+Linux and Omarchy support, local models (LM Studio, Kokoro by default), the text emotion
+engine, hand gestures. All remain on the `python-legacy` branch.

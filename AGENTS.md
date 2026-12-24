@@ -8,12 +8,36 @@ Kayra is a Windows-only assistant written in Rust. Read `docs/architecture.md` f
 Python version on `python-legacy` is the reference for behaviour when porting a feature;
 `docs/history/UPDATE_V*.md` explains why each behaviour exists.
 
+## Design direction
+
+- Prefer AI decisions over hard-coded rules. The router handles only fast, safe basics; new
+  abilities go in as tools Claude can call (`crates/kayra-core/src/tools.rs`), not as more
+  phrase patterns.
+- Prefer data over code: app and website names live in `crates/kayra-core/data/catalog.toml`.
+- Safety is the exception: the rules in `kayra-policy` are deliberately hard-coded and tested.
+- Build the major parts first (PC control, automations, core, brain). Put everything else in
+  `docs/roadmap.md` under Pending instead of half-building it.
+
+## Recipes
+
+- **New PC ability**: action handler in `crates/kayra-hands/src/win/mod.rs` and its module →
+  tool in `crates/kayra-core/src/tools.rs` (+ test) → policy rule in `kayra-policy` if it is
+  risky → router pattern only if it's a fast basic → note it in `docs/roadmap.md`.
+- **New app or website name**: edit `crates/kayra-core/data/catalog.toml`. No code.
+- **New safety rule**: `crates/kayra-policy/src/classify.rs` + test.
+- **Change Claude's flags**: `claude_args` in `crates/kayra-brain/src/claude.rs` only.
+
+## Where to look
+
+`docs/README.md` indexes the docs. Each crate has a `README.md`; each module starts with a doc
+comment. `docs/porting-from-python.md` maps old Python modules to new crates.
+
 ## Layout rules
 
 - Keep the repo root small: `crates/`, `extension/`, `docs/`, `packaging/`, `.github/` and the
   root files only. New code goes in a crate under `crates/`; new docs under `docs/`.
-- One crate per concern. Crates other than `kayra` and `kayra-hands` must not call Windows
-  APIs, so their tests run anywhere.
+- One crate per concern. Only `kayra`, `kayra-hands` and `kayra-voice` call Windows APIs, so
+  every other crate's tests run anywhere.
 - `extension/kayra-bridge/` keeps its WebSocket protocol (port 17893, origin check)
   unchanged; the Rust server adapts to it, not the other way round.
 

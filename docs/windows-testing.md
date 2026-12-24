@@ -51,8 +51,24 @@ Start `target\release\kayra.exe` from a terminal. Type these at the `>` prompt:
 Also worth a try: `mute`, `volume up`, `next song`, `minimize`, `show desktop`,
 `turn off wifi` (asks first), `what time is it`, `system info`, `go to sleep`, `exit`.
 
+## Milestone 2: brain and MCP
+
+Install Claude Code and sign in once (`claude`), then restart Kayra.
+
+- [ ] `kayra doctor` shows Claude Code and a successful brain test turn.
+- [ ] `tell me a fun fact about space` prints an answer within about 3 seconds.
+- [ ] `open calculator and type 12 plus 5`: Claude opens Calculator and types it; `kayra actions`
+      shows each step with source `brain`.
+- [ ] Ask Claude to shut down the computer: Kayra asks you, and `no` cancels.
+- [ ] With Wi-Fi off, a question gets the offline sentence and `open notepad` still works.
+- [ ] Rename claude so it can't be found: Kayra says it needs Claude Code, PC commands still work.
+- [ ] `claude mcp add kayra -- <path>\kayra.exe mcp`, then in your own Claude Code session ask it
+      to open Notepad through Kayra.
+- [ ] After 10 idle minutes the claude process has closed (Task Manager).
+
 ## What was only compile-checked in the cloud
 
 Everything that calls Windows: the tray and hotkeys, every action in `kayra-hands`, the
-speech spike and `register.ps1`. If one fails, `kayra actions` and the log in
+speech spike and `register.ps1`. The brain was tested with a fake `claude` script, not the
+real CLI. If one fails, `kayra actions` and the log in
 `%LOCALAPPDATA%\Kayra\logs` say what Windows answered.

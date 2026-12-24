@@ -3,6 +3,10 @@
 Kayra is a small Rust program for Windows 10 and 11. Known commands are handled on the PC in
 milliseconds; everything else goes to Claude Code running headless on your own Claude plan.
 
+The design leans on the AI rather than on hard-coded rules: the local router only covers fast,
+safe basics, the app and website lists are data (`catalog.toml`), and anything else is Claude's
+decision, made with Kayra's tools. Safety is the part that stays hard-coded on purpose.
+
 ```
  voice / typed text
         │
@@ -27,11 +31,23 @@ milliseconds; everything else goes to Claude Code running headless on your own C
 | `crates/kayra-policy` | Safety gate: ALLOW/CONFIRM/DENY, bound confirmations, audit ring | Milestone 1 |
 | `crates/kayra-hands` | PC control on Win32, Core Audio, WMI, WinRT radios, GDI; `FakeHands` for tests | Milestone 1 |
 | `crates/kayra-store` | SQLite audit log and undo log (memory, names, recipes later) | Milestone 1 |
-| `crates/kayra-brain` | `Brain` trait and sentence splitter; Claude adapter in milestone 2 | Interface only |
+| `crates/kayra-brain` | `Brain` trait, Claude Code headless adapter, sentence splitter | Milestone 2 |
+| `crates/kayra-mcp` | `kayra mcp`: Kayra's tools over MCP, bridged to the running core | Milestone 2 |
 | `crates/kayra-voice` | `WakeWord`, `SpeechIn`, `SpeechOut` traits and the speech spike | Milestone 0 spike |
 
-Coming with later milestones: the MCP server (2), the Slint UI as `kayra-ui.exe` (4) and the
-Chrome bridge server (5). Each arrives as its own crate under `crates/`.
+Coming with later milestones: the Slint UI as `kayra-ui.exe` (4) and the Chrome bridge
+server (5). Each arrives as its own crate under `crates/`. See `roadmap.md`.
+
+## How a question reaches Claude and comes back as an action
+
+1. "Open calculator and type 12 plus 5" doesn't match a router pattern, so it goes to the brain.
+2. `ClaudeBrain` sends it to the warm `claude -p` process (stream-json, model haiku).
+3. Claude calls `mcp__kayra__open_app` and `mcp__kayra__type_text`. Claude Code runs
+   `kayra.exe mcp`, which forwards each call to the running core over the loopback endpoint.
+4. `Core::call_tool` maps the call to an `Action` (`crates/kayra-core/src/tools.rs`) and runs it
+   through the same gate as a typed command. A confirm-level call asks you out loud; the brain
+   is told to wait, and only your own "yes" runs it.
+5. Claude's answer streams back and is spoken sentence by sentence.
 
 ## Where things live on your PC
 
@@ -40,6 +56,9 @@ Chrome bridge server (5). Each arrives as its own crate under `crates/`.
 | `%APPDATA%\Kayra\config.toml` | Settings, hand-editable. Every field is optional. |
 | `%LOCALAPPDATA%\Kayra\kayra.db` | Audit log and undo log (SQLite). No secrets. |
 | `%LOCALAPPDATA%\Kayra\logs\` | Daily log files. `KAYRA_LOG=debug` for more detail. |
+| `%APPDATA%\Kayra\catalog.toml` | Your own apps and websites (optional, overrides the built-in list). |
+| `%LOCALAPPDATA%\Kayra\brain\` | The brain's working folder and its MCP config. |
+| `%LOCALAPPDATA%\Kayra\core-endpoint.json` | Port and token for `kayra mcp` to reach the running core. |
 | `Pictures\Screenshots\` | Screenshots Kayra takes. |
 
 ## Safety rules
