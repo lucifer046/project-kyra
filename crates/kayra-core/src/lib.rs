@@ -9,6 +9,7 @@ mod catalog;
 mod config;
 mod events;
 pub mod link;
+pub mod routines;
 mod timers;
 pub mod tools;
 
@@ -24,7 +25,7 @@ use kayra_brain::{Brain, BrainEvent, TurnRequest};
 use kayra_hands::{Hands, Outcome, UndoOp};
 use kayra_policy::{
     Action, ActionResult, AuditEntry, AuditRing, ConfirmReply, Confirmations, Risk, Status,
-    classify, read_confirmation_reply,
+    read_confirmation_reply,
 };
 use kayra_router::{Lifecycle, Route, Router};
 use kayra_store::{AuditRow, Store};
@@ -90,6 +91,9 @@ pub struct Core {
     /// The Chrome bridge, once kayra.exe has started it. Browser actions fail politely
     /// without it.
     browser: std::sync::OnceLock<kayra_bridge::Bridge>,
+    /// Saved routines (`routines.toml`) and the trigger engine. See `routines.rs`.
+    pub(crate) routines: Mutex<kayra_routines::RoutineStore>,
+    pub(crate) engine: Mutex<kayra_routines::Engine>,
 }
 
 fn capitalise(text: &str) -> String {
@@ -98,6 +102,29 @@ fn capitalise(text: &str) -> String {
         Some(first) => first.to_uppercase().chain(chars).collect(),
         None => String::new(),
     }
+}
+
+/// Maps an app name in a routine trigger to process names, using the catalogue first.
+fn app_resolver(catalogue: &Catalogue) -> kayra_routines::engine::AppResolver {
+    let apps: Vec<(Vec<String>, Vec<String>)> = catalogue
+        .app
+        .iter()
+        .map(|a| {
+            let processes = a
+                .processes
+                .iter()
+                .map(|p| p.to_lowercase().trim_end_matches(".exe").to_owned())
+                .collect();
+            (a.names.clone(), processes)
+        })
+        .collect();
+    Box::new(move |app: &str| {
+        let wanted = app.trim().to_lowercase();
+        apps.iter()
+            .find(|(names, procs)| !procs.is_empty() && names.contains(&wanted))
+            .map(|(_, procs)| procs.clone())
+            .unwrap_or_else(|| vec![kayra_routines::engine::default_process_name(app)])
+    })
 }
 
 /// The question asked before a CONFIRM action runs.
@@ -165,6 +192,8 @@ impl Core {
             last_said: Mutex::new(String::new()),
             ui_subscribers: std::sync::atomic::AtomicUsize::new(0),
             browser: std::sync::OnceLock::new(),
+            routines: Mutex::new(kayra_routines::RoutineStore::in_memory()),
+            engine: Mutex::new(kayra_routines::Engine::new(app_resolver(catalogue))),
         }
     }
 
@@ -314,6 +343,11 @@ impl Core {
             };
         }
 
+        // Your routines by name or phrase ("run morning", "good night").
+        if let Some(action) = self.routine_command(text) {
+            return Reply::say(self.gate_from(action, "router").await);
+        }
+
         match route {
             Route::Empty => Reply::silent(),
             Route::Lifecycle(lc) => self.lifecycle(lc),
@@ -377,7 +411,7 @@ impl Core {
     }
 
     pub async fn gate_from(&self, action: Action, source: &str) -> String {
-        let verdict = classify(&action);
+        let verdict = self.verdict(&action, source);
         match verdict.risk {
             Risk::Deny => {
                 let said = format!("I won't do that: {}.", verdict.reason);
@@ -392,7 +426,9 @@ impl Core {
                 said
             }
             Risk::Confirm => {
-                let prompt = confirmation_prompt(&action, &verdict.reason);
+                let prompt = self
+                    .routine_prompt(&action)
+                    .unwrap_or_else(|| confirmation_prompt(&action, &verdict.reason));
                 self.audit_from(
                     source,
                     &action,
@@ -432,6 +468,9 @@ impl Core {
                     .format("Today is %A, %-d %B %Y.")
                     .to_string(),
             )),
+            key if key.starts_with("routine.") => {
+                Outcome::done(self.run_routine_action(&action).await)
+            }
             key if key.starts_with("browser.") && key != "browser.open_site" => {
                 match self.browser.get() {
                     Some(bridge) => Outcome::done(kayra_bridge::run(bridge, &action).await),
@@ -562,7 +601,7 @@ impl Core {
         match tools::to_action(name, args)? {
             tools::ToolCall::Undo => Ok(self.undo().await),
             tools::ToolCall::Action(action) => {
-                let verdict = classify(&action);
+                let verdict = self.verdict(&action, "brain");
                 let text = self.gate_from(action, "brain").await;
                 match verdict.risk {
                     Risk::Allow => Ok(text),

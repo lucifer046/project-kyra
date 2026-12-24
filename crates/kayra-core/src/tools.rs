@@ -206,6 +206,71 @@ pub fn catalogue() -> Vec<ToolSpec> {
             ),
         },
         ToolSpec {
+            name: "create_routine",
+            description: "Save a routine: a trigger plus steps that Kayra runs later on its own. Use it whenever something should happen at a time, when something happens on the PC, or when the user says a phrase, for example \"every weekday at 9 open Outlook\", \"when this download finishes shut down\", \"in 20 minutes remind me to stretch\", \"when my battery drops below 20 percent lower the brightness\", \"when I say good night, mute and lock\". Triggers (trigger.kind): time (at = HH:MM in 24-hour time; days = mon..sun, empty for every day; date = YYYY-MM-DD for one day only; or in_minutes from now), app_opened or app_closed (app), download_finished, battery_below (percent), wifi_joined (ssid), startup, phrase (the words the user will say). Steps run in order (steps[].kind): action (tool = a Kayra tool name and args = its arguments, exactly as you would call it now), ask (text = a question for you when it runs), say (text = what Kayra says), wait (seconds). Set once = true for one-off routines. If a step is risky (shutting down, closing many things), Kayra asks the user once now; tell them you asked and stop. Using the same name replaces a routine.",
+            schema: obj(
+                json!({
+                    "name": { "type": "string", "description": "Short name the user can say, e.g. \"morning\"" },
+                    "once": { "type": "boolean" },
+                    "trigger": {
+                        "type": "object",
+                        "properties": {
+                            "kind": { "type": "string", "enum": ["time", "app_opened", "app_closed", "download_finished", "battery_below", "wifi_joined", "startup", "phrase"] },
+                            "at": { "type": "string" },
+                            "days": { "type": "array", "items": { "type": "string" } },
+                            "date": { "type": "string" },
+                            "in_minutes": { "type": "integer", "minimum": 1, "maximum": 10080 },
+                            "app": { "type": "string" },
+                            "percent": { "type": "integer", "minimum": 1, "maximum": 99 },
+                            "ssid": { "type": "string" },
+                            "phrase": { "type": "string" }
+                        },
+                        "required": ["kind"]
+                    },
+                    "steps": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 20,
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "kind": { "type": "string", "enum": ["action", "ask", "say", "wait"] },
+                                "tool": { "type": "string" },
+                                "args": { "type": "object" },
+                                "text": { "type": "string" },
+                                "seconds": { "type": "integer", "minimum": 1, "maximum": 3600 }
+                            },
+                            "required": ["kind"]
+                        }
+                    }
+                }),
+                &["name", "trigger", "steps"],
+            ),
+        },
+        ToolSpec {
+            name: "list_routines",
+            description: "List the user's saved routines: name, trigger, and whether each is on.",
+            schema: obj(json!({}), &[]),
+        },
+        ToolSpec {
+            name: "run_routine",
+            description: "Run a saved routine now, by name.",
+            schema: obj(json!({ "name": { "type": "string" } }), &["name"]),
+        },
+        ToolSpec {
+            name: "set_routine",
+            description: "Switch a saved routine on or off without deleting it.",
+            schema: obj(
+                json!({ "name": { "type": "string" }, "enabled": { "type": "boolean" } }),
+                &["name", "enabled"],
+            ),
+        },
+        ToolSpec {
+            name: "delete_routine",
+            description: "Delete a saved routine. Kayra asks the user first.",
+            schema: obj(json!({ "name": { "type": "string" } }), &["name"]),
+        },
+        ToolSpec {
             name: "undo_last",
             description: "Undo Kayra's last reversible action (volume, brightness, window move, closed app, Wi-Fi, a pending shutdown).",
             schema: obj(json!({}), &[]),
@@ -323,10 +388,97 @@ pub fn to_action(name: &str, args: &Value) -> Result<ToolCall, String> {
             }
             a
         }
+        "create_routine" => {
+            let routine = routine_from_args(args)?;
+            let json = serde_json::to_string(&routine).map_err(|e| e.to_string())?;
+            Action::new("routine", "create")
+                .target(routine.name)
+                .param("routine", json)
+        }
+        "list_routines" => Action::new("routine", "list"),
+        "run_routine" => Action::new("routine", "run").target(s(args, "name")?),
+        "delete_routine" => Action::new("routine", "delete").target(s(args, "name")?),
+        "set_routine" => Action::new("routine", "enable")
+            .target(s(args, "name")?)
+            .param("enabled", b(args, "enabled")?.to_string()),
         "undo_last" => return Ok(ToolCall::Undo),
         other => return Err(format!("Kayra has no tool called '{other}'")),
     };
     Ok(ToolCall::Action(action))
+}
+
+/// Tools a routine's steps may not call.
+pub const NOT_IN_A_ROUTINE: &[&str] = &[
+    "create_routine",
+    "delete_routine",
+    "run_routine",
+    "set_routine",
+    "list_routines",
+];
+
+/// The brain's `create_routine` arguments -> a checked routine. `in_minutes` becomes a
+/// date and time, so the saved file says when.
+fn routine_from_args(args: &Value) -> Result<kayra_routines::Routine, String> {
+    use kayra_routines::{Routine, Step, Trigger};
+    let name = s(args, "name")?.to_owned();
+    let mut trigger = args
+        .get("trigger")
+        .cloned()
+        .filter(Value::is_object)
+        .ok_or("missing the trigger")?;
+    if let Some(minutes) = trigger.get("in_minutes").and_then(Value::as_i64) {
+        let when = chrono::Local::now() + chrono::Duration::minutes(minutes.clamp(1, 10_080));
+        trigger["kind"] = json!("time");
+        trigger["at"] = json!(when.format("%H:%M").to_string());
+        trigger["date"] = json!(when.format("%Y-%m-%d").to_string());
+    }
+    if let Some(map) = trigger.as_object_mut() {
+        map.remove("in_minutes");
+        // Fields that don't belong to this kind are ignored, not errors.
+        let kind = map
+            .get("kind")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let keep: &[&str] = match kind.as_str() {
+            "time" => &["at", "days", "date"],
+            "app_opened" | "app_closed" => &["app"],
+            "battery_below" => &["percent"],
+            "wifi_joined" => &["ssid"],
+            "phrase" => &["phrase"],
+            _ => &[],
+        };
+        map.retain(|k, _| k == "kind" || keep.contains(&k.as_str()));
+    }
+    let trigger: Trigger =
+        serde_json::from_value(trigger).map_err(|e| format!("the trigger is not valid: {e}"))?;
+    let steps = args
+        .get("steps")
+        .and_then(Value::as_array)
+        .ok_or("missing the steps")?
+        .iter()
+        .map(|step| {
+            let step: Step = serde_json::from_value(step.clone())
+                .map_err(|e| format!("a step is not valid: {e}"))?;
+            if let Step::Action { tool, args } = &step {
+                if NOT_IN_A_ROUTINE.contains(&tool.as_str()) {
+                    return Err(format!("a routine can't use {tool}"));
+                }
+                to_action(tool, args).map_err(|e| format!("step {tool}: {e}"))?;
+            }
+            Ok(step)
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    Routine {
+        name,
+        enabled: true,
+        once: args.get("once").and_then(Value::as_bool).unwrap_or(false),
+        trigger,
+        steps,
+        approved: vec![],
+        created: String::new(),
+    }
+    .validated()
 }
 
 fn opt_str<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
@@ -457,6 +609,11 @@ mod tests {
                     args["command"] = json!("history");
                     args["query"] = json!("rust");
                 }
+                "set_routine" => args["enabled"] = json!(true),
+                "create_routine" => {
+                    args["trigger"] = json!({ "kind": "startup" });
+                    args["steps"] = json!([{ "kind": "say", "text": "hi" }]);
+                }
                 _ => {}
             }
             assert!(
@@ -537,6 +694,46 @@ mod tests {
             ("browser.page_read", Some("gmail"))
         );
         assert_eq!(classify(&a).risk, Risk::Allow);
+    }
+
+    #[test]
+    fn routines_from_the_brain() {
+        let a = act(
+            "create_routine",
+            json!({
+                "name": "Shut down after download",
+                "once": true,
+                "trigger": { "kind": "download_finished", "app": "ignored" },
+                "steps": [{ "kind": "action", "tool": "power", "args": { "command": "shutdown" } }]
+            }),
+        );
+        assert_eq!(a.key(), "routine.create");
+        let r: kayra_routines::Routine = serde_json::from_str(a.get("routine").unwrap()).unwrap();
+        assert!(r.once);
+        assert_eq!(r.trigger, kayra_routines::Trigger::DownloadFinished {});
+
+        let a = act(
+            "create_routine",
+            json!({
+                "name": "stretch",
+                "trigger": { "kind": "time", "in_minutes": 20 },
+                "steps": [{ "kind": "say", "text": "Time to stretch." }]
+            }),
+        );
+        let r: kayra_routines::Routine = serde_json::from_str(a.get("routine").unwrap()).unwrap();
+        assert!(matches!(
+            r.trigger,
+            kayra_routines::Trigger::Time { date: Some(_), .. }
+        ));
+
+        for bad in [
+            json!({ "name": "x", "trigger": { "kind": "time", "at": "9" }, "steps": [{ "kind": "say", "text": "a" }] }),
+            json!({ "name": "x", "trigger": { "kind": "startup" }, "steps": [] }),
+            json!({ "name": "x", "trigger": { "kind": "startup" }, "steps": [{ "kind": "action", "tool": "delete_routine", "args": { "name": "y" } }] }),
+            json!({ "name": "x", "trigger": { "kind": "startup" }, "steps": [{ "kind": "action", "tool": "format_disk" }] }),
+        ] {
+            assert!(to_action("create_routine", &bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

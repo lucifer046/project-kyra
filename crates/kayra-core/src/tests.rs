@@ -261,3 +261,196 @@ async fn browser_actions_without_the_bridge_explain_why() {
         reply.say
     );
 }
+
+mod routines {
+    use super::*;
+    use crate::routines::tick_routines;
+    use serde_json::json;
+
+    fn at(s: &str) -> chrono::NaiveDateTime {
+        chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S").unwrap()
+    }
+
+    async fn run_all(handles: Vec<tokio::task::JoinHandle<()>>) {
+        for h in handles {
+            h.await.unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn shut_down_after_the_download_asks_once_then_runs() {
+        let hands = Arc::new(FakeHands::new());
+        let core = Arc::new(core_with(hands.clone()));
+        let answer = core
+            .call_tool(
+                "create_routine",
+                &json!({
+                    "name": "Shut down after download",
+                    "once": true,
+                    "trigger": { "kind": "download_finished" },
+                    "steps": [{ "kind": "action", "tool": "power", "args": { "command": "shutdown" } }]
+                }),
+            )
+            .await
+            .unwrap();
+        assert!(answer.starts_with(NEEDS_CONFIRMATION), "{answer}");
+        assert!(
+            answer.contains("shut down the computer without asking again"),
+            "{answer}"
+        );
+        assert!(core.routines().is_empty(), "nothing saved before the yes");
+
+        let saved = core.handle("yes", Source::Typed).await;
+        assert!(
+            saved.say.starts_with("Saved it: when the downloads finish"),
+            "{}",
+            saved.say
+        );
+        assert!(saved.say.contains("after the next one finishes"));
+        assert_eq!(
+            core.routines()[0].approved,
+            vec!["system.shutdown|computer|power_target=computer".to_owned()]
+        );
+
+        // A download starts, then finishes and the folder stays quiet.
+        *hands.snapshot.lock().unwrap() = kayra_routines::Snapshot {
+            downloading: Some(true),
+            ..Default::default()
+        };
+        run_all(tick_routines(&core, at("2026-12-24 10:00:00")).await).await;
+        hands.snapshot.lock().unwrap().downloading = Some(false);
+        run_all(tick_routines(&core, at("2026-12-24 10:00:05")).await).await;
+        assert!(hands.entries().is_empty(), "not before the quiet spell");
+        run_all(tick_routines(&core, at("2026-12-24 10:00:25")).await).await;
+        assert_eq!(
+            hands.entries(),
+            vec!["system.shutdown \"computer\"".to_owned()]
+        );
+        assert!(core.routines().is_empty(), "a once routine deletes itself");
+    }
+
+    #[tokio::test]
+    async fn an_unapproved_risky_step_asks_when_it_runs() {
+        let hands = Arc::new(FakeHands::new());
+        let core = Arc::new(core_with(hands.clone()));
+        // As if written by hand without "approved".
+        core.routines
+            .lock()
+            .unwrap()
+            .upsert(kayra_routines::Routine {
+                name: "night".into(),
+                enabled: true,
+                once: false,
+                trigger: kayra_routines::Trigger::Startup {},
+                steps: vec![kayra_routines::Step::Command {
+                    text: "shut down my computer".into(),
+                }],
+                approved: vec![],
+                created: String::new(),
+            })
+            .unwrap();
+        let mut said = core.subscribe();
+        run_all(tick_routines(&core, at("2026-12-24 22:00:00")).await).await;
+        assert!(hands.entries().is_empty());
+        let mut heard = Vec::new();
+        while let Ok(event) = said.try_recv() {
+            if let Event::Said(s) = event {
+                heard.push(s);
+            }
+        }
+        assert!(
+            heard.iter().any(|s| s.contains("shut down your computer")),
+            "{heard:?}"
+        );
+        core.handle("yes", Source::Typed).await;
+        assert_eq!(
+            hands.entries(),
+            vec!["system.shutdown \"computer\"".to_owned()]
+        );
+    }
+
+    #[tokio::test]
+    async fn phrases_names_and_switches() {
+        let hands = Arc::new(FakeHands::new());
+        let core = Arc::new(core_with(hands.clone()));
+        let saved = core
+            .call_tool(
+                "create_routine",
+                &json!({
+                    "name": "Good night",
+                    "trigger": { "kind": "phrase", "phrase": "good night kayra" },
+                    "steps": [
+                        { "kind": "action", "tool": "set_mute", "args": { "muted": true } },
+                        { "kind": "say", "text": "Sleep well." }
+                    ]
+                }),
+            )
+            .await
+            .unwrap();
+        assert!(saved.starts_with("Saved it"), "{saved}");
+
+        core.handle("Good night, Kayra!", Source::Typed).await;
+        assert_eq!(hands.entries(), vec!["media.mute".to_owned()]);
+        core.handle("run good night", Source::Typed).await;
+        assert_eq!(hands.entries().len(), 2);
+
+        let list = core.handle("list my routines", Source::Typed).await;
+        assert!(
+            list.say.contains("Good night: when you say"),
+            "{}",
+            list.say
+        );
+        let off = core
+            .handle("turn off the good night routine", Source::Typed)
+            .await;
+        assert_eq!(off.say, "The routine Good night is off.");
+        core.handle("good night kayra", Source::Typed).await;
+        assert_eq!(
+            hands.entries().len(),
+            2,
+            "a switched-off phrase does nothing"
+        );
+        // "turn off wifi" is still Wi-Fi, not a routine.
+        core.handle("turn off the wifi", Source::Typed).await;
+    }
+
+    #[tokio::test]
+    async fn the_brain_cannot_save_refused_steps_or_quietly_run_approved_ones() {
+        let core = Arc::new(core_with(Arc::new(FakeHands::new())));
+        let refused = core
+            .call_tool(
+                "create_routine",
+                &json!({
+                    "name": "shop",
+                    "trigger": { "kind": "startup" },
+                    "steps": [{ "kind": "action", "tool": "browser_page", "args": { "command": "click", "name": "Buy now" } }]
+                }),
+            )
+            .await;
+        assert!(refused.is_err(), "{refused:?}");
+        assert!(core.routines().is_empty());
+
+        core.call_tool(
+            "create_routine",
+            &json!({
+                "name": "bye",
+                "trigger": { "kind": "phrase", "phrase": "bye bye" },
+                "steps": [{ "kind": "action", "tool": "power", "args": { "command": "sleep" } }]
+            }),
+        )
+        .await
+        .unwrap();
+        core.handle("yes", Source::Typed).await;
+        assert_eq!(core.routines().len(), 1);
+        let run = core
+            .call_tool("run_routine", &json!({ "name": "bye" }))
+            .await
+            .unwrap();
+        assert!(run.starts_with(NEEDS_CONFIRMATION), "{run}");
+        let delete = core
+            .call_tool("delete_routine", &json!({ "name": "bye" }))
+            .await
+            .unwrap();
+        assert!(delete.starts_with(NEEDS_CONFIRMATION), "{delete}");
+    }
+}

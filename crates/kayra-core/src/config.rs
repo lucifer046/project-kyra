@@ -116,6 +116,10 @@ impl Paths {
     pub fn config_file(&self) -> PathBuf {
         self.config_dir.join("config.toml")
     }
+    /// `%APPDATA%\Kayra\routines.toml`: your routines, hand-editable.
+    pub fn routines_file(&self) -> PathBuf {
+        self.config_dir.join("routines.toml")
+    }
     pub fn database(&self) -> PathBuf {
         self.data_dir.join("kayra.db")
     }

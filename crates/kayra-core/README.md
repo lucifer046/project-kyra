@@ -12,6 +12,8 @@ Core::handle(text, source)
       Brain     → Brain::turn, sentences emitted as Event::Said
 Core::call_tool(name, args)  (from kayra mcp)
   → tools::to_action → the same gate
+routines::routine_loop  (every 5 s)
+  → Hands::sense (only what triggers need) → Engine::tick → execute_routine → the same gate
 ```
 
 | File | What |
@@ -22,6 +24,8 @@ Core::call_tool(name, args)  (from kayra mcp)
 | `src/config.rs` | `config.toml` (every field optional) and file locations |
 | `src/events.rs` | `State` and `Event` on a broadcast bus |
 | `src/timers.rs` | Countdown timers |
+| `src/routines.rs` | Running routines, saving them from the brain (risky steps approved once), routine phrases and commands |
+| `src/link.rs` | The local link server for the UI and `kayra mcp` |
 | `src/tests.rs` | End-to-end tests with `FakeHands` and `NoBrain` |
 
 Voice input (`Source::Voice`) is ignored while asleep except wake/quit; typed input always runs.

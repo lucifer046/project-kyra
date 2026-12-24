@@ -3,7 +3,9 @@
 //! as everything else.
 
 use crate::{Core, Event};
-use kayra_link::{ActionRow, EndpointInfo, LinkEvent, Status, endpoint_file};
+use kayra_link::{
+    ActionRow, EndpointInfo, LinkEvent, RoutineList, RoutineRow, Status, endpoint_file,
+};
 use serde_json::{Value, json};
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
@@ -123,6 +125,23 @@ async fn handle_connection(
                 json!({ "ok": true, "say": reply.say, "spoke": reply.spoke })
             }
             "status" => json!({ "ok": true, "status": core.status() }),
+            "routines" => json!({ "ok": true, "list": core.routine_list() }),
+            "routine" => {
+                let verb = request["verb"].as_str().unwrap_or("");
+                let name = request["name"].as_str().unwrap_or("");
+                if !matches!(verb, "run" | "enable") || name.is_empty() {
+                    json!({ "ok": false, "text": "unknown routine request" })
+                } else {
+                    let mut action = kayra_policy::Action::new("routine", verb).target(name);
+                    if verb == "enable" {
+                        let on = request["enabled"].as_bool().unwrap_or(true);
+                        action = action.param("enabled", on.to_string());
+                    }
+                    let text = core.gate_from(action, "ui").await;
+                    core.announce(&text);
+                    json!({ "ok": true, "text": text })
+                }
+            }
             "actions" => {
                 let limit = request["limit"].as_u64().unwrap_or(50).min(500) as u32;
                 let rows: Vec<ActionRow> = core
@@ -196,6 +215,25 @@ async fn stream_events(
 }
 
 impl Core {
+    /// The Routines screen's list.
+    pub fn routine_list(&self) -> RoutineList {
+        let store = self.routines.lock().expect("routines");
+        RoutineList {
+            routines: store
+                .list()
+                .iter()
+                .map(|r| RoutineRow {
+                    name: r.name.clone(),
+                    description: r.describe(),
+                    enabled: r.enabled,
+                    once: r.once,
+                })
+                .collect(),
+            error: store.error().map(str::to_owned),
+            path: store.path().map(|p| p.display().to_string()),
+        }
+    }
+
     pub fn status(&self) -> Status {
         Status {
             state: self.state().as_str().to_owned(),
@@ -253,6 +291,38 @@ mod tests {
             kayra_store::Store::in_memory().unwrap(),
         ));
         (core, hands)
+    }
+
+    #[tokio::test]
+    async fn routines_page_ops() {
+        let (core, hands) = core();
+        let d = dir("routines");
+        serve(core.clone(), &d).await.unwrap();
+        let mut c = CoreClient::connect(&d).await.expect("connect");
+        assert!(c.routines().await.unwrap().routines.is_empty());
+        c.call_tool(
+            "create_routine",
+            &json!({
+                "name": "Quiet",
+                "trigger": { "kind": "time", "at": "22:00" },
+                "steps": [{ "kind": "action", "tool": "set_mute", "args": { "muted": true } }]
+            }),
+        )
+        .await
+        .unwrap();
+        let list = c.routines().await.unwrap();
+        assert_eq!(
+            list.routines[0].description,
+            "every day at 22:00: set mute true"
+        );
+        c.routine("enable", "Quiet", false).await.unwrap();
+        assert!(!c.routines().await.unwrap().routines[0].enabled);
+        c.routine("run", "quiet", true).await.unwrap();
+        assert_eq!(hands.entries(), vec!["media.mute".to_owned()]);
+        assert!(
+            c.routine("delete", "Quiet", true).await.is_err(),
+            "the page can't delete"
+        );
     }
 
     fn dir(name: &str) -> std::path::PathBuf {
