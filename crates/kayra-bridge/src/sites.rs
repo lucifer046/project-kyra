@@ -15,7 +15,11 @@
 //! | `chat_read` | the chat's name (optional: the open chat) | `limit` |
 //! | `chat_send` | the chat's name | `text` |
 //! | `chat_action` | the chat's name | `op` (react, call, mute, unmute, pin, unpin, archive, mark_read), `emoji`, `kind` (voice, video) |
-//! | `meet_action` | a person's name for pin | `op` (people, captions, react, chat, pin, mic_on, mic_off, camera_on, camera_off, leave), `emoji`, `text` |
+//! | `meet_action` | a person's name for pin | `op` (people, captions, react, chat, pin, mic_on, mic_off, camera_on, camera_off, leave, share, stop_share, sharing), `emoji`, `text`, `surface` (screen, window, tab), `audio` |
+//!
+//! Sharing: Kayra presses Meet's "Share screen" (older Meet: "Present now") after telling the
+//! extension's page hook (`meet_main.js`) which kind of surface to offer first. Chrome then shows
+//! its own picker, and the user chooses what to share and presses Share: Kayra never picks.
 
 use crate::actions::{short, spoken_list, str_of, tab_args};
 use crate::{Bridge, BridgeError};
@@ -419,6 +423,77 @@ async fn meet_action(bridge: &Bridge, action: &Action) -> Result<ActionResult, B
         "leave" => Some(("leave call", "You left the call.")),
         _ => None,
     };
+    if op == "sharing" {
+        let r = try_site!(call(bridge, MEET, "page.controls", args(json!({ "limit": 120 }))).await);
+        return Ok(ActionResult::ok(if presenting(&r) {
+            "Yes, you're sharing your screen in the call."
+        } else {
+            "No, you're not sharing anything."
+        }));
+    }
+    if op == "stop_share" {
+        for label in ["stop presenting", "stop sharing", "stop screen sharing"] {
+            let r = try_site!(
+                call(
+                    bridge,
+                    MEET,
+                    "page.click",
+                    args(json!({ "text": label, "nth": 1 }))
+                )
+                .await
+            );
+            if r["clicked"] == true {
+                return Ok(ActionResult::ok("Stopped sharing."));
+            }
+        }
+        return Ok(ActionResult::not_found("You're not sharing anything."));
+    }
+    if op == "share" {
+        let controls =
+            try_site!(call(bridge, MEET, "page.controls", args(json!({ "limit": 120 }))).await);
+        if presenting(&controls) {
+            return Ok(ActionResult::ok(
+                "You're already sharing. Say stop sharing first to share something else.",
+            ));
+        }
+        let surface = match action.get("surface").unwrap_or("screen") {
+            "window" => "window",
+            "tab" => "browser",
+            _ => "monitor",
+        };
+        bridge
+            .call(
+                "page.setMain",
+                args(json!({ "key": "__kayraShareSurface", "value": surface })),
+            )
+            .await?;
+        if action.get("audio") == Some("true") {
+            bridge
+                .call(
+                    "page.setMain",
+                    args(json!({ "key": "__kayraShareAudio", "value": true })),
+                )
+                .await?;
+        }
+        for label in ["share screen", "present now"] {
+            let r = bridge
+                .call("page.click", args(json!({ "text": label, "nth": 1 })))
+                .await?;
+            if r["clicked"] == true {
+                let what = match surface {
+                    "window" => "the window",
+                    "browser" => "the tab",
+                    _ => "the screen",
+                };
+                return Ok(ActionResult::ok(format!(
+                    "Chrome's share picker is open. Choose {what} you want everyone to see and press Share."
+                )));
+            }
+        }
+        return Ok(ActionResult::not_found(
+            "I can't find Meet's share button. Are you in a call?",
+        ));
+    }
     if let Some((label, done)) = button {
         let r = try_site!(
             call(
@@ -487,6 +562,18 @@ async fn meet_action(bridge: &Bridge, action: &Action) -> Result<ActionResult, B
             "" => "That didn't work in Meet. Are you in a call?".to_owned(),
             reason => format!("That didn't work in Meet ({reason})."),
         }),
+    })
+}
+
+/// Meet shows a "Stop presenting" (or "Stop sharing") control while you share.
+fn presenting(controls: &Value) -> bool {
+    controls.as_array().is_some_and(|list| {
+        list.iter().any(|c| {
+            let name = str_of(c, "name").to_lowercase();
+            name.starts_with("stop presenting")
+                || name.starts_with("stop sharing")
+                || name.contains("you are presenting")
+        })
     })
 }
 
@@ -576,6 +663,59 @@ mod tests {
         let r = run(&b, &send).await.unwrap().unwrap();
         assert_eq!(r.message, "Sent to Work group.");
         assert_eq!(typed.lock().unwrap().as_slice(), ["On my way"]);
+    }
+
+    #[tokio::test]
+    async fn meet_share_opens_chromes_picker() {
+        let bridge = Bridge::new(Duration::from_secs(1));
+        let ext = bridge.loopback();
+        ext.hello("1.16.1");
+        let calls = Arc::new(Mutex::new(Vec::<String>::new()));
+        let seen = calls.clone();
+        ext.serve(move |cmd, args| {
+            seen.lock().unwrap().push(format!(
+                "{cmd} {}",
+                args["value"]
+                    .as_str()
+                    .unwrap_or(args["text"].as_str().unwrap_or(""))
+            ));
+            match cmd {
+                "page.controls" => Ok(json!([{ "name": "Turn off microphone" }])),
+                "page.setMain" => Ok(json!(true)),
+                "page.click" if args["text"] == "present now" => Ok(json!({ "clicked": true })),
+                "page.click" => Ok(json!({ "clicked": false })),
+                _ => Err(format!("unknown command {cmd}")),
+            }
+        });
+        let r = run(
+            &bridge,
+            &Action::new("browser", "meet_action")
+                .param("op", "share")
+                .param("surface", "window"),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        assert!(
+            r.message
+                .starts_with("Chrome's share picker is open. Choose the window"),
+            "{}",
+            r.message
+        );
+        let calls = calls.lock().unwrap().clone();
+        assert!(
+            calls.contains(&"page.setMain window".to_owned()),
+            "{calls:?}"
+        );
+        assert_eq!(calls.last().unwrap(), "page.click present now");
+        let r = run(
+            &bridge,
+            &Action::new("browser", "meet_action").param("op", "sharing"),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        assert_eq!(r.message, "No, you're not sharing anything.");
     }
 
     #[tokio::test]

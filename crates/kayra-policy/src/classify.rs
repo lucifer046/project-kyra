@@ -315,6 +315,10 @@ fn classify_browser(action: &Action) -> Option<Verdict> {
                 "everyone in the call sees that message",
             )),
             "leave" => Some(Verdict::new(Risk::Confirm, "that leaves the call")),
+            "share" => Some(Verdict::new(
+                Risk::Confirm,
+                "everyone in the call will see what you share",
+            )),
             _ => None,
         },
         "page_type" => {
@@ -686,6 +690,14 @@ mod tests {
             Risk::Confirm
         );
         assert_eq!(classify(&b("gmail_open").target("bank")).risk, Risk::Allow);
+        assert_eq!(
+            classify(&b("meet_action").param("op", "share")).risk,
+            Risk::Confirm
+        );
+        assert_eq!(
+            classify(&b("meet_action").param("op", "stop_share")).risk,
+            Risk::Allow
+        );
     }
 
     #[test]

@@ -16,7 +16,8 @@ Chrome ── extension/kayra-bridge ──ws://127.0.0.1:17893/kayra──▶ k
 - `agent.rs`: the page agent's verbs, `page_look` (numbered elements) and `page_act` (one
   action on one number, after checking the number still names the same element).
 - `sites.rs`: Gmail, WhatsApp Web and Google Meet verbs built on the extension's own site
-  commands (`gmail.open`, `chat.*`, `wa.do`, `meet.do`).
+  commands (`gmail.open`, `chat.*`, `wa.do`, `meet.do`); Meet screen sharing sets the surface for
+  `meet_main.js` and presses Share screen, leaving the choice to Chrome's picker.
 - `settings.rs`: the `[browser]` section of config.toml (enabled, port, extra IDs, timeout).
 - `Loopback`: an in-memory extension for tests of code that uses the bridge.
 

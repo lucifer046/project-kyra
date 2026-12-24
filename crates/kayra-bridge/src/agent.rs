@@ -15,7 +15,11 @@
 //! | verb | target | params |
 //! |---|---|---|
 //! | `page_look` | | tab selection |
-//! | `page_act` | the element's name from `page_look` | `id`, `op` (click, type, select, check, uncheck, press, scroll), `text`, `key`, `direction`, `clear`, tab selection |
+//! | `page_act` | the element's name from `page_look` | `id`, `op` (click, type, select, check, uncheck, press, scroll), `text`, `key`, `direction`, `clear`, `nth`, tab selection |
+//!
+//! Without `id`, `page_act` finds the element by its name (saved recipes replay this way): an
+//! exact name first, then one that starts with it; `nth` picks among several. It waits up to
+//! about four seconds for the element to appear, since the step before may have loaded a page.
 
 use crate::actions::{short, str_of, tab_args};
 use crate::{Bridge, BridgeError};
@@ -105,6 +109,45 @@ fn same_name(seen: &str, claimed: &str) -> bool {
     !claimed.is_empty() && (seen == claimed || seen.starts_with(&claimed))
 }
 
+/// The number of the element called `name`, waiting a little for it to appear.
+async fn find_by_name(
+    bridge: &Bridge,
+    action: &Action,
+    name: &str,
+) -> Result<Option<u64>, BridgeError> {
+    let nth = action
+        .get("nth")
+        .and_then(|n| n.parse::<usize>().ok())
+        .unwrap_or(1)
+        .max(1);
+    let want = norm(name);
+    for attempt in 0..6 {
+        if attempt > 0 {
+            tokio::time::sleep(std::time::Duration::from_millis(700)).await;
+        }
+        let r = snapshot(bridge, action).await?;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        let exact: Vec<u64> = items
+            .iter()
+            .filter(|i| norm(str_of(i, "name")) == want)
+            .filter_map(|i| i["id"].as_u64())
+            .collect();
+        let pool: Vec<u64> = if exact.is_empty() {
+            items
+                .iter()
+                .filter(|i| same_name(str_of(i, "name"), name))
+                .filter_map(|i| i["id"].as_u64())
+                .collect()
+        } else {
+            exact
+        };
+        if let Some(id) = pool.get(nth - 1) {
+            return Ok(Some(*id));
+        }
+    }
+    Ok(None)
+}
+
 async fn act(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeError> {
     let op = action.get("op").unwrap_or("click");
     let mut args = tab_args(action);
@@ -121,12 +164,24 @@ async fn act(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeErr
             ActionResult::ok("It can't scroll any further.")
         });
     }
-    let Some(id) = action.get("id").and_then(|i| i.parse::<u64>().ok()) else {
-        return Ok(ActionResult::failed(
-            "Which element? Give the number from page_look.",
-        ));
-    };
     let claimed = action.target.as_deref().unwrap_or("");
+    let id = match action.get("id").and_then(|i| i.parse::<u64>().ok()) {
+        Some(id) => id,
+        None if !claimed.trim().is_empty() => match find_by_name(bridge, action, claimed).await? {
+            Some(id) => id,
+            None => {
+                return Ok(ActionResult::not_found(format!(
+                    "I can't find \"{}\" on the page.",
+                    short(claimed, 60)
+                )));
+            }
+        },
+        None => {
+            return Ok(ActionResult::failed(
+                "Which element? Give the number from page_look.",
+            ));
+        }
+    };
     // Look again: the number must still name the element the gate judged.
     let r = snapshot(bridge, action).await?;
     let item = r["items"]
@@ -273,6 +328,12 @@ mod tests {
             .param("id", "3");
         let r = run(&b, &moved).await.unwrap().unwrap();
         assert_eq!(r.status, Status::Failed);
+        // By name, as a saved recipe replays it.
+        let by_name = Action::new("browser", "page_act").target("archive");
+        let r = run(&b, &by_name).await.unwrap().unwrap();
+        assert_eq!(r.status, Status::Ok, "{}", r.message);
+        assert_eq!(acted.lock().unwrap()[1]["id"], 3);
+        acted.lock().unwrap().pop();
         let gone = Action::new("browser", "page_act")
             .target("Archive")
             .param("id", "9");
