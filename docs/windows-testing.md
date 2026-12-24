@@ -169,6 +169,29 @@ or download them from the release workflow's run once a tag is pushed.
 - [ ] `kayra doctor` shows the install kind, startup and update lines.
 - [ ] Ask Claude to "open Claude Code in C:\some\folder": a terminal opens with Claude Code there.
 
+## After milestone 7: Chrome sites, page agent, inbox, suggestions
+
+Chrome with the Kayra Bridge extension, signed in to Gmail and WhatsApp Web:
+
+- [ ] "Open the latest email from <someone> and tell me what it says": Gmail opens it and
+      Claude summarizes it.
+- [ ] "Any unread WhatsApp chats?" lists them; "what did <name> say?" reads the chat.
+- [ ] "Tell <a friend or yourself> on WhatsApp testing Kayra": Kayra asks "Send ... to ... on
+      WhatsApp?" naming the chat and the words; "no" sends nothing; asked again, "yes" sends it
+      and says "Sent to ...".
+- [ ] In a Google Meet call: "who's in this meeting?", "mute my mic in Meet", "turn my camera
+      off". "Say hi in the Meet chat" asks first.
+- [ ] Page agent: on a site's settings or a simple form, "find the dark mode setting" or "fill
+      in my name": Claude looks, clicks and types step by step. A page with "I agree to the
+      terms" is refused; a Send button asks.
+- [ ] "What did I miss?" the first time: Windows asks whether Kayra may read notifications
+      (installed Kayra or development identity). After yes, it reads the new ones; asked again,
+      "Nothing new."
+- [ ] Suggestions: unplug a laptop below 15 percent (or set `battery_percent = 99` in
+      `[suggestions]` and restart): within a minute Kayra says the battery level and offers to
+      lower the brightness; "Kayra, yes" lowers it. "Don't interrupt me" stops further ones.
+- [ ] Nothing is said during a full-screen video or presentation, or while you're away.
+
 ## What was only compile-checked in the cloud
 
 Everything that calls Windows: the tray and hotkeys, every action in `kayra-hands`, the
@@ -176,7 +199,9 @@ speech spike, the voice engines, the whole of kayra-ui and `register.ps1`. The C
 was tested with real sockets and a fake extension on Linux, not with Chrome. Routines were tested
 with a simulated clock and PC; the Windows battery and Wi-Fi readers were only compile-checked.
 Screen reading (UI Automation, OCR) was only compile-checked; research was tested with a fake
-`claude` script, not the real CLI and the web. The MSIX and portable packaging, the startup task
+`claude` script, not the real CLI and the web. The Gmail, WhatsApp and Meet steps and the page agent were tested against a fake extension,
+not real sites (the extension's site code is the Python version's, unchanged); notification
+reading and presence (idle time, Focus) were only compile-checked. The MSIX and portable packaging, the startup task
 and Run key, and the PowerShell scripts were never run; the update logic was tested on Linux
 with local folders, not with real releases. The brain was tested with a fake `claude` script, not the
 real CLI. If one fails, `kayra actions` and the log in

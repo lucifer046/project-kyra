@@ -28,6 +28,16 @@ port = 17893                  # must match PORTS in extension/kayra-bridge/backg
 extra_extension_ids = []      # only for your own fork of the extension
 timeout_seconds = 15          # how long to wait for Chrome to answer one command
 
+[suggestions]                 # docs/suggestions-and-notifications.md
+enabled = true
+max_per_day = 6
+quiet_from = "22:30"          # no suggestions from here...
+quiet_until = "08:00"         # ...until here
+battery_percent = 15          # 0 turns the battery one off
+break_minutes = 90            # 0 turns breaks off
+messages = true               # mention new notifications
+habits = true                 # offer an app you usually open around now
+
 [updates]
 enabled = true                # check GitHub for a newer Kayra (docs/install.md)
 prerelease = false            # also take betas

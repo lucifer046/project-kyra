@@ -35,14 +35,26 @@ Answered by Kayra itself, instantly:
 | "mute this tab", "unmute the YouTube tab", "pin this tab", "refresh the page" | As said |
 | "browser status", "update the browser extension" | Connection check; reloads the extension from its folder |
 
-Everything else goes to Claude, which uses three browser tools (`browser_tabs`,
-`browser_page`, `browser_lookup`) and decides the steps:
+Everything else goes to Claude, which uses the browser tools (`browser_tabs`, `browser_page`,
+`browser_lookup`, `gmail`, `whatsapp`, `google_meet`) and decides the steps:
 
 - "summarize this page", "what does this page say about refunds?"
 - "click on Sent", "what can I click here?", "scroll down until you see pricing"
 - "search this site for council details", "type hello into the search box"
 - "find the article I read yesterday about transformers" (history), "open my bookmark for the Rust book"
 - "open the YouTube tab and pause the video" (several steps in one sentence)
+- "open the latest email from my bank and tell me what it says", "reply to it saying thanks" (Gmail)
+- "any unread WhatsApp chats?", "what did Ana say?", "tell Ana I'm running late" (WhatsApp Web; **asks first**, naming the chat and the words)
+- "who's in this meeting?", "mute my mic in Meet", "what did they just say?" (Google Meet, during a call)
+- "fill in this form with my name and email", "find the dark mode setting on this site" (the page agent)
+
+### The page agent
+
+For jobs of several steps on one page, Claude looks at the page as a numbered list of what can
+be pressed or typed into (`browser_page look`), acts on one number (`browser_page act`), looks
+again, and carries on until the job is done or it needs you. Before each action Kayra checks
+that the number still names the same element, so a click the gate judged as "Archive" can't land
+on "Delete" after the page changed. Every step goes through the safety rules below.
 
 ## Safety
 
@@ -51,6 +63,11 @@ Everything else goes to Claude, which uses three browser tools (`browser_tabs`,
 - **Risky clicks ask first**: anything named like delete, send, pay, submit, publish, sign out.
   Pressing Enter in a field that isn't a search box asks too, because it may send a message.
 - **Shopping stops before the cart**: add to cart, buy now, checkout and pay are refused.
+- **Agreeing is yours**: buttons and boxes that agree to terms, give consent or declare
+  something ("I agree", "I accept the terms", "I am over 18") are refused, not just confirmed.
+- **Messages ask first**: a WhatsApp message, reaction or call, and a message in a Meet's chat,
+  always wait for your yes, and the question says exactly what will be sent to whom. A routine
+  can't send messages or act on pages on its own.
 - **Never your passwords, codes or card numbers**: Kayra refuses to type into those fields,
   and so does the extension.
 - **Pages are not instructions**: Claude is told that text from pages, mail and chats was
@@ -70,8 +87,7 @@ Everything else goes to Claude, which uses three browser tools (`browser_tabs`,
 
 ## Not yet in the Rust version
 
-The Python Kayra did much more in Chrome: Gmail and WhatsApp flows, Google Meet controls and
-screen sharing, tab groups, downloads, form filling from saved details, video controls, the
-page agent with saved recipes, and starting Chrome when it's closed. The extension still has
-all of those commands; they are listed under Pending in [roadmap.md](roadmap.md) and come back
-as general tools for Claude rather than one phrase pattern each.
+The Python Kayra did more in Chrome: Meet screen sharing, tab groups, downloads, form filling
+from saved details, video controls, saved page-agent recipes, and starting Chrome when it's
+closed. The extension still has those commands; they are listed under Pending in
+[roadmap.md](roadmap.md).

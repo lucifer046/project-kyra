@@ -19,7 +19,7 @@ Use the Python file as the behaviour reference when porting; the update notes in
 | `automation/browser_bridge.py` | `crates/kayra-bridge` (server, actions) | Done |
 | `automation/web_macros.py`, `page_agent.py` | Claude with the `browser_*` tools; per-site macros and the page agent | Pending |
 | `services/deep_research.py` | Web brain (milestone 6) | Pending |
-| `services/proactive_agent.py`, `intelligence/proactive_presence.py` | Milestone 6 | Pending |
+| `services/proactive_agent.py`, `intelligence/proactive_presence.py` | Milestone 6 | Done: `kayra-core/src/proactive.rs` (same principle: rules decide, no model call per tick) |
 | `input/speech_to_text.py`, `stt_backend.py` | `crates/kayra-voice` traits | Spike only |
 | `output/text_to_speech.py`, `tts_device.py` (Kokoro) | Windows voices (milestone 3) | Pending |
 | `input/transcript_repair.py` | Claude repairs; learned names later | Pending |

@@ -2,6 +2,7 @@
 
 | Doc | Read it when |
 | --- | --- |
+| [suggestions-and-notifications.md](suggestions-and-notifications.md) | You want "what did I miss", or to change or stop Kayra's suggestions |
 | [install.md](install.md) | You're installing Kayra (installer or portable), or want to know how it updates |
 | [releasing.md](releasing.md) | You're publishing a new version |
 | [architecture.md](architecture.md) | You need the big picture: crates, data flow, safety rules, file locations |

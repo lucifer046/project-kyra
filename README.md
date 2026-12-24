@@ -29,13 +29,15 @@ Code (install it and sign in once), which can act on your PC through Kayra's too
 | "when this download finishes, shut down", "every weekday at 9 open Outlook" | Saves a routine that runs on its own ([routines](docs/routines.md)) |
 | "remember that my sister's name is Asha", "back up my Kayra data" | Memory and backups ([more](docs/memory-and-backups.md)) |
 | "what's on my screen?", "research solid-state batteries" | Reads the window as text; writes a cited report ([screen](docs/screen-reading.md), [research](docs/research.md)) |
-
+| "what did I miss?", "don't interrupt me" | Reads your new Windows notifications; Kayra's occasional suggestions, and turning them off ([more](docs/suggestions-and-notifications.md)) |
+| "tell Ana on WhatsApp I'm running late", "who's in this meeting?" | WhatsApp Web, Gmail and Google Meet in your Chrome; messages ask first ([browser](docs/browser.md)) |
 | Anything else ("open calculator and type 12 plus 5", "tell me a fun fact") | Claude answers or uses Kayra's tools; risky steps still ask you |
 
 Say "Hey Kayra", pause, then your sentence; "stop" or Ctrl+. silences it, Ctrl+Alt+K talks
 without the wake word. The orb shows what Kayra is doing (click it to talk), Alt+K opens
 the command bar and Ctrl+Alt+Space the dashboard. With the Kayra Bridge extension loaded,
-Claude can also read pages, click, type and search in your Chrome ([docs/browser.md](docs/browser.md)).
+Claude can also read pages, click, type and search in your Chrome, and work a page step by
+step ([docs/browser.md](docs/browser.md)).
 See [docs/roadmap.md](docs/roadmap.md).
 
 Settings, brains (Claude, Codex, Freebuff) and voice are in `%APPDATA%\Kayra\config.toml`

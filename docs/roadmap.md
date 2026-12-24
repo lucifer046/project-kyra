@@ -24,7 +24,7 @@ after milestone 5 and your Windows tests; no hand gestures.
 | Audit and undo logs in SQLite | `kayra-store` |
 | Brain: Claude Code headless, streaming sentences, interrupt, idle close, spoken errors | `kayra-brain` |
 | Pluggable brains from config: Codex adapter, Freebuff adapter (waits for headless mode), custom CLI, fallback chain | `kayra-brain` |
-| Tool catalogue for Claude (39 tools), every call through the gate | `kayra-core/src/tools.rs` |
+| Tool catalogue for Claude (44 tools), every call through the gate | `kayra-core/src/tools.rs` |
 | Kayra as an MCP server, bridged to the running core | `kayra-mcp` |
 | Speech spike and dev identity packaging | `kayra-voice`, `packaging/windows/dev-identity` |
 | Voice: offline wake word, Windows dictation, Windows voices, stop words (barge-in), Ctrl+. stop, push-to-talk, sleep/wake by voice, follow-up answers without the wake word | `kayra-voice`, `crates/kayra/src/voice.rs` |
@@ -48,6 +48,11 @@ after milestone 5 and your Windows tests; no hand gestures.
 | Installer: MSIX package (startup task on by default) and App Installer file; portable zip | `packaging/windows` |
 | Start with Windows: package startup task or the Run key; tray switch, voice and a tool | `kayra-hands/src/win/startup.rs` |
 | Updates: App Installer for MSIX; portable zip checked daily, checksum-verified, swapped in on the next start with rollback | `kayra-update`, `kayra-core/src/update.rs` |
+| Page agent: Claude looks at a page as numbered elements and acts one step at a time; the element is re-checked before each action | `kayra-bridge/src/agent.rs` |
+| Gmail (open an email by sender or subject), WhatsApp Web (chats, open, read, send, react, call, mute, pin, archive, mark read), Google Meet (people, captions, react, chat, pin, mic, camera, leave) | `kayra-bridge/src/sites.rs`, tools `gmail`, `whatsapp`, `google_meet` |
+| Agreeing to terms, consent and declarations refused on pages; messages always ask; routines can't send | `kayra-policy`, `kayra-core/src/tools.rs` |
+| Notifications inbox: "what did I miss", Claude's `notifications` tool; Windows permission asked only on your request; nothing saved | `kayra-core/src/inbox.rs`, `kayra-hands/src/win/notices.rs` |
+| Proactive suggestions: battery, new messages, breaks, usual apps; offers only, readable rules, strict budget and quiet moments | `kayra-core/src/proactive.rs` |
 | Release workflow on version tags; packaging checked on every push | `.github/workflows` |
 | Windowed release builds (no console at sign-in), `--background` | `crates/kayra` (`gui` feature) |
 | "Set up the browser extension": copies it where Chrome can load it, opens the folder | `kayra-core/src/extension.rs` |
@@ -62,15 +67,15 @@ after milestone 5 and your Windows tests; no hand gestures.
 ## Pending (not started on purpose)
 
 - More triggers: a notification arriving, a file appearing in a folder, idle time, a calendar event.
-- Proactive suggestions and the notifications inbox (the last parts of milestone 6's plan).
+- Answering a suggestion with a plain "yes" without the wake word (today: wake word or command bar).
 - A screenshot to Claude after a yes, for what screen text can't describe.
 - Memory and backups in the dashboard (today: by voice, typing or Claude).
 - Research with Codex or Freebuff (today: Claude Code only).
 - Learned names ("no, the other one").
-- Page agent and saved recipes in Chrome.
-- More Chrome abilities the extension already has, as general tools for Claude: Gmail and
-  WhatsApp flows, Google Meet controls and screen sharing, tab groups, downloads, video
-  controls, form filling from saved details, translate, page screenshots, saved tab sets.
+- Saved page-agent recipes ("do what you did last time on this site").
+- More Chrome abilities the extension already has, as general tools for Claude: Meet screen
+  sharing, WhatsApp forwarding and attachments, tab groups, downloads, video controls, form
+  filling from saved details, translate, page screenshots, saved tab sets.
 - Starting Chrome when it's closed, and "open it in my Work profile".
 - Undo for closed tabs (today: "reopen the tab I closed").
 - Chrome connection shown in the orb and dashboard.

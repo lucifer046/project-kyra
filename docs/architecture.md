@@ -43,8 +43,9 @@ decision, made with Kayra's tools. Safety is the part that stays hard-coded on p
 | `crates/kayra-update` | Updates: GitHub releases, checksums, swapping a portable update in on start | Milestone 7 |
 | `crates/kayra-routines` | Routines: the `routines.toml` format, the store, and the trigger engine | Milestone 6 |
 
-Later work (proactive suggestions, notifications inbox, more Chrome abilities) is listed in `roadmap.md`. A new
-concern arrives as its own crate under `crates/`.
+Proactive suggestions and the notifications inbox live in `kayra-core` (`proactive.rs`,
+`inbox.rs`), with the Windows reading in `kayra-hands`. Later work is listed in `roadmap.md`. A
+new concern arrives as its own crate under `crates/`.
 
 ## How a question reaches Claude and comes back as an action
 
