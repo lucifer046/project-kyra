@@ -1,0 +1,58 @@
+# Testing on your Windows PC
+
+The cloud computer that wrote this code runs Linux. It compile-checks every crate for
+Windows and runs the platform-independent tests, but only your PC can run the tray, the
+hotkeys, the PC control and speech. This page is the checklist for each milestone.
+
+## Build
+
+Install Rust from https://rustup.rs (the MSVC toolchain, with the "Desktop development with
+C++" build tools it offers), then in the repo folder:
+
+```powershell
+cargo test --workspace
+cargo build --release -p kayra -p kayra-voice
+target\release\kayra.exe --version
+```
+
+## Milestone 0: save and scaffold
+
+- [ ] `python-legacy` branch and `python-final-v22` tag exist on GitHub.
+- [ ] `cargo build --release` succeeds and `kayra.exe --version` prints `kayra 2.0.0-alpha.1`.
+- [ ] Speech spike, unpackaged: run `target\release\kayra-speech-spike.exe` and note what each
+      of the three steps prints.
+- [ ] Speech spike, packaged: build debug (`cargo build -p kayra-voice`), run
+      `packaging\windows\dev-identity\register.ps1` from an admin PowerShell (it needs the
+      Windows SDK; read the top of the script first), then run
+      `target\debug\kayra-speech-spike.exe` again. "Hey Kayra" should be heard with Wi-Fi off
+      and one sentence dictated with Wi-Fi on.
+- [ ] The Windows build workflow on GitHub is green.
+
+## Milestone 1: core and PC control
+
+Start `target\release\kayra.exe` from a terminal. Type these at the `>` prompt:
+
+- [ ] The tray icon appears in under a second.
+- [ ] `open notepad`, then `close notepad`.
+- [ ] `open youtube` opens your browser.
+- [ ] `set volume to 30%`, then `undo` puts the old volume back.
+- [ ] `set brightness to 50%` (laptop panel or a DDC/CI monitor).
+- [ ] Click another window, come back, type `snap left`: the other window snaps, not the
+      terminal. Then `undo`.
+- [ ] `take a screenshot`: a file appears in Pictures\Screenshots.
+- [ ] `set a timer for 1 minute`: a sound and a message after a minute.
+- [ ] `battery status`.
+- [ ] `shut down my computer` asks first, and `no` cancels it.
+- [ ] Ctrl+. from any app logs a stop (speech arrives in milestone 3).
+- [ ] Task Manager shows kayra.exe under 30 MB after 5 idle minutes.
+- [ ] `kayra actions` lists what you just did with the rule that allowed it.
+- [ ] `kayra doctor` reports Windows, config, database and Claude Code.
+
+Also worth a try: `mute`, `volume up`, `next song`, `minimize`, `show desktop`,
+`turn off wifi` (asks first), `what time is it`, `system info`, `go to sleep`, `exit`.
+
+## What was only compile-checked in the cloud
+
+Everything that calls Windows: the tray and hotkeys, every action in `kayra-hands`, the
+speech spike and `register.ps1`. If one fails, `kayra actions` and the log in
+`%LOCALAPPDATA%\Kayra\logs` say what Windows answered.

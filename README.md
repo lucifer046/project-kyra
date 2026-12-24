@@ -1,0 +1,60 @@
+# Kayra
+
+Kayra is a light voice and text assistant for Windows 10 and 11. It handles your PC commands
+on its own in milliseconds and will hand everything else to Claude Code on your own Claude
+plan. No Python, no local AI models.
+
+> **Rebuild in progress.** This branch (`rust-rebuild`) is the Rust rewrite. The Python
+> version, including Linux and Omarchy support, is kept on the
+> [`python-legacy`](../../tree/python-legacy) branch and the `python-final-v22` tag.
+
+## What works today (milestone 1)
+
+Type a command at Kayra's prompt:
+
+| You type | Kayra does |
+| --- | --- |
+| `open notepad`, `close notepad`, `open youtube` | Opens and closes apps and sites |
+| `set volume to 30%`, `volume up`, `mute` | Changes the volume |
+| `set brightness to 50%`, `brightness down` | Changes the screen brightness |
+| `snap left`, `minimize`, `maximize`, `show desktop` | Moves windows |
+| `take a screenshot` | Saves one in Pictures\Screenshots |
+| `set a timer for 1 minute` | Rings when it's done |
+| `battery status`, `system info`, `what time is it` | Answers right away |
+| `shut down my computer` | Asks first; `no` cancels, `undo` stops it within 20 seconds |
+| `undo` | Puts back the last volume, brightness, window or Wi-Fi change |
+| `go to sleep`, `wake up`, `stop listening`, `exit` | Kayra's own lifecycle |
+
+Voice, Claude answers, the new UI and the Chrome bridge come in the next milestones.
+
+## Build and run
+
+```powershell
+cargo build --release -p kayra
+target\release\kayra.exe            # tray icon + typed commands
+target\release\kayra.exe doctor     # check this PC
+```
+
+See [docs/windows-testing.md](docs/windows-testing.md) for the full checklist and
+[docs/architecture.md](docs/architecture.md) for how it fits together.
+
+## Repository layout
+
+```
+crates/       Rust code, one folder per crate
+extension/    Kayra Bridge Chrome extension (unchanged from V22)
+docs/         Architecture, Windows test checklist, update history, legacy notes
+packaging/    Windows packaging (development identity now, MSIX installer later)
+.github/      Windows build workflow
+```
+
+## Roadmap
+
+0. Save and scaffold
+1. Core and PC control
+2. Brain (Claude Code headless) and MCP server
+3. Voice (Windows speech in and out, barge-in)
+4. UI (Slint dashboard, orb, command bar)
+5. Browser bridge (main switches to Rust here)
+6. Research, routines, screen reading, memory
+7. Installer, updates, v2.0.0

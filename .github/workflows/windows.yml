@@ -1,0 +1,49 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main, rust-rebuild]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: Build release
+        run: cargo build --release --locked -p kayra -p kayra-voice
+
+      - name: Version check
+        run: target\release\kayra.exe --version
+
+      - name: Upload binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: kayra-windows-x64
+          path: |
+            target/release/kayra.exe
+            target/release/kayra-speech-spike.exe
