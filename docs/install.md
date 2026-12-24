@@ -1,0 +1,46 @@
+# Installing Kayra
+
+Kayra needs Windows 10 (version 2004 or later) or Windows 11, and Claude Code signed in for
+anything beyond PC commands (install it from claude.com/claude-code and run `claude` once).
+
+## The installer (recommended)
+
+1. From the latest release on GitHub, if the release includes `Kayra-signing.cer` (a
+   self-signed release): open an **admin** PowerShell in your Downloads folder and run
+   `Import-Certificate -FilePath .\Kayra-signing.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople`.
+   You do this once per certificate. Releases signed by a certificate authority skip it.
+2. Open `Kayra.appinstaller` (not the .msix) and click Install.
+3. Open Kayra from the Start menu once. From then on it starts when you sign in.
+
+Installing from `Kayra.appinstaller` is what keeps Kayra up to date: each time it starts,
+Windows checks the latest release and updates Kayra in the background; the new version is used
+on the next start. To stop starting with Windows, say "don't start with Windows", untick
+"Start with Windows" in the tray menu, or switch it off in Task Manager > Startup apps.
+Uninstall from Settings > Apps like any app; your settings and data stay in
+`%APPDATA%\Kayra` and `%LOCALAPPDATA%\Kayra` until you delete them.
+
+The installed Kayra has its own package identity, so Windows speech recognition works
+without the development identity step.
+
+## Portable
+
+1. Unzip `Kayra-<version>-portable-x64.zip` anywhere you can write (for example
+   `C:\Users\<you>\Apps\Kayra`).
+2. Run `kayra.exe`. Say "start with Windows" (or use the tray menu) if you want it at sign-in.
+
+A portable Kayra updates itself: once a day it checks the latest release, downloads the zip,
+checks it against `SHA256SUMS`, and swaps it in the next time Kayra starts (the old files are
+kept as `*.old` until the start after that). Delete `kayra.portable` from the folder, or set
+`[updates] enabled = false`, to stop that. If Windows speech doesn't work in the portable
+Kayra, use the installer, which gives Kayra the identity Windows speech may need.
+
+## Chrome
+
+Say "set up the browser extension". Kayra puts the Kayra Bridge extension in a folder, opens
+it and tells you the three clicks in `chrome://extensions` (Developer mode, Load unpacked,
+choose the folder). Details in `browser.md`.
+
+## Development builds
+
+See the README: `cargo build --release -p kayra -p kayra-ui`, then `target\release\kayra.exe`.
+A development build only tells you that a newer release exists; update it with git.

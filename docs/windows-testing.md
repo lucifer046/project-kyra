@@ -150,6 +150,25 @@ Load `extension\kayra-bridge` once (`docs/browser.md`), then start Kayra.
       things, then says the report is ready and opens it from Documents\Kayra Reports. The
       page has a Sources list with working links.
 
+## Milestone 7: installer, start with Windows, updates
+
+Build the release files on your PC (`docs/releasing.md`, "Building release files by hand"),
+or download them from the release workflow's run once a tag is pushed.
+
+- [ ] On a clean Windows user account: trust `Kayra-signing.cer` (admin), open
+      `Kayra.appinstaller`, install, open Kayra once. Sign out and in: Kayra starts by itself,
+      with no console window.
+- [ ] The tray's "Start with Windows" is ticked; untick it, sign out and in: Kayra doesn't
+      start. "Start with Windows" by voice ticks it again.
+- [ ] "Set up the browser extension" opens a kayra-bridge folder that Chrome can load.
+- [ ] Portable: unzip, run kayra.exe, "start with Windows" adds it (Task Manager > Startup apps
+      shows Kayra). "Check for updates" answers.
+- [ ] Updates (needs two releases, e.g. a test repository via `[updates] repo`): the installed
+      Kayra moves to the newer version after a restart; the portable one says it downloaded
+      it, and after a restart `kayra --version` shows the new number.
+- [ ] `kayra doctor` shows the install kind, startup and update lines.
+- [ ] Ask Claude to "open Claude Code in C:\some\folder": a terminal opens with Claude Code there.
+
 ## What was only compile-checked in the cloud
 
 Everything that calls Windows: the tray and hotkeys, every action in `kayra-hands`, the
@@ -157,6 +176,8 @@ speech spike, the voice engines, the whole of kayra-ui and `register.ps1`. The C
 was tested with real sockets and a fake extension on Linux, not with Chrome. Routines were tested
 with a simulated clock and PC; the Windows battery and Wi-Fi readers were only compile-checked.
 Screen reading (UI Automation, OCR) was only compile-checked; research was tested with a fake
-`claude` script, not the real CLI and the web. The brain was tested with a fake `claude` script, not the
+`claude` script, not the real CLI and the web. The MSIX and portable packaging, the startup task
+and Run key, and the PowerShell scripts were never run; the update logic was tested on Linux
+with local folders, not with real releases. The brain was tested with a fake `claude` script, not the
 real CLI. If one fails, `kayra actions` and the log in
 `%LOCALAPPDATA%\Kayra\logs` say what Windows answered.

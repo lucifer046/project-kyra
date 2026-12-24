@@ -26,6 +26,8 @@ Python version on `python-legacy` is the reference for behaviour when porting a 
 - **New Chrome ability**: see `crates/kayra-bridge/README.md` (verb in `actions.rs` → tool in
   `tools.rs` → policy rule if risky → router phrase only for fast basics).
 - **New routine trigger**: see `crates/kayra-routines/README.md`.
+- **Release or packaging change**: `packaging/README.md` and `docs/releasing.md`; release
+  asset names are part of the update protocol.
 - **New app or website name**: edit `crates/kayra-core/data/catalog.toml`. No code.
 - **New safety rule**: `crates/kayra-policy/src/classify.rs` + test.
 - **Change Claude's flags**: `claude_args` in `crates/kayra-brain/src/claude.rs` only.

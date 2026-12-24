@@ -11,7 +11,7 @@ Kayra writes this file with all defaults the first time it starts. The full set 
 ```toml
 assistant_name = "Kayra"      # rename the assistant; lifecycle words and the power rule follow
 confirm_seconds = 60          # how long a "should I go ahead?" stays answerable
-console = true                # typed commands in the console window
+console = false               # installed Kayra: open a console for typed commands too (Alt+K is the command bar)
 
 [hotkeys]
 push_to_talk = "Ctrl+Alt+K"   # talk without the wake word
@@ -27,6 +27,11 @@ enabled = true                # the Chrome bridge (docs/browser.md)
 port = 17893                  # must match PORTS in extension/kayra-bridge/background.js
 extra_extension_ids = []      # only for your own fork of the extension
 timeout_seconds = 15          # how long to wait for Chrome to answer one command
+
+[updates]
+enabled = true                # check GitHub for a newer Kayra (docs/install.md)
+prerelease = false            # also take betas
+repo = "lucifer046/project-kayra"
 
 [research]
 model = "sonnet"              # research reports (docs/research.md)

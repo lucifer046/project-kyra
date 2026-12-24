@@ -8,7 +8,7 @@ plan. No Python, no local AI models.
 > version, including Linux and Omarchy support, is kept on the
 > [`python-legacy`](../../tree/python-legacy) branch and the `python-final-v22` tag.
 
-## What works today (milestones 0 to 6)
+## What works today (milestones 0 to 7)
 
 Type a command at Kayra's prompt. Known commands run locally; anything else goes to Claude
 Code (install it and sign in once), which can act on your PC through Kayra's tools:
@@ -42,6 +42,12 @@ Settings, brains (Claude, Codex, Freebuff) and voice are in `%APPDATA%\Kayra\con
 ([docs/configuration.md](docs/configuration.md)). Your own apps and websites go in `%APPDATA%\Kayra\catalog.toml` (same shape as
 [the built-in list](crates/kayra-core/data/catalog.toml)).
 
+## Install
+
+The installer (`Kayra.appinstaller`) or the portable zip from the latest GitHub release; see
+[docs/install.md](docs/install.md). Both keep themselves up to date. (No release has been
+published yet: the rebuild is waiting for its Windows tests.)
+
 ## Build and run
 
 ```powershell
@@ -61,7 +67,7 @@ See [docs/windows-testing.md](docs/windows-testing.md) for the full checklist,
 crates/       Rust code, one folder per crate
 extension/    Kayra Bridge Chrome extension (unchanged from V22; Kayra talks to it, docs/browser.md)
 docs/         Architecture, Windows test checklist, update history, legacy notes
-packaging/    Windows packaging (development identity now, MSIX installer later)
+packaging/    Windows packaging: MSIX installer, portable zip, release script, development identity
 .github/      Windows build workflow
 ```
 

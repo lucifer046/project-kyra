@@ -24,7 +24,7 @@ after milestone 5 and your Windows tests; no hand gestures.
 | Audit and undo logs in SQLite | `kayra-store` |
 | Brain: Claude Code headless, streaming sentences, interrupt, idle close, spoken errors | `kayra-brain` |
 | Pluggable brains from config: Codex adapter, Freebuff adapter (waits for headless mode), custom CLI, fallback chain | `kayra-brain` |
-| Tool catalogue for Claude (36 tools), every call through the gate | `kayra-core/src/tools.rs` |
+| Tool catalogue for Claude (39 tools), every call through the gate | `kayra-core/src/tools.rs` |
 | Kayra as an MCP server, bridged to the running core | `kayra-mcp` |
 | Speech spike and dev identity packaging | `kayra-voice`, `packaging/windows/dev-identity` |
 | Voice: offline wake word, Windows dictation, Windows voices, stop words (barge-in), Ctrl+. stop, push-to-talk, sleep/wake by voice, follow-up answers without the wake word | `kayra-voice`, `crates/kayra/src/voice.rs` |
@@ -45,6 +45,13 @@ after milestone 5 and your Windows tests; no hand gestures.
 | Backups: back up and restore the database and your files, safety backup before a restore | `kayra-core/src/backup.rs` |
 | Screen reading: UI Automation text with OCR fallback, click a control by name | `kayra-hands/src/win/screen_read.rs` |
 | Research reports: Claude with web tools only, Markdown and safe HTML in Documents\Kayra Reports | `kayra-brain/src/research.rs`, `kayra-core/src/research.rs` |
+| Installer: MSIX package (startup task on by default) and App Installer file; portable zip | `packaging/windows` |
+| Start with Windows: package startup task or the Run key; tray switch, voice and a tool | `kayra-hands/src/win/startup.rs` |
+| Updates: App Installer for MSIX; portable zip checked daily, checksum-verified, swapped in on the next start with rollback | `kayra-update`, `kayra-core/src/update.rs` |
+| Release workflow on version tags; packaging checked on every push | `.github/workflows` |
+| Windowed release builds (no console at sign-in), `--background` | `crates/kayra` (`gui` feature) |
+| "Set up the browser extension": copies it where Chrome can load it, opens the folder | `kayra-core/src/extension.rs` |
+| Coding desk: open Claude Code in a folder | `kayra-hands/src/win/apps.rs`, tool `open_coding_session` |
 
 ## Next (major)
 
@@ -69,9 +76,10 @@ after milestone 5 and your Windows tests; no hand gestures.
 - Chrome connection shown in the orb and dashboard.
 - Dictation into any app ("start dictation").
 - Wake word and sentence in one breath (needs continuous recognition).
-- Coding desk (start or message a Claude Code session in a folder).
+- Coding desk: message a running Claude Code session (opening one in a folder is done).
 - Codex adapter check against the real CLI (written from docs, tested with a fake).
-- MSIX installer, automatic updates, v2.0.0 release.
+- The v2.0.0 release itself: after your Windows tests, bump the version and push the tag (`releasing.md`).
+- A certificate from a certificate authority (or Azure Trusted Signing), so installing needs no trust step.
 - UI polish: Mica on Windows 11, settings editable in the window, per-row undo, keyboard navigation of command bar matches.
 - Settings for hotkeys other than stop (push-to-talk, command bar, dashboard) once voice and UI exist.
 

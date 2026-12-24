@@ -2,6 +2,8 @@
 
 | Doc | Read it when |
 | --- | --- |
+| [install.md](install.md) | You're installing Kayra (installer or portable), or want to know how it updates |
+| [releasing.md](releasing.md) | You're publishing a new version |
 | [architecture.md](architecture.md) | You need the big picture: crates, data flow, safety rules, file locations |
 | [roadmap.md](roadmap.md) | You want to know what's done, next and pending |
 | [configuration.md](configuration.md) | You want to change hotkeys, brains, voice, apps or websites |

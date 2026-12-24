@@ -40,6 +40,7 @@ decision, made with Kayra's tools. Safety is the part that stays hard-coded on p
 | `crates/kayra-ui` | `kayra-ui.exe`: orb, command bar, dashboard on Slint | Milestone 4 |
 | `crates/kayra-voice` | Voice traits, the listening loop, Windows speech engines, the speech spike | Milestone 3 |
 | `crates/kayra-bridge` | Chrome bridge: WebSocket server for the Kayra Bridge extension, browser actions | Milestone 5 |
+| `crates/kayra-update` | Updates: GitHub releases, checksums, swapping a portable update in on start | Milestone 7 |
 | `crates/kayra-routines` | Routines: the `routines.toml` format, the store, and the trigger engine | Milestone 6 |
 
 Later work (proactive suggestions, notifications inbox, more Chrome abilities) is listed in `roadmap.md`. A new
