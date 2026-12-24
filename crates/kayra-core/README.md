@@ -14,6 +14,9 @@ Core::call_tool(name, args)  (from kayra mcp)
   → tools::to_action → the same gate
 routines::routine_loop  (every 5 s)
   → Hands::sense (only what triggers need) → Engine::tick → execute_routine → the same gate
+proactive::proactive_loop  (every 30 s)
+  → battery, presence, unmentioned notifications, usual apps → Engine::tick → announce + offer
+  → your "yes" runs the offer through Core::handle (the same gate)
 ```
 
 | File | What |
@@ -28,6 +31,8 @@ routines::routine_loop  (every 5 s)
 | `src/backup.rs` | Backups of the database and your files, and restoring them |
 | `src/research.rs` | Research reports in the background: save as Markdown and safe HTML, open, announce |
 | `src/routines.rs` | Running routines, saving them from the brain (risky steps approved once), routine phrases and commands |
+| `src/inbox.rs` | "What did I miss": Windows notifications, new since you last asked (this run only, never on disk) |
+| `src/proactive.rs` | Proactive suggestions: the rule engine, the 30-second loop, offers and your yes or no |
 | `src/link.rs` | The local link server for the UI and `kayra mcp` |
 | `src/tests.rs` | End-to-end tests with `FakeHands` and `NoBrain` |
 

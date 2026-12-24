@@ -145,6 +145,59 @@ pub(crate) fn match_assistant(t: &str) -> Option<Command> {
         return act("kayra", "startup_status");
     }
 
+    // ── Notifications inbox ──
+    if matches!(
+        t,
+        "what did i miss"
+            | "did i miss anything"
+            | "any new notifications"
+            | "read my notifications"
+            | "read my new notifications"
+            | "check my notifications"
+            | "any notifications"
+            | "who messaged me"
+            | "any new messages"
+            | "did anyone message me"
+    ) {
+        return Some(Command::Action(
+            Action::new("inbox", "read").param("only_new", "true"),
+        ));
+    }
+    if matches!(
+        t,
+        "read all my notifications" | "read all notifications" | "show all my notifications"
+    ) {
+        return Some(Command::Action(
+            Action::new("inbox", "read").param("only_new", "false"),
+        ));
+    }
+
+    // ── Proactive suggestions ──
+    if matches!(
+        t,
+        "stop suggestions"
+            | "stop proactive suggestions"
+            | "stop making suggestions"
+            | "turn off suggestions"
+            | "no more suggestions"
+            | "dont interrupt me"
+            | "do not interrupt me"
+            | "stop interrupting me"
+    ) {
+        return act("proactive", "off");
+    }
+    if matches!(
+        t,
+        "turn on suggestions"
+            | "start suggestions"
+            | "enable proactive mode"
+            | "enable suggestions"
+            | "you can interrupt me again"
+            | "you can make suggestions"
+    ) {
+        return act("proactive", "on");
+    }
+
     // ── Backups ──
     if matches!(
         t,
@@ -245,6 +298,21 @@ mod tests {
             action("do you start with windows").key(),
             "kayra.startup_status"
         );
+    }
+
+    #[test]
+    fn inbox_and_suggestion_phrases() {
+        let a = action("what did i miss");
+        assert_eq!(
+            (a.key().as_str(), a.get("only_new")),
+            ("inbox.read", Some("true"))
+        );
+        assert_eq!(
+            action("read all my notifications").get("only_new"),
+            Some("false")
+        );
+        assert_eq!(action("dont interrupt me").key(), "proactive.off");
+        assert_eq!(action("turn on suggestions").key(), "proactive.on");
     }
 
     #[test]

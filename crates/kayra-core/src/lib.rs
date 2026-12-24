@@ -10,8 +10,10 @@ mod catalog;
 mod config;
 mod events;
 pub mod extension;
+mod inbox;
 pub mod link;
 mod memory;
+pub mod proactive;
 mod research;
 pub mod routines;
 mod timers;
@@ -108,6 +110,14 @@ pub struct Core {
     pub(crate) me: std::sync::OnceLock<std::sync::Weak<Core>>,
     pub(crate) research_job: Mutex<Option<(String, tokio::task::JoinHandle<()>)>>,
     pub(crate) updates: kayra_update::UpdateSettings,
+    /// Notifications already reported (this run only). See `inbox.rs`.
+    pub(crate) inbox: Mutex<inbox::Inbox>,
+    /// Proactive suggestions: settings, the decision state, the suggestion waiting for a yes,
+    /// and when you last spoke. See `proactive.rs`.
+    pub(crate) suggestions: proactive::SuggestionSettings,
+    pub(crate) proactive: Mutex<proactive::Engine>,
+    pub(crate) offer: Mutex<Option<proactive::Offer>>,
+    pub(crate) last_heard: Mutex<Option<std::time::Instant>>,
 }
 
 fn capitalise(text: &str) -> String {
@@ -122,7 +132,10 @@ fn capitalise(text: &str) -> String {
 /// log keeps their length, not their text.
 fn returns_private_text(action: &Action) -> bool {
     kayra_bridge::actions::returns_private_text(action)
-        || matches!(action.key().as_str(), "memory.list" | "screen.read")
+        || matches!(
+            action.key().as_str(),
+            "memory.list" | "screen.read" | "inbox.read"
+        )
 }
 
 /// Maps an app name in a routine trigger to process names, using the catalogue first.
@@ -179,6 +192,36 @@ fn confirmation_prompt(action: &Action, reason: &str) -> String {
             "Type \"{}\" and press Enter? That may send it. Should I go ahead?",
             action.get("text").unwrap_or("")
         ),
+        "browser.chat_send" => format!(
+            "Send \"{}\" to {} on WhatsApp? Should I go ahead?",
+            action.get("text").unwrap_or(""),
+            action.target.as_deref().unwrap_or("that chat")
+        ),
+        "browser.chat_action" if action.get("op") == Some("call") => format!(
+            "Start a WhatsApp {} call with {}? Should I go ahead?",
+            action.get("kind").unwrap_or("voice"),
+            action.target.as_deref().unwrap_or("the open chat")
+        ),
+        "browser.chat_action" => format!(
+            "React {} to the last message in {}? Should I go ahead?",
+            action.get("emoji").unwrap_or("👍"),
+            action.target.as_deref().unwrap_or("the open chat")
+        ),
+        "browser.meet_action" if action.get("op") == Some("chat") => format!(
+            "Send \"{}\" to everyone in the Meet chat? Should I go ahead?",
+            action.get("text").unwrap_or("")
+        ),
+        "browser.meet_action" => "Leave the Meet call? Should I go ahead?".into(),
+        "browser.page_act" if action.get("op") == Some("press") => format!(
+            "Press {} in {}? That may send or submit it. Should I go ahead?",
+            action.get("key").unwrap_or("Enter"),
+            action.target.as_deref().unwrap_or("that field")
+        ),
+        "browser.page_act" => format!(
+            "Click {} in Chrome? {}. Should I go ahead?",
+            action.target.as_deref().unwrap_or("that"),
+            capitalise(reason)
+        ),
         "browser.page_click" => format!(
             "Click {} in Chrome? {}. Should I go ahead?",
             action.target.as_deref().unwrap_or("that"),
@@ -224,6 +267,11 @@ impl Core {
             me: std::sync::OnceLock::new(),
             research_job: Mutex::new(None),
             updates: config.updates.clone(),
+            inbox: Mutex::new(inbox::Inbox::default()),
+            suggestions: config.suggestions.clone(),
+            proactive: Mutex::new(proactive::Engine::default()),
+            offer: Mutex::new(None),
+            last_heard: Mutex::new(None),
         }
     }
 
@@ -313,6 +361,7 @@ impl Core {
             return Reply::silent();
         }
         self.emit(Event::Heard(text.to_owned()));
+        *self.last_heard.lock().expect("last heard") = Some(std::time::Instant::now());
         let before = self.said.load(std::sync::atomic::Ordering::SeqCst);
         let mut reply = self.handle_inner(text, source).await;
         if !reply.say.is_empty() {
@@ -365,6 +414,21 @@ impl Core {
                     // A new command replaces the question rather than leaving it hanging.
                     self.inner.lock().expect("core").confirmations.cancel();
                 }
+            }
+        }
+
+        // 2. A suggestion's "want me to...?": yes runs the offered request, no makes that
+        // kind of suggestion rarer, anything else drops it.
+        if let Some(offer) = self.take_offer() {
+            match read_confirmation_reply(text) {
+                Some(ConfirmReply::Yes) => {
+                    return Box::pin(self.handle_inner(&offer.follow_up, source)).await;
+                }
+                Some(ConfirmReply::No) => {
+                    self.decline_offer(offer.kind);
+                    return Reply::say("Okay.");
+                }
+                None => {}
             }
         }
 
@@ -509,6 +573,8 @@ impl Core {
             key if key.starts_with("memory.") => Outcome::done(self.run_memory_action(&action)),
             key if key.starts_with("backup.") => Outcome::done(self.run_backup_action(&action)),
             "research.start" => Outcome::done(self.run_research_action(&action)),
+            "inbox.read" => Outcome::done(self.run_inbox_action(&action).await),
+            "proactive.on" | "proactive.off" => Outcome::done(self.run_proactive_action(&action)),
             "kayra.update_check" => Outcome::done(self.run_update_action().await),
             "kayra.extension_setup" => Outcome::done(self.run_extension_setup().await),
             key if key.starts_with("routine.") => {

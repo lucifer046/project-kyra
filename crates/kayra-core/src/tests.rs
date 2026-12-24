@@ -749,3 +749,139 @@ async fn update_checks_can_be_turned_off() {
     let r = core.handle("check for updates", Source::Typed).await;
     assert!(r.say.contains("turned off"), "{}", r.say);
 }
+
+fn notice(id: u32, app: &str, title: &str, body: &str) -> kayra_hands::Notice {
+    kayra_hands::Notice {
+        id,
+        app: app.into(),
+        title: title.into(),
+        body: body.into(),
+        at_unix: 1_000 + i64::from(id),
+    }
+}
+
+#[tokio::test]
+async fn what_did_i_miss_reads_new_notifications_once() {
+    let hands = Arc::new(FakeHands::new());
+    *hands.notices.lock().unwrap() = vec![
+        notice(2, "WhatsApp", "Ana", "Lunch today?"),
+        notice(1, "Outlook", "Rent", "Your invoice is ready"),
+        notice(3, "Kayra", "Timer", "done"),
+    ];
+    let core = core_with(hands.clone());
+    let first = core.handle("what did I miss", Source::Typed).await;
+    assert!(
+        first
+            .say
+            .starts_with("2 new notifications: 1 from WhatsApp and 1 from Outlook."),
+        "{}",
+        first.say
+    );
+    assert!(
+        first.say.contains("WhatsApp, Ana: Lunch today?"),
+        "{}",
+        first.say
+    );
+    assert!(
+        !first.say.contains("Timer"),
+        "Kayra's own notices are skipped"
+    );
+    assert_eq!(
+        core.handle("any new notifications", Source::Typed)
+            .await
+            .say,
+        "Nothing new."
+    );
+    hands
+        .notices
+        .lock()
+        .unwrap()
+        .push(notice(4, "Teams", "Dev", "build is green"));
+    let next = core.handle("what did I miss", Source::Typed).await;
+    assert!(
+        next.say.starts_with("1 new notification: 1 from Teams."),
+        "{}",
+        next.say
+    );
+    // The text of notifications stays out of the audit log.
+    let row = core.recent_actions(1).remove(0);
+    assert!(row.message.contains("not logged"), "{}", row.message);
+}
+
+#[tokio::test]
+async fn a_suggestion_offers_and_yes_runs_the_offer() {
+    let hands = Arc::new(FakeHands::new());
+    hands.snapshot.lock().unwrap().battery = Some((9, false));
+    *hands.presence.lock().unwrap() = kayra_hands::Presence {
+        idle_secs: Some(5),
+        busy: Some(false),
+    };
+    let core = core_with(hands.clone());
+    let noon = chrono::NaiveDate::from_ymd_opt(2026, 12, 24)
+        .unwrap()
+        .and_hms_opt(12, 0, 0)
+        .unwrap();
+    let mut bus = core.subscribe();
+    let s = core.proactive_tick(noon).await.expect("battery suggestion");
+    assert!(
+        s.text.starts_with("Your battery is at 9 percent"),
+        "{}",
+        s.text
+    );
+    let said = loop {
+        if let Event::Said(t) = bus.recv().await.unwrap() {
+            break t;
+        }
+    };
+    assert_eq!(said, s.text);
+    // Nothing more while the offer waits.
+    assert!(
+        core.proactive_tick(noon + chrono::Duration::hours(1))
+            .await
+            .is_none()
+    );
+    core.handle("yes", Source::Typed).await;
+    assert_eq!(hands.entries(), vec!["screen.brightness_step".to_owned()]);
+}
+
+#[tokio::test]
+async fn suggestions_stay_quiet_after_you_speak_and_when_told() {
+    let hands = Arc::new(FakeHands::new());
+    hands.snapshot.lock().unwrap().battery = Some((9, false));
+    *hands.presence.lock().unwrap() = kayra_hands::Presence {
+        idle_secs: Some(5),
+        busy: Some(false),
+    };
+    let core = core_with(hands.clone());
+    let noon = chrono::NaiveDate::from_ymd_opt(2026, 12, 24)
+        .unwrap()
+        .and_hms_opt(12, 0, 0)
+        .unwrap();
+    core.handle("what time is it", Source::Typed).await;
+    assert!(core.proactive_tick(noon).await.is_none(), "you just spoke");
+    *core.last_heard.lock().unwrap() = None;
+    core.handle("dont interrupt me", Source::Typed).await;
+    *core.last_heard.lock().unwrap() = None;
+    assert!(core.proactive_tick(noon).await.is_none(), "told to stop");
+    core.handle("turn on suggestions", Source::Typed).await;
+    *core.last_heard.lock().unwrap() = None;
+    let s = core.proactive_tick(noon).await.expect("back on");
+    core.handle("no", Source::Typed).await;
+    assert!(hands.entries().is_empty(), "no runs nothing: {:?}", s);
+}
+
+#[test]
+fn suggestion_follow_ups_are_router_commands() {
+    let router = kayra_router::Router::new("Kayra", Vec::new());
+    for phrase in [
+        "brightness down",
+        "what did I miss",
+        "set a timer for 5 minutes",
+        "open outlook",
+    ] {
+        assert!(
+            matches!(router.route(phrase), kayra_router::Route::Action(_)),
+            "{phrase} doesn't route to an action"
+        );
+    }
+}

@@ -25,6 +25,8 @@ pub struct Config {
     pub research: kayra_brain::ResearchSettings,
     /// Update checks against GitHub releases. See kayra-update.
     pub updates: kayra_update::UpdateSettings,
+    /// Proactive suggestions: how many, when, and which kinds. See proactive.rs.
+    pub suggestions: crate::proactive::SuggestionSettings,
 }
 
 /// `[ui]`: what kayra-ui.exe shows.
@@ -75,6 +77,7 @@ impl Default for Config {
             browser: kayra_bridge::BridgeSettings::default(),
             research: kayra_brain::ResearchSettings::default(),
             updates: kayra_update::UpdateSettings::default(),
+            suggestions: crate::proactive::SuggestionSettings::default(),
         }
     }
 }

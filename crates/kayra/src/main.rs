@@ -341,6 +341,10 @@ fn run_app() -> Result<()> {
     }
     rt.spawn(kayra_core::routines::routine_loop(core.clone()));
 
+    // Proactive suggestions: a look every 30 seconds, speaking only when it's worth it
+    // ([suggestions] in config.toml; "stop suggestions" for this run).
+    rt.spawn(kayra_core::proactive::proactive_loop(core.clone()));
+
     // Once a minute: brains close idle processes (Claude after 10 minutes) and re-probe.
     let idle_brain = brain.clone();
     rt.spawn(async move {
