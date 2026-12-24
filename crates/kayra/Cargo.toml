@@ -1,0 +1,41 @@
+[package]
+name = "kayra"
+description = "Kayra, a light voice and text assistant for Windows 10 and 11."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "kayra"
+path = "src/main.rs"
+
+[dependencies]
+kayra-core.workspace = true
+kayra-hands.workspace = true
+kayra-brain.workspace = true
+kayra-store.workspace = true
+kayra-router.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tracing-appender.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+tray-icon.workspace = true
+global-hotkey.workspace = true
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Security",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_UI_Shell",
+] }
+
+[build-dependencies]
+embed-manifest.workspace = true
+
+[lints]
+workspace = true

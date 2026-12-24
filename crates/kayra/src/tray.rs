@@ -1,0 +1,292 @@
+//! The tray icon, global hotkeys and the Windows message loop. Everything here runs on the
+//! main thread, as Windows requires for the tray and hotkeys; the core runs on its own tokio
+//! threads and talks back through posted thread messages.
+
+use anyhow::Result;
+use global_hotkey::hotkey::HotKey;
+use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
+use kayra_core::{Config, Core, Event, Paths, Source, State};
+use std::str::FromStr;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, Ordering};
+use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tray_icon::{Icon, TrayIconBuilder};
+use windows::Win32::Foundation::{
+    CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, LPARAM, WPARAM,
+};
+use windows::Win32::System::Diagnostics::Debug::MessageBeep;
+use windows::Win32::System::Threading::{CreateMutexW, GetCurrentThreadId};
+use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::WindowsAndMessaging::{
+    DispatchMessageW, GetMessageW, MB_ICONINFORMATION, MB_OK, MB_SETFOREGROUND, MB_TOPMOST, MSG,
+    MessageBoxW, PostThreadMessageW, SW_SHOWNORMAL, TranslateMessage, WM_APP, WM_QUIT,
+};
+use windows::core::{HSTRING, PCWSTR, w};
+
+/// Posted to the main thread when the core's state changes.
+const WM_KAYRA_STATE: u32 = WM_APP + 1;
+
+/// Holds the named mutex that keeps Kayra to one copy per user session.
+pub struct InstanceLock(HANDLE);
+
+impl Drop for InstanceLock {
+    fn drop(&mut self) {
+        // SAFETY: closing the mutex handle we created.
+        unsafe {
+            let _ = CloseHandle(self.0);
+        }
+    }
+}
+
+pub fn single_instance() -> Option<InstanceLock> {
+    // SAFETY: creating a named mutex; GetLastError tells us whether it already existed.
+    unsafe {
+        let handle = CreateMutexW(None, true, w!("Local\\KayraCore")).ok()?;
+        if GetLastError() == ERROR_ALREADY_EXISTS {
+            let _ = CloseHandle(handle);
+            return None;
+        }
+        Some(InstanceLock(handle))
+    }
+}
+
+/// Ends the message loop from any thread.
+#[derive(Clone, Copy)]
+pub struct Quitter(u32);
+
+impl Quitter {
+    pub fn current_thread() -> Self {
+        // SAFETY: trivial query.
+        Self(unsafe { GetCurrentThreadId() })
+    }
+
+    pub fn quit(&self) {
+        // SAFETY: posting WM_QUIT to the main thread's queue.
+        unsafe {
+            let _ = PostThreadMessageW(self.0, WM_QUIT, WPARAM(0), LPARAM(0));
+        }
+    }
+
+    fn post_state(&self) {
+        // SAFETY: posting a private message to the main thread's queue.
+        unsafe {
+            let _ = PostThreadMessageW(self.0, WM_KAYRA_STATE, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
+fn state_code(s: State) -> u8 {
+    match s {
+        State::Idle => 0,
+        State::Listening => 1,
+        State::Thinking => 2,
+        State::Speaking => 3,
+        State::Asleep => 4,
+    }
+}
+
+/// A round dot in the state's colour: amber for active states, graphite when idle, dim
+/// when asleep. Drawn in code so there is no image file to ship.
+fn dot_icon(state: u8) -> Option<Icon> {
+    let (r, g, b, a): (u8, u8, u8, u8) = match state {
+        1..=3 => (0xF5, 0xA6, 0x23, 0xFF),
+        4 => (0x5A, 0x5A, 0x5E, 0xB0),
+        _ => (0xC8, 0x8A, 0x2E, 0xFF),
+    };
+    let size = 32u32;
+    let mut rgba = Vec::with_capacity((size * size * 4) as usize);
+    let c = (size as f32 - 1.0) / 2.0;
+    for y in 0..size {
+        for x in 0..size {
+            let d = ((x as f32 - c).powi(2) + (y as f32 - c).powi(2)).sqrt();
+            let edge = (14.5 - d).clamp(0.0, 1.0);
+            let ring = if state == 0 && d < 7.0 { 0.55 } else { 1.0 };
+            rgba.extend_from_slice(&[r, g, b, (f32::from(a) * edge * ring) as u8]);
+        }
+    }
+    Icon::from_rgba(rgba, size, size).ok()
+}
+
+fn open_folder(path: &std::path::Path) {
+    let p = HSTRING::from(path.as_os_str());
+    // SAFETY: ShellExecuteW opening a folder path we own.
+    unsafe {
+        ShellExecuteW(
+            None,
+            w!("open"),
+            PCWSTR(p.as_ptr()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        );
+    }
+}
+
+/// A timer rang: a sound and a small on-top message, on its own thread so nothing waits.
+pub fn notify_timer(label: &str) {
+    let text = HSTRING::from(format!("Your {label} is done."));
+    std::thread::spawn(move || {
+        // SAFETY: a beep and a modal message box owned by this thread.
+        unsafe {
+            let _ = MessageBeep(MB_ICONINFORMATION);
+            MessageBoxW(
+                None,
+                PCWSTR(text.as_ptr()),
+                w!("Kayra"),
+                MB_OK | MB_ICONINFORMATION | MB_TOPMOST | MB_SETFOREGROUND,
+            );
+        }
+    });
+}
+
+enum MenuAction {
+    Listening,
+    Sleep,
+    Logs,
+    Quit,
+}
+
+pub fn run(
+    core: Arc<Core>,
+    config: &Config,
+    rt: tokio::runtime::Handle,
+    quitter: Quitter,
+    paths: &Paths,
+) -> Result<()> {
+    // ── Menu ──
+    let status = MenuItem::new("Kayra: idle", false, None);
+    let listening = CheckMenuItem::new("Listening", true, true, None);
+    let sleep = MenuItem::new("Go to sleep", true, None);
+    let logs = MenuItem::new("Open log folder", true, None);
+    let quit = MenuItem::new("Quit Kayra", true, None);
+    let menu = Menu::new();
+    menu.append_items(&[
+        &status,
+        &PredefinedMenuItem::separator(),
+        &listening,
+        &sleep,
+        &PredefinedMenuItem::separator(),
+        &logs,
+        &quit,
+    ])?;
+
+    let tray = TrayIconBuilder::new()
+        .with_menu(Box::new(menu))
+        .with_tooltip(format!("{}: idle", config.assistant_name))
+        .with_icon(dot_icon(0).ok_or_else(|| anyhow::anyhow!("tray icon"))?)
+        .build()?;
+
+    // Menu clicks arrive on the event handler; map them to actions and run them on the core.
+    let ids = [
+        (listening.id().clone(), MenuAction::Listening),
+        (sleep.id().clone(), MenuAction::Sleep),
+        (logs.id().clone(), MenuAction::Logs),
+        (quit.id().clone(), MenuAction::Quit),
+    ];
+    let menu_core = core.clone();
+    let menu_rt = rt.clone();
+    let logs_dir = paths.logs();
+    MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
+        let Some((_, action)) = ids.iter().find(|(id, _)| *id == event.id) else {
+            return;
+        };
+        match action {
+            MenuAction::Listening => {
+                let text = if menu_core.listening() {
+                    "stop listening"
+                } else {
+                    "start listening"
+                };
+                let c = menu_core.clone();
+                menu_rt.spawn(async move {
+                    c.handle(text, Source::Typed).await;
+                });
+            }
+            MenuAction::Sleep => {
+                let text = if menu_core.state() == State::Asleep {
+                    "wake up"
+                } else {
+                    "go to sleep"
+                };
+                let c = menu_core.clone();
+                menu_rt.spawn(async move {
+                    c.handle(text, Source::Typed).await;
+                });
+            }
+            MenuAction::Logs => open_folder(&logs_dir),
+            MenuAction::Quit => quitter.quit(),
+        }
+    })));
+
+    // ── Hotkeys ──
+    let hotkeys = GlobalHotKeyManager::new()?;
+    let stop_key = HotKey::from_str(&config.hotkeys.stop);
+    match &stop_key {
+        Ok(k) => {
+            if let Err(e) = hotkeys.register(*k) {
+                tracing::warn!(error = %e, hotkey = %config.hotkeys.stop, "stop hotkey taken by another app");
+            }
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, hotkey = %config.hotkeys.stop, "stop hotkey not understood")
+        }
+    }
+    let stop_id = stop_key.as_ref().map(|k| k.id()).ok();
+    let key_core = core.clone();
+    let key_rt = rt.clone();
+    GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
+        if event.state == HotKeyState::Pressed && Some(event.id) == stop_id {
+            let c = key_core.clone();
+            key_rt.spawn(async move {
+                c.handle("stop", Source::Typed).await;
+            });
+        }
+    }));
+
+    // ── State to tray: the core's events are turned into a posted message ──
+    let latest = Arc::new(AtomicU8::new(0));
+    let latest_writer = latest.clone();
+    let mut events = core.subscribe();
+    rt.spawn(async move {
+        while let Ok(event) = events.recv().await {
+            match event {
+                Event::State(s) => {
+                    latest_writer.store(state_code(s), Ordering::Relaxed);
+                    quitter.post_state();
+                }
+                Event::MicrophoneOpen(_) => quitter.post_state(),
+                Event::Quit => quitter.quit(),
+                _ => {}
+            }
+        }
+    });
+
+    tracing::info!("tray ready");
+    let names = ["idle", "listening", "thinking", "speaking", "asleep"];
+    let mut msg = MSG::default();
+    // SAFETY: the standard Win32 message loop on the thread that owns the tray and hotkeys.
+    unsafe {
+        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+            if msg.hwnd.is_invalid() && msg.message == WM_KAYRA_STATE {
+                let code = latest.load(Ordering::Relaxed);
+                let name = names.get(code as usize).copied().unwrap_or("idle");
+                let mic = if core.listening() {
+                    ""
+                } else {
+                    ", microphone off"
+                };
+                let _ = tray.set_tooltip(Some(format!("{}: {name}{mic}", config.assistant_name)));
+                let _ = tray.set_icon(dot_icon(code));
+                status.set_text(format!("Kayra: {name}"));
+                listening.set_checked(core.listening());
+                sleep.set_text(if code == 4 { "Wake up" } else { "Go to sleep" });
+                continue;
+            }
+            let _ = TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+    drop(hotkeys);
+    drop(tray);
+    Ok(())
+}
