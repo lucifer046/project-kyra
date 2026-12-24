@@ -56,6 +56,33 @@ again, and carries on until the job is done or it needs you. Before each action 
 that the number still names the same element, so a click the gate judged as "Archive" can't land
 on "Delete" after the page changed. Every step goes through the safety rules below.
 
+### Saved recipes
+
+After Claude has done a job you'll want again ("submit my timesheet", "download this month's
+statement"), say **"remember how to do this"** and it saves the steps as a recipe: the site and
+each step by the element's name, in `%APPDATA%\Kayra\recipes.toml` (hand-editable, included in
+backups). Next time:
+
+| Say | What happens |
+| --- | --- |
+| "run the timesheet recipe" | Opens the site if needed and replays the steps quickly, each through the safety rules |
+| "list my recipes", "delete the timesheet recipe" | As said (Claude deleting one asks first) |
+
+A step that sends or submits still asks you; your yes runs it and the rest carry on by
+themselves. If the site changed and a step can't be found, the replay stops there and tells
+Claude what's left, so Claude finishes the job by looking at the page. Claude also checks for
+a recipe on its own before working out a job on a site. A recipe can't type passwords, codes or
+card numbers, or agree to terms, and a routine can't run one unattended.
+
+### Screen sharing in Google Meet
+
+| Say | What happens |
+| --- | --- |
+| "share my screen", "share a window" | **Asks first**, then presses Meet's Share screen. Chrome's own picker opens on screens (or windows), and you choose what to share and press Share. Kayra never picks for you. |
+| "stop sharing", "am I sharing?" | As said |
+
+Claude can do the same (`google_meet` share, with sound if you ask).
+
 ## Safety
 
 - **Local only.** Kayra listens on 127.0.0.1, and only the Kayra Bridge extension can connect:
@@ -87,7 +114,6 @@ on "Delete" after the page changed. Every step goes through the safety rules bel
 
 ## Not yet in the Rust version
 
-The Python Kayra did more in Chrome: Meet screen sharing, tab groups, downloads, form filling
-from saved details, video controls, saved page-agent recipes, and starting Chrome when it's
-closed. The extension still has those commands; they are listed under Pending in
+The Python Kayra did more in Chrome: tab groups, downloads, form filling from saved details,
+video controls, and starting Chrome when it's closed. The extension still has those commands; they are listed under Pending in
 [roadmap.md](roadmap.md).

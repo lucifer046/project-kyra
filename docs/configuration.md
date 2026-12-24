@@ -87,6 +87,28 @@ key such as `K`, `Period`, `Space`, `F5`.
 Your routines. Kayra writes it when you save one and reloads it when you edit it. The format,
 triggers and steps are in [routines.md](routines.md).
 
+## `%APPDATA%\Kayra\recipes.toml`
+
+Saved page recipes ([browser.md](browser.md#saved-recipes)). Claude writes it; you can edit or
+delete entries by hand:
+
+```toml
+[[recipe]]
+name = "timesheet"
+site = "timesheets.example.com"
+goal = "Fill in 8 hours and submit"
+start_url = "https://timesheets.example.com/week"
+
+[[recipe.steps]]
+op = "type"            # click, type, select, check, uncheck, press, scroll
+name = "Hours"         # the element's name on the page
+text = "8"
+
+[[recipe.steps]]
+op = "click"
+name = "Submit timesheet"
+```
+
 ## `%APPDATA%\Kayra\catalog.toml`
 
 Your own apps and websites, checked before the built-in list in

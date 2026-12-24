@@ -30,6 +30,6 @@ characters each). The action log records that you asked what Kayra remembers, no
 | "Restore my last backup" | **Asks first**, saves the current state as a safety backup, then restores |
 
 Backups are folders in `%LOCALAPPDATA%\Kayra\backups\` named by date and time, each holding
-a copy of `kayra.db` and of `config.toml`, `catalog.toml` and `routines.toml`. The newest 10
+a copy of `kayra.db` and of `config.toml`, `catalog.toml`, `routines.toml` and `recipes.toml`. The newest 10
 are kept. After a restore, memory and routines are back at once; restart Kayra to use the
 restored settings. A backup is not encrypted; it holds nothing more than Kayra's own files.

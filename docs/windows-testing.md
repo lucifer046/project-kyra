@@ -184,6 +184,11 @@ Chrome with the Kayra Bridge extension, signed in to Gmail and WhatsApp Web:
 - [ ] Page agent: on a site's settings or a simple form, "find the dark mode setting" or "fill
       in my name": Claude looks, clicks and types step by step. A page with "I agree to the
       terms" is refused; a Send button asks.
+- [ ] Recipes: after Claude finishes a short job on a site, "remember how to do this"; then
+      "run the <name> recipe" replays it, asking before any Send or Submit, and finishing the
+      rest after your yes. `%APPDATA%\Kayra\recipes.toml` holds it.
+- [ ] In a Meet call, "share my screen" asks, then Chrome's picker opens on screens; pick one
+      and press Share. "Am I sharing?" says yes; "stop sharing" stops.
 - [ ] "What did I miss?" the first time: Windows asks whether Kayra may read notifications
       (installed Kayra or development identity). After yes, it reads the new ones; asked again,
       "Nothing new."
