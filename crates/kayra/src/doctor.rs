@@ -59,14 +59,30 @@ pub fn run() -> anyhow::Result<()> {
         ),
     }
 
-    // One real turn, so a Claude Code update that changed a flag shows up here, not mid-use.
-    if kayra_brain::find_claude().is_some() {
-        print!("     Brain test turn (uses a little of your Claude plan)... ");
-        let _ = std::io::Write::flush(&mut std::io::stdout());
-        let brain = kayra_brain::ClaudeBrain::new(kayra_brain::ClaudeConfig::new(
-            paths.data_dir.join("brain"),
-            None,
-        ));
+    // One real turn with the configured brain, so a CLI update that changed a flag shows up
+    // here rather than mid-use.
+    let (config, _) = Config::load(&paths.config_file());
+    for name in ["codex", "freebuff"] {
+        let wanted =
+            config.brain.primary == name || config.brain.fallbacks.iter().any(|f| f == name);
+        if wanted {
+            match kayra_brain::find_on_path(name) {
+                Some(p) => line(true, name, &p.display().to_string()),
+                None => line(false, name, "configured as a brain but not found on PATH"),
+            }
+        }
+    }
+    {
+        println!(
+            "     Brain test turn with \"{}\" (uses a little of your plan)...",
+            config.brain.primary
+        );
+        let ctx = kayra_brain::BrainContext {
+            workdir: paths.data_dir.join("brain"),
+            mcp_config: None,
+            kayra_exe: None,
+        };
+        let brain = kayra_brain::build_brain(&config.brain, &ctx);
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()?;
@@ -76,11 +92,9 @@ pub fn run() -> anyhow::Result<()> {
                 text: "Reply with the single word ready.".into(),
                 history: vec![],
             };
-            let turn = tokio::time::timeout(
-                std::time::Duration::from_secs(90),
-                kayra_brain::Brain::turn(&brain, request, tx),
-            )
-            .await;
+            let turn =
+                tokio::time::timeout(std::time::Duration::from_secs(90), brain.turn(request, tx))
+                    .await;
             let mut said = Vec::new();
             while let Ok(kayra_brain::BrainEvent::Sentence(s)) = rx.try_recv() {
                 said.push(s);

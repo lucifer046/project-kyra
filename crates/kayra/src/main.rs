@@ -62,9 +62,16 @@ fn write_mcp_config(paths: &Paths) -> Option<std::path::PathBuf> {
 }
 
 /// The brain: Claude Code headless, in its own folder, with only Kayra's tools.
-fn build_brain(paths: &Paths) -> Arc<kayra_brain::ClaudeBrain> {
-    let cfg = kayra_brain::ClaudeConfig::new(paths.data_dir.join("brain"), write_mcp_config(paths));
-    Arc::new(kayra_brain::ClaudeBrain::new(cfg))
+/// The brain chosen in config.toml `[brain]` (Claude by default; Codex, Freebuff or a
+/// custom CLI if configured), with Kayra's tools available to the brains that can use them.
+fn build_brain(paths: &Paths) -> Arc<dyn kayra_brain::Brain> {
+    let (config, _) = Config::load(&paths.config_file());
+    let ctx = kayra_brain::BrainContext {
+        workdir: paths.data_dir.join("brain"),
+        mcp_config: write_mcp_config(paths),
+        kayra_exe: std::env::current_exe().ok(),
+    };
+    kayra_brain::build_brain(&config.brain, &ctx)
 }
 
 fn build_core(paths: &Paths) -> Result<(Arc<Core>, Config)> {
@@ -253,13 +260,13 @@ fn run_app() -> Result<()> {
     if let Err(e) = rt.block_on(kayra_mcp::endpoint::serve(core.clone(), &paths.data_dir)) {
         tracing::warn!(error = %e, "tool endpoint did not start; the brain can talk but not act");
     }
-    // Close the Claude process after 10 idle minutes so Kayra stays light.
+    // Once a minute: brains close idle processes (Claude after 10 minutes) and re-probe.
     let idle_brain = brain.clone();
     rt.spawn(async move {
         let mut tick = tokio::time::interval(std::time::Duration::from_secs(60));
         loop {
             tick.tick().await;
-            idle_brain.close_if_idle();
+            idle_brain.maintain();
         }
     });
 

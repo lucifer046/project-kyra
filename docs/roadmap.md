@@ -5,7 +5,7 @@ and unit tested where the code is platform-independent; it still needs your Wind
 (`docs/windows-testing.md`). **Pending** means deliberately not started: the major parts
 (PC control, automations, core, brain) come first.
 
-Decisions (2026-12-24): Claude is the only brain; Windows voices only; `main` switches to Rust
+Decisions (2026-12-24): Claude is the main brain (Codex and Freebuff can be added in config); Windows voices only; `main` switches to Rust
 after milestone 5; no hand gestures.
 
 ## Done
@@ -23,6 +23,7 @@ after milestone 5; no hand gestures.
 | Tray icon, Ctrl+. stop hotkey, typed commands, `kayra run/actions/doctor/mcp` | `kayra` |
 | Audit and undo logs in SQLite | `kayra-store` |
 | Brain: Claude Code headless, streaming sentences, interrupt, idle close, spoken errors | `kayra-brain` |
+| Pluggable brains from config: Codex adapter, Freebuff adapter (waits for headless mode), custom CLI, fallback chain | `kayra-brain` |
 | Tool catalogue for Claude (19 tools), every call through the gate | `kayra-core/src/tools.rs` |
 | Kayra as an MCP server, bridged to the running core | `kayra-mcp` |
 | Speech spike and dev identity packaging | `kayra-voice`, `packaging/windows/dev-identity` |
@@ -49,6 +50,7 @@ after milestone 5; no hand gestures.
 - Desktop notifications inbox.
 - Dictation into any app.
 - Coding desk (start or message a Claude Code session in a folder).
+- Codex adapter check against the real CLI (written from docs, tested with a fake).
 - MSIX installer, automatic updates, v2.0.0 release.
 - Settings for hotkeys other than stop (push-to-talk, command bar, dashboard) once voice and UI exist.
 

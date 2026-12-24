@@ -12,7 +12,7 @@
 
 use crate::{BoxFuture, Brain, BrainError, BrainEvent, SentenceSplitter, TurnRequest};
 use serde_json::{Value, json};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -99,23 +99,7 @@ pub fn claude_args(cfg: &ClaudeConfig) -> Vec<String> {
 /// Finds Claude Code: PATH first (claude.exe, claude.cmd, claude), then the native
 /// installer's and npm's usual folders.
 pub fn find_claude() -> Option<PathBuf> {
-    let names: &[&str] = if cfg!(windows) {
-        &["claude.exe", "claude.cmd", "claude"]
-    } else {
-        &["claude"]
-    };
-    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
-        .map(|p| std::env::split_paths(&p).collect())
-        .unwrap_or_default();
-    if let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) {
-        dirs.push(Path::new(&home).join(".local").join("bin"));
-    }
-    if let Some(appdata) = std::env::var_os("APPDATA") {
-        dirs.push(Path::new(&appdata).join("npm"));
-    }
-    dirs.iter()
-        .flat_map(|d| names.iter().map(move |n| d.join(n)))
-        .find(|p| p.is_file())
+    crate::cli::find_on_path("claude")
 }
 
 /// One stdout line from Claude Code, reduced to what Kayra uses.
@@ -444,6 +428,18 @@ impl Brain for ClaudeBrain {
     fn interrupt(&self) {
         self.interrupted.store(true, Ordering::SeqCst);
         self.interrupt.notify_one();
+    }
+
+    fn maintain(&self) {
+        self.close_if_idle();
+    }
+
+    fn warm(&self) -> BoxFuture<'_, ()> {
+        Box::pin(async move {
+            if let Err(e) = ClaudeBrain::warm(self).await {
+                tracing::debug!(error = %e, "brain warm-up failed");
+            }
+        })
     }
 }
 

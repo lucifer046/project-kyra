@@ -13,6 +13,8 @@ pub struct Config {
     pub confirm_seconds: u64,
     /// Show the console window for typed commands (milestone 1; the command bar replaces it).
     pub console: bool,
+    /// Which AI answers what the router doesn't know: Claude, Codex, Freebuff or a custom CLI.
+    pub brain: kayra_brain::BrainSettings,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -42,6 +44,7 @@ impl Default for Config {
             hotkeys: Hotkeys::default(),
             confirm_seconds: 60,
             console: true,
+            brain: kayra_brain::BrainSettings::default(),
         }
     }
 }

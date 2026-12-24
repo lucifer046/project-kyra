@@ -6,11 +6,29 @@
 //! sentence by sentence while they are still being written. Another CLI, such as Freebuff
 //! once it has a headless mode, plugs in by implementing the same trait.
 //!
-//! Decision (2026-12-24): Claude is the only brain for now; no fallback brain is configured.
+//! Brains available (choose in `config.toml` under `[brain]`, see [`BrainSettings`]):
+//! * `claude`: Claude Code headless, the default and the only one used out of the box.
+//! * `codex`: OpenAI Codex CLI (`codex exec --json`), for a Codex subscription.
+//! * `freebuff`: switches itself on once Freebuff's CLI gains a print/headless mode.
+//! * any custom CLI that prints an answer, declared under `[[brain.custom]]`.
+//!
+//! A brain that is missing, unsupported or at its limit hands the question to the next one in
+//! `fallbacks`. Every brain reaches the PC only through Kayra's MCP tools and safety gate.
 
 mod claude;
+mod cli;
+mod codex;
+mod freebuff;
+mod registry;
 
-pub use claude::{ClaudeBrain, ClaudeConfig, StreamLine, claude_args, find_claude, parse_line};
+pub use claude::{
+    ClaudeBrain, ClaudeConfig, KAYRA_SYSTEM_PROMPT, StreamLine, claude_args, find_claude,
+    parse_line,
+};
+pub use cli::{CustomCliBrain, find_on_path};
+pub use codex::{CodexBrain, codex_args, parse_codex_line};
+pub use freebuff::FreebuffBrain;
+pub use registry::{BrainContext, BrainSettings, CustomCliSettings, FallbackBrain, build_brain};
 
 use std::future::Future;
 use std::pin::Pin;
@@ -49,6 +67,8 @@ pub enum BrainError {
     Crashed(String),
     #[error("interrupted")]
     Interrupted,
+    #[error("{0}")]
+    Unsupported(String),
 }
 
 impl BrainError {
@@ -63,6 +83,7 @@ impl BrainError {
             BrainError::Limit { resets_at: None } => "I've reached my Claude limit for now.".into(),
             BrainError::Crashed(_) => "Something went wrong with my brain. Try that again.".into(),
             BrainError::Interrupted => String::new(),
+            BrainError::Unsupported(why) => format!("{why} PC commands still work."),
         }
     }
 }
@@ -81,6 +102,14 @@ pub trait Brain: Send + Sync {
 
     /// Stops the current turn as fast as possible (barge-in).
     fn interrupt(&self) {}
+
+    /// Called about once a minute: close idle processes, refresh probes.
+    fn maintain(&self) {}
+
+    /// Starts the brain ahead of a question (on the wake word) where that saves time.
+    fn warm(&self) -> BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
 }
 
 /// Used until the Claude adapter lands in milestone 2: says plainly that only PC commands

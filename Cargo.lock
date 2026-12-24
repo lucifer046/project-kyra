@@ -684,9 +684,11 @@ dependencies = [
 name = "kayra-brain"
 version = "2.0.0-alpha.1"
 dependencies = [
+ "serde",
  "serde_json",
  "thiserror",
  "tokio",
+ "toml",
  "tracing",
 ]
 

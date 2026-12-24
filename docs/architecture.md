@@ -75,5 +75,6 @@ Ported rule for rule from the Python version (V22), Windows parts only:
 
 ## Decisions
 
-Fixed on 2026-12-24: Claude is the only brain (the `Brain` trait is ready for others), Windows
+Fixed on 2026-12-24: Claude is the main brain; Codex, Freebuff or any CLI can be set in
+`config.toml` `[brain]`, with fallbacks (see `crates/kayra-brain/README.md`). Windows
 voices only, `main` switches to Rust after milestone 5, no hand gestures.
