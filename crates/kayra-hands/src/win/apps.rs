@@ -41,6 +41,21 @@ pub fn open_site(url: &str, name: &str) -> Outcome {
     }
 }
 
+/// Opens a report Kayra wrote (an .html or .md file) with its default app. The safety gate
+/// has already checked the path.
+pub fn open_report(path: &str) -> Outcome {
+    let lower = path.to_lowercase();
+    if !(lower.ends_with(".html") || lower.ends_with(".md")) || !std::path::Path::new(path).exists()
+    {
+        return ActionResult::failed("I couldn't find the report.").into();
+    }
+    if shell_open(path) {
+        ActionResult::ok("Opened the report.").into()
+    } else {
+        ActionResult::failed("I couldn't open the report.").into()
+    }
+}
+
 #[derive(Debug, Clone)]
 struct Shortcut {
     name: String,

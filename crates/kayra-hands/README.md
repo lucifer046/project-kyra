@@ -7,7 +7,7 @@ Everything that touches the PC. Implements `Hands::execute(&Action) -> Outcome` 
 
 | Path | What |
 | --- | --- |
-| `src/lib.rs` | `Hands` trait, `Outcome`, `UndoOp`, `native(catalogue)` |
+| `src/lib.rs` | `Hands` trait (`execute`, `undo`, `sense` for routine triggers), `Outcome`, `UndoOp`, `native(catalogue)` |
 | `src/apps.rs` | `AppEntry` (from `catalog.toml`), alias lookup, fuzzy `best_match` |
 | `src/fake.rs` | `FakeHands` for tests and non-Windows builds |
 | `src/win/mod.rs` | Dispatch table: action key → Windows function |
@@ -16,7 +16,8 @@ Everything that touches the PC. Implements `Hands::execute(&Action) -> Outcome` 
 | `src/win/display.rs` | Brightness: WMI, then DDC/CI |
 | `src/win/windows_ctl.rs` | Snap, minimise, maximise, restore, close; "current window" logic |
 | `src/win/input.rs` | SendInput: media keys, hotkeys, Unicode typing |
-| `src/win/screen.rs` | GDI screenshot to PNG |
+| `src/win/screen.rs` | GDI screenshot to PNG; `grab` for OCR |
+| `src/win/screen_read.rs` | "What's on my screen": UI Automation text, Windows OCR fallback; click a control by name |
 | `src/win/power.rs` | Lock, shutdown/restart (20 s grace, undoable), sign out, sleep |
 | `src/win/radio.rs` | Wi-Fi via WinRT radios |
 | `src/win/info.rs` | Battery, CPU, memory, uptime |

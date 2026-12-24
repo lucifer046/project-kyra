@@ -51,6 +51,14 @@ impl Hands for FakeHands {
                 "Opening {}.",
                 action.target.as_deref().unwrap_or("it")
             ))),
+            "file.open_report" => Outcome::done(ActionResult::ok("Opened the report.")),
+            "screen.read" => Outcome::done(ActionResult::ok(
+                "Window: Save As (notepad.exe)\ntext: The file could not be saved: access is denied.\nbutton: OK",
+            )),
+            "mouse.click_text" => Outcome::done(ActionResult::ok(format!(
+                "Clicked {}.",
+                action.target.as_deref().unwrap_or("it")
+            ))),
             _ => Outcome::done(ActionResult::ok("Done.")),
         }
     }

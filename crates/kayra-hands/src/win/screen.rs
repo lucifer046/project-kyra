@@ -13,15 +13,31 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 fn capture() -> Option<(u32, u32, Vec<u8>)> {
+    // SAFETY: plain metric queries.
+    let (x, y, w, h) = unsafe {
+        (
+            GetSystemMetrics(SM_XVIRTUALSCREEN),
+            GetSystemMetrics(SM_YVIRTUALSCREEN),
+            GetSystemMetrics(SM_CXVIRTUALSCREEN),
+            GetSystemMetrics(SM_CYVIRTUALSCREEN),
+        )
+    };
+    let mut pixels = grab(x, y, w, h)?;
+    // BGRA -> RGBA, opaque.
+    for px in pixels.chunks_exact_mut(4) {
+        px.swap(0, 2);
+        px[3] = 255;
+    }
+    Some((w as u32, h as u32, pixels))
+}
+
+/// The pixels of a screen rectangle, top-down BGRA. Used for screenshots and for OCR.
+pub(crate) fn grab(x: i32, y: i32, w: i32, h: i32) -> Option<Vec<u8>> {
+    if w <= 0 || h <= 0 {
+        return None;
+    }
     // SAFETY: classic GDI capture; every DC and bitmap created here is released below.
     unsafe {
-        let x = GetSystemMetrics(SM_XVIRTUALSCREEN);
-        let y = GetSystemMetrics(SM_YVIRTUALSCREEN);
-        let w = GetSystemMetrics(SM_CXVIRTUALSCREEN);
-        let h = GetSystemMetrics(SM_CYVIRTUALSCREEN);
-        if w <= 0 || h <= 0 {
-            return None;
-        }
         let screen = GetDC(None);
         let mem = CreateCompatibleDC(Some(screen));
         let bitmap = CreateCompatibleBitmap(screen, w, h);
@@ -61,12 +77,7 @@ fn capture() -> Option<(u32, u32, Vec<u8>)> {
         if rows == 0 {
             return None;
         }
-        // BGRA -> RGBA, opaque.
-        for px in pixels.chunks_exact_mut(4) {
-            px.swap(0, 2);
-            px[3] = 255;
-        }
-        Some((w as u32, h as u32, pixels))
+        Some(pixels)
     }
 }
 

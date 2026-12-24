@@ -9,6 +9,7 @@ mod input;
 mod power;
 mod radio;
 mod screen;
+mod screen_read;
 mod util;
 mod windows_ctl;
 
@@ -53,6 +54,9 @@ impl Hands for WinHands {
                 display::step_brightness(level(action, "delta").unwrap_or(10))
             }
             "screen.screenshot" => screen::screenshot().into(),
+            "screen.read" => screen_read::read().into(),
+            "file.open_report" => apps::open_report(target),
+            "mouse.click_text" => screen_read::click(target).into(),
             "window.snap" => windows_ctl::snap(action.get("side").unwrap_or("left")),
             "window.minimize" => windows_ctl::minimize(),
             "window.maximize" => windows_ctl::maximize(),
