@@ -6,6 +6,7 @@ mod audio;
 mod display;
 mod info;
 mod input;
+mod notices;
 mod power;
 mod radio;
 mod screen;
@@ -86,6 +87,14 @@ impl Hands for WinHands {
                 ActionResult::unsupported("I can't do that one yet.").into()
             }
         }
+    }
+
+    fn notifications(&self, ask: bool) -> Result<Vec<crate::Notice>, String> {
+        notices::notifications(ask)
+    }
+
+    fn presence(&self) -> crate::Presence {
+        notices::presence()
     }
 
     fn sense(&self, needs: &kayra_routines::Needs) -> kayra_routines::Snapshot {

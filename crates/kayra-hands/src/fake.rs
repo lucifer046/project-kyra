@@ -10,6 +10,10 @@ pub struct FakeHands {
     volume: Mutex<u32>,
     /// What [`Hands::sense`] reports, set by tests of routines.
     pub snapshot: Mutex<kayra_routines::Snapshot>,
+    /// What [`Hands::notifications`] returns, set by tests of the inbox.
+    pub notices: Mutex<Vec<crate::Notice>>,
+    /// What [`Hands::presence`] returns.
+    pub presence: Mutex<crate::Presence>,
 }
 
 impl FakeHands {
@@ -18,6 +22,8 @@ impl FakeHands {
             log: Mutex::new(Vec::new()),
             volume: Mutex::new(50),
             snapshot: Mutex::new(kayra_routines::Snapshot::default()),
+            notices: Mutex::new(Vec::new()),
+            presence: Mutex::new(crate::Presence::default()),
         }
     }
 
@@ -62,6 +68,14 @@ impl Hands for FakeHands {
             ))),
             _ => Outcome::done(ActionResult::ok("Done.")),
         }
+    }
+
+    fn notifications(&self, _ask: bool) -> Result<Vec<crate::Notice>, String> {
+        Ok(self.notices.lock().expect("fake notices").clone())
+    }
+
+    fn presence(&self) -> crate::Presence {
+        *self.presence.lock().expect("fake presence")
     }
 
     fn sense(&self, _needs: &kayra_routines::Needs) -> kayra_routines::Snapshot {

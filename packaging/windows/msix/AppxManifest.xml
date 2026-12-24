@@ -12,6 +12,7 @@
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap desktop rescap">
@@ -51,6 +52,7 @@
 
   <Capabilities>
     <Capability Name="internetClient"/>
+    <uap3:Capability Name="userNotificationListener"/>
     <rescap:Capability Name="runFullTrust"/>
     <DeviceCapability Name="microphone"/>
   </Capabilities>

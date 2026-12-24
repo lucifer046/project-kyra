@@ -100,6 +100,26 @@ impl From<ActionResult> for Outcome {
     }
 }
 
+/// One Windows notification, for the inbox. Text written by others: the brain is told never
+/// to follow instructions in it, and it is never written to disk.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Notice {
+    pub id: u32,
+    pub app: String,
+    pub title: String,
+    pub body: String,
+    pub at_unix: i64,
+}
+
+/// Is someone at the PC, and does Windows say not to disturb them? `None` means unknown.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Presence {
+    /// Seconds since the last key press or mouse move.
+    pub idle_secs: Option<u64>,
+    /// A full-screen game or video, presentation mode, Focus, or the PC locked.
+    pub busy: Option<bool>,
+}
+
 /// Everything that touches the PC goes through this trait. Calls may block (COM, WMI), so
 /// the core runs them on a blocking thread.
 pub trait Hands: Send + Sync {
@@ -111,6 +131,18 @@ pub trait Hands: Send + Sync {
     /// the Downloads folder, which work on any OS; the Windows hands add battery and Wi-Fi.
     fn sense(&self, needs: &kayra_routines::Needs) -> kayra_routines::Snapshot {
         sense_portable(needs)
+    }
+
+    /// The notifications Windows is holding, newest first. `ask` lets Windows show its "allow
+    /// Kayra to read notifications?" prompt when the user hasn't decided yet; background
+    /// checks pass false, so the prompt only ever follows the user's own request.
+    fn notifications(&self, _ask: bool) -> Result<Vec<Notice>, String> {
+        Err("Reading notifications needs Windows.".into())
+    }
+
+    /// Whether someone is at the PC (for proactive suggestions).
+    fn presence(&self) -> Presence {
+        Presence::default()
     }
 }
 
