@@ -56,6 +56,45 @@ pub fn open_report(path: &str) -> Outcome {
     }
 }
 
+/// Opens a folder in File Explorer (the gate allows only Kayra's extension folder).
+pub fn open_folder(path: &str) -> Outcome {
+    if std::path::Path::new(path).is_dir() && shell_open(path) {
+        ActionResult::ok("Opened the folder.").into()
+    } else {
+        ActionResult::failed("I couldn't open the folder.").into()
+    }
+}
+
+/// The coding desk: Claude Code, interactive, in a terminal in `folder`. Windows Terminal if
+/// it's installed, otherwise a console window.
+pub fn coding_session(folder: &str) -> Outcome {
+    use std::os::windows::process::CommandExt;
+    let dir = std::path::Path::new(folder);
+    if !dir.is_dir() {
+        return ActionResult::not_found(format!("I can't find the folder {folder}.")).into();
+    }
+    let name = dir
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| folder.to_owned());
+    let started = std::process::Command::new("wt.exe")
+        .arg("-d")
+        .arg(dir)
+        .args(["cmd", "/k", "claude"])
+        .spawn()
+        .or_else(|_| {
+            std::process::Command::new("cmd.exe")
+                .args(["/k", "claude"])
+                .current_dir(dir)
+                .creation_flags(0x0000_0010) // CREATE_NEW_CONSOLE
+                .spawn()
+        });
+    match started {
+        Ok(_) => ActionResult::ok(format!("Opened Claude Code in {name}.")).into(),
+        Err(_) => ActionResult::failed("I couldn't open a terminal.").into(),
+    }
+}
+
 #[derive(Debug, Clone)]
 struct Shortcut {
     name: String,

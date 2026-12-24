@@ -1,0 +1,132 @@
+//! Starting Kayra with Windows.
+//!
+//! * Installed from the MSIX package: the package's `windows.startupTask` ("KayraStartup",
+//!   on by default). Windows shows it in Task Manager's Startup apps, where you can switch it
+//!   off too; once you switch it off there, only you can switch it back on there.
+//! * Portable or development builds: a value named "Kayra" under
+//!   HKCU\Software\Microsoft\Windows\CurrentVersion\Run pointing at this kayra.exe, for your
+//!   Windows account only. Nothing is written until you ask.
+
+use super::util::wide;
+use kayra_policy::ActionResult;
+use windows::ApplicationModel::{StartupTask, StartupTaskState};
+use windows::Win32::Foundation::ERROR_SUCCESS;
+use windows::Win32::System::Registry::{
+    HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
+};
+use windows::core::{HSTRING, PCWSTR};
+
+const TASK_ID: &str = "KayraStartup";
+const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+const VALUE: &str = "Kayra";
+
+/// The package's startup task, when Kayra runs from its MSIX package.
+fn task() -> Option<StartupTask> {
+    StartupTask::GetAsync(&HSTRING::from(TASK_ID))
+        .ok()?
+        .join()
+        .ok()
+}
+
+fn exe_command() -> Option<String> {
+    let exe = std::env::current_exe().ok()?;
+    Some(format!("\"{}\" --background", exe.display()))
+}
+
+fn run_value() -> Option<String> {
+    let key = wide(RUN_KEY);
+    let name = wide(VALUE);
+    let mut buf = vec![0u16; 1024];
+    let mut size = (buf.len() * 2) as u32;
+    // SAFETY: reads a string value into our buffer, whose size we pass.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            PCWSTR(key.as_ptr()),
+            PCWSTR(name.as_ptr()),
+            RRF_RT_REG_SZ,
+            None,
+            Some(buf.as_mut_ptr().cast()),
+            Some(&mut size),
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return None;
+    }
+    let len = (size as usize / 2).saturating_sub(1);
+    Some(String::from_utf16_lossy(&buf[..len.min(buf.len())]))
+}
+
+/// True when Kayra starts with Windows.
+pub fn enabled() -> bool {
+    if let Some(t) = task() {
+        return matches!(
+            t.State(),
+            Ok(StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy)
+        );
+    }
+    run_value().is_some()
+}
+
+pub fn set(on: bool) -> ActionResult {
+    if let Some(t) = task() {
+        if on {
+            return match t.RequestEnableAsync().and_then(|op| op.join()) {
+                Ok(StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy) => {
+                    ActionResult::ok("Kayra will start when you sign in to Windows.")
+                }
+                Ok(StartupTaskState::DisabledByUser) => ActionResult::blocked(
+                    "You switched Kayra off in Task Manager's Startup apps, so only you can switch it back on there.",
+                ),
+                Ok(StartupTaskState::DisabledByPolicy) => {
+                    ActionResult::blocked("Your organisation's settings don't allow that.")
+                }
+                _ => ActionResult::failed("Windows didn't switch it on."),
+            };
+        }
+        let _ = t.Disable();
+        return ActionResult::ok("Kayra won't start with Windows any more.");
+    }
+    let key = wide(RUN_KEY);
+    let name = wide(VALUE);
+    if on {
+        let Some(command) = exe_command() else {
+            return ActionResult::failed("I couldn't find kayra.exe.");
+        };
+        let data: Vec<u16> = command.encode_utf16().chain(std::iter::once(0)).collect();
+        // SAFETY: writes one string value; data is a NUL-terminated UTF-16 buffer we own.
+        let status = unsafe {
+            RegSetKeyValueW(
+                HKEY_CURRENT_USER,
+                PCWSTR(key.as_ptr()),
+                PCWSTR(name.as_ptr()),
+                REG_SZ.0,
+                Some(data.as_ptr().cast()),
+                (data.len() * 2) as u32,
+            )
+        };
+        if status == ERROR_SUCCESS {
+            ActionResult::ok("Kayra will start when you sign in to Windows.")
+        } else {
+            ActionResult::failed("Windows didn't let me add Kayra to the startup apps.")
+        }
+    } else {
+        // SAFETY: deletes one value under the user's own Run key.
+        let _ = unsafe {
+            RegDeleteKeyValueW(
+                HKEY_CURRENT_USER,
+                PCWSTR(key.as_ptr()),
+                PCWSTR(name.as_ptr()),
+            )
+        };
+        ActionResult::ok("Kayra won't start with Windows any more.")
+    }
+}
+
+pub fn status() -> ActionResult {
+    ActionResult::ok(if enabled() {
+        "Yes, Kayra starts when you sign in to Windows."
+    } else {
+        "No, Kayra doesn't start with Windows. Say \"start with Windows\" to change that."
+    })
+}

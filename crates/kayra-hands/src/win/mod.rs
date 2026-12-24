@@ -10,6 +10,7 @@ mod power;
 mod radio;
 mod screen;
 mod screen_read;
+pub(crate) mod startup;
 mod util;
 mod windows_ctl;
 
@@ -55,7 +56,12 @@ impl Hands for WinHands {
             }
             "screen.screenshot" => screen::screenshot().into(),
             "screen.read" => screen_read::read().into(),
+            "kayra.startup_on" => startup::set(true).into(),
+            "kayra.startup_off" => startup::set(false).into(),
+            "kayra.startup_status" => startup::status().into(),
             "file.open_report" => apps::open_report(target),
+            "kayra.open_extension_folder" => apps::open_folder(target),
+            "dev.coding_session" => apps::coding_session(target),
             "mouse.click_text" => screen_read::click(target).into(),
             "window.snap" => windows_ctl::snap(action.get("side").unwrap_or("left")),
             "window.minimize" => windows_ctl::minimize(),

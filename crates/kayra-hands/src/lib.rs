@@ -128,6 +128,12 @@ pub fn sense_portable(needs: &kayra_routines::Needs) -> kayra_routines::Snapshot
     }
 }
 
+/// True when Kayra starts with Windows (for the tray's check mark).
+#[cfg(windows)]
+pub fn startup_enabled() -> bool {
+    win::startup::enabled()
+}
+
 /// The real Windows hands, using `catalogue` for known app names.
 #[cfg(windows)]
 pub fn native(catalogue: Vec<AppEntry>) -> Box<dyn Hands> {

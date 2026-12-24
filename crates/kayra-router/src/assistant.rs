@@ -84,6 +84,67 @@ pub(crate) fn match_assistant(t: &str) -> Option<Command> {
         }
     }
 
+    // ── The Chrome extension ──
+    if matches!(
+        t,
+        "browser set up"
+            | "browser setup"
+            | "set up the browser"
+            | "set up chrome"
+            | "set up the browser extension"
+            | "set up the chrome extension"
+            | "install the browser extension"
+            | "install the chrome extension"
+            | "connect chrome"
+    ) {
+        return act("kayra", "extension_setup");
+    }
+
+    // ── Updates ──
+    if matches!(
+        t,
+        "check for updates"
+            | "check for an update"
+            | "update kayra"
+            | "update yourself"
+            | "is there a new version"
+            | "is there a new version of kayra"
+            | "are there any updates"
+    ) {
+        return act("kayra", "update_check");
+    }
+
+    // ── Starting with Windows ──
+    if matches!(
+        t,
+        "start with windows"
+            | "start kayra with windows"
+            | "start when i sign in"
+            | "start kayra when i sign in"
+            | "open kayra when i sign in"
+            | "run at startup"
+            | "start at startup"
+    ) {
+        return act("kayra", "startup_on");
+    }
+    if matches!(
+        t,
+        "dont start with windows"
+            | "do not start with windows"
+            | "stop starting with windows"
+            | "dont start kayra with windows"
+            | "dont start when i sign in"
+            | "dont run at startup"
+    ) {
+        return act("kayra", "startup_off");
+    }
+    if matches!(
+        t,
+        "do you start with windows" | "does kayra start with windows" | "do you run at startup"
+    ) {
+        return act("kayra", "startup_status");
+    }
+
     // ── Backups ──
     if matches!(
         t,
@@ -169,6 +230,21 @@ mod tests {
             Some("quick")
         );
         assert_eq!(match_assistant("research"), None);
+    }
+
+    #[test]
+    fn startup_phrases() {
+        assert_eq!(
+            action("set up the browser extension").key(),
+            "kayra.extension_setup"
+        );
+        assert_eq!(action("check for updates").key(), "kayra.update_check");
+        assert_eq!(action("start with windows").key(), "kayra.startup_on");
+        assert_eq!(action("dont start with windows").key(), "kayra.startup_off");
+        assert_eq!(
+            action("do you start with windows").key(),
+            "kayra.startup_status"
+        );
     }
 
     #[test]
