@@ -20,6 +20,8 @@ pub struct Config {
     pub ui: UiSettings,
     /// The Chrome bridge (port, extra extension IDs). See kayra-bridge.
     pub browser: kayra_bridge::BridgeSettings,
+    /// Research reports: model, time limit and folder. See kayra-brain's research.rs.
+    pub research: kayra_brain::ResearchSettings,
 }
 
 /// `[ui]`: what kayra-ui.exe shows.
@@ -68,6 +70,7 @@ impl Default for Config {
             voice: kayra_voice::VoiceSettings::default(),
             ui: UiSettings::default(),
             browser: kayra_bridge::BridgeSettings::default(),
+            research: kayra_brain::ResearchSettings::default(),
         }
     }
 }

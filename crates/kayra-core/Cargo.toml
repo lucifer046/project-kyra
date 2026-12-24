@@ -24,6 +24,7 @@ tracing.workspace = true
 chrono.workspace = true
 dirs.workspace = true
 anyhow.workspace = true
+pulldown-cmark.workspace = true
 
 [lints]
 workspace = true

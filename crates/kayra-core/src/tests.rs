@@ -454,3 +454,254 @@ mod routines {
         assert!(delete.starts_with(NEEDS_CONFIRMATION), "{delete}");
     }
 }
+
+mod memory_and_backups {
+    use super::*;
+    use kayra_brain::{BoxFuture, BrainError, BrainEvent, TurnRequest};
+    use tokio::sync::mpsc::UnboundedSender;
+
+    /// A brain that remembers what it was given.
+    #[derive(Default)]
+    struct Recorder(std::sync::Mutex<Vec<TurnRequest>>);
+
+    impl Brain for Recorder {
+        fn name(&self) -> &str {
+            "recorder"
+        }
+        fn turn<'a>(
+            &'a self,
+            request: TurnRequest,
+            events: UnboundedSender<BrainEvent>,
+        ) -> BoxFuture<'a, Result<(), BrainError>> {
+            self.0.lock().unwrap().push(request);
+            Box::pin(async move {
+                let _ = events.send(BrainEvent::Sentence("Okay.".into()));
+                let _ = events.send(BrainEvent::Done);
+                Ok(())
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn remembered_facts_reach_the_brain() {
+        let brain = Arc::new(Recorder::default());
+        let core = Core::new(
+            &Config::default(),
+            &Catalogue::built_in(),
+            Arc::new(FakeHands::new()),
+            brain.clone(),
+            Store::in_memory().unwrap(),
+        );
+        let r = core
+            .handle("Remember that my sister's name is Asha", Source::Typed)
+            .await;
+        assert_eq!(
+            r.say,
+            "Okay, I'll remember that your sister's name is Asha."
+        );
+        core.handle("what's a good gift idea for her birthday", Source::Typed)
+            .await;
+        assert_eq!(
+            brain.0.lock().unwrap()[0].memory,
+            vec!["my sister's name is Asha".to_owned()]
+        );
+        let list = core
+            .handle("what do you remember about me", Source::Typed)
+            .await;
+        assert!(
+            list.say.contains("your sister's name is Asha"),
+            "{}",
+            list.say
+        );
+        // The log keeps that something was listed, not what.
+        assert!(
+            !core
+                .recent_actions(5)
+                .iter()
+                .any(|row| row.action == "memory.list" && row.message.contains("Asha"))
+        );
+
+        let ask = core.handle("forget everything", Source::Typed).await;
+        assert!(ask.say.contains("Should I go ahead"), "{}", ask.say);
+        core.handle("yes", Source::Typed).await;
+        assert!(core.memories().is_empty());
+    }
+
+    #[tokio::test]
+    async fn backup_then_restore_round_trips_memory_and_files() {
+        let root = std::env::temp_dir().join(format!("kayra-core-bk-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let paths = Paths {
+            config_dir: root.join("config"),
+            data_dir: root.join("data"),
+        };
+        std::fs::create_dir_all(&paths.config_dir).unwrap();
+        std::fs::write(
+            paths.config_dir.join("config.toml"),
+            "assistant_name = \"Kayra\"\n",
+        )
+        .unwrap();
+        let core = core_with(Arc::new(FakeHands::new()));
+        core.set_paths(paths.clone());
+
+        core.handle("remember that i like masala chai", Source::Typed)
+            .await;
+        let r = core.handle("back up my kayra data", Source::Typed).await;
+        assert!(r.say.starts_with("Backed up"), "{}", r.say);
+
+        core.handle("forget masala chai", Source::Typed).await;
+        std::fs::write(
+            paths.config_dir.join("config.toml"),
+            "assistant_name = \"Jarvis\"\n",
+        )
+        .unwrap();
+        assert!(core.memories().is_empty());
+
+        let ask = core.handle("restore my last backup", Source::Typed).await;
+        assert!(ask.say.contains("Restore your last backup"), "{}", ask.say);
+        let done = core.handle("yes", Source::Typed).await;
+        assert!(done.say.starts_with("Restored the backup"), "{}", done.say);
+        assert_eq!(core.memories(), vec!["i like masala chai".to_owned()]);
+        assert!(
+            std::fs::read_to_string(paths.config_dir.join("config.toml"))
+                .unwrap()
+                .contains("Kayra")
+        );
+        // The state before the restore was saved too.
+        let listed = core.handle("list my backups", Source::Typed).await;
+        assert!(
+            listed.say.starts_with("You have 2 backups"),
+            "{}",
+            listed.say
+        );
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+}
+
+#[tokio::test]
+async fn screen_reading_and_clicks_go_through_the_gate() {
+    let hands = Arc::new(FakeHands::new());
+    let core = core_with(hands.clone());
+    let text = core
+        .call_tool("read_screen", &serde_json::json!({}))
+        .await
+        .unwrap();
+    assert!(text.contains("could not be saved"));
+    let row = &core.recent_actions(1)[0];
+    assert!(
+        !row.message.contains("could not be saved"),
+        "screen text stays out of the log"
+    );
+    assert_eq!(
+        core.call_tool("click_on_screen", &serde_json::json!({ "name": "OK" }))
+            .await
+            .unwrap(),
+        "Clicked OK."
+    );
+    let ask = core
+        .call_tool(
+            "click_on_screen",
+            &serde_json::json!({ "name": "Delete all" }),
+        )
+        .await
+        .unwrap();
+    assert!(ask.starts_with(NEEDS_CONFIRMATION));
+    assert!(
+        core.call_tool(
+            "click_on_screen",
+            &serde_json::json!({ "name": "Place order" })
+        )
+        .await
+        .is_err()
+    );
+}
+
+mod research {
+    use super::*;
+    use kayra_brain::{BoxFuture, BrainError, Depth, ResearchSettings, Researcher};
+
+    struct FakeResearcher;
+
+    impl Researcher for FakeResearcher {
+        fn research<'a>(
+            &'a self,
+            topic: &'a str,
+            depth: Depth,
+        ) -> BoxFuture<'a, Result<String, BrainError>> {
+            Box::pin(async move {
+                assert_eq!(depth, Depth::Deep);
+                Ok(format!(
+                    "# {topic}\n\nThey store energy [1].\n\n<script>x()</script>\n\n## Sources\n\n[1] Example, https://example.com"
+                ))
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn a_report_is_written_opened_and_announced() {
+        let folder = std::env::temp_dir().join(format!("kayra-reports-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        let hands = Arc::new(FakeHands::new());
+        let core = Arc::new(core_with(hands.clone()));
+        core.enable_background();
+        core.set_researcher(
+            Arc::new(FakeResearcher),
+            ResearchSettings {
+                folder: folder.display().to_string(),
+                ..Default::default()
+            },
+        );
+        let mut events = core.subscribe();
+        let r = core
+            .handle("Run deep research on solid-state batteries", Source::Typed)
+            .await;
+        assert!(
+            r.say
+                .starts_with("I'm doing deep research on solid-state batteries."),
+            "{}",
+            r.say
+        );
+        let busy = core.handle("research tea", Source::Typed).await;
+        assert!(busy.say.contains("still researching"), "{}", busy.say);
+        core.wait_for_research().await;
+
+        let files: Vec<String> = std::fs::read_dir(&folder)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(files.len(), 2, "{files:?}");
+        let html_name = files.iter().find(|f| f.ends_with(".html")).unwrap();
+        assert!(
+            html_name.ends_with("solid-state batteries.html"),
+            "{html_name}"
+        );
+        let html = std::fs::read_to_string(folder.join(html_name)).unwrap();
+        assert!(!html.contains("<script>x()"));
+        assert!(
+            hands
+                .entries()
+                .iter()
+                .any(|e| e.starts_with("file.open_report"))
+        );
+        let mut said = Vec::new();
+        while let Ok(e) = events.try_recv() {
+            if let Event::Said(s) = e {
+                said.push(s);
+            }
+        }
+        assert!(
+            said.iter()
+                .any(|s| s == "Your report on solid-state batteries is ready. I've opened it."),
+            "{said:?}"
+        );
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[tokio::test]
+    async fn without_a_researcher_it_says_so() {
+        let core = Arc::new(core_with(Arc::new(FakeHands::new())));
+        let r = core.handle("research tea", Source::Typed).await;
+        assert_eq!(r.say, "Research isn't set up in this Kayra.");
+    }
+}

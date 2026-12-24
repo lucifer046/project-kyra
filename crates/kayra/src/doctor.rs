@@ -124,6 +124,7 @@ pub fn run() -> anyhow::Result<()> {
             let request = kayra_brain::TurnRequest {
                 text: "Reply with the single word ready.".into(),
                 history: vec![],
+                memory: vec![],
             };
             let turn =
                 tokio::time::timeout(std::time::Duration::from_secs(90), brain.turn(request, tx))

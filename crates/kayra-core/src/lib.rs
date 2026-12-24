@@ -5,10 +5,13 @@
 //! Anything the router doesn't know goes to the brain. The core emits [`Event`]s on a
 //! broadcast bus; the tray, the console, the UI and (from milestone 3) the voice read them.
 
+mod backup;
 mod catalog;
 mod config;
 mod events;
 pub mod link;
+mod memory;
+mod research;
 pub mod routines;
 mod timers;
 pub mod tools;
@@ -94,6 +97,13 @@ pub struct Core {
     /// Saved routines (`routines.toml`) and the trigger engine. See `routines.rs`.
     pub(crate) routines: Mutex<kayra_routines::RoutineStore>,
     pub(crate) engine: Mutex<kayra_routines::Engine>,
+    /// Kayra's folders, for backups and reports. Set by kayra.exe.
+    pub(crate) paths: std::sync::OnceLock<Paths>,
+    /// Research reports: the researcher, a handle to this core for background work, and the
+    /// report being written. See `research.rs`.
+    pub(crate) research: std::sync::OnceLock<research::ResearchSetup>,
+    pub(crate) me: std::sync::OnceLock<std::sync::Weak<Core>>,
+    pub(crate) research_job: Mutex<Option<(String, tokio::task::JoinHandle<()>)>>,
 }
 
 fn capitalise(text: &str) -> String {
@@ -102,6 +112,13 @@ fn capitalise(text: &str) -> String {
         Some(first) => first.to_uppercase().chain(chars).collect(),
         None => String::new(),
     }
+}
+
+/// Results that are the user's own content (pages, history, memory, screen text): the audit
+/// log keeps their length, not their text.
+fn returns_private_text(action: &Action) -> bool {
+    kayra_bridge::actions::returns_private_text(action)
+        || matches!(action.key().as_str(), "memory.list" | "screen.read")
 }
 
 /// Maps an app name in a routine trigger to process names, using the catalogue first.
@@ -143,6 +160,10 @@ fn confirmation_prompt(action: &Action, reason: &str) -> String {
             action.get("level").unwrap_or("0")
         ),
         "kayra.quit" => "Close Kayra completely? Say yes to confirm.".into(),
+        "memory.forget_all" => {
+            "Forget everything you've asked me to remember? This can't be undone, though a backup can bring it back. Should I go ahead?".into()
+        }
+        "backup.restore" => "Restore your last backup? I'll save the current state first, so you can go back. Should I go ahead?".into(),
         "browser.tabs_close_others" => {
             "Close every other tab in this window? Pinned tabs stay. Should I go ahead?".into()
         }
@@ -194,7 +215,16 @@ impl Core {
             browser: std::sync::OnceLock::new(),
             routines: Mutex::new(kayra_routines::RoutineStore::in_memory()),
             engine: Mutex::new(kayra_routines::Engine::new(app_resolver(catalogue))),
+            paths: std::sync::OnceLock::new(),
+            research: std::sync::OnceLock::new(),
+            me: std::sync::OnceLock::new(),
+            research_job: Mutex::new(None),
         }
+    }
+
+    /// Tells the core where Kayra's files are (backups, reports). Only the first call counts.
+    pub fn set_paths(&self, paths: Paths) {
+        let _ = self.paths.set(paths);
     }
 
     /// Gives the core the running Chrome bridge. Only the first call counts.
@@ -353,7 +383,10 @@ impl Core {
             Route::Lifecycle(lc) => self.lifecycle(lc),
             Route::Undo => Reply::say(self.undo().await),
             Route::Clarify(question) => Reply::say(question),
-            Route::Action(action) => Reply::say(self.gate(action).await),
+            Route::Action(action) => {
+                let action = memory::keep_original_wording(action, text);
+                Reply::say(self.gate(action).await)
+            }
             Route::Brain(question) => Reply::say(self.ask_brain(question).await),
         }
     }
@@ -468,6 +501,9 @@ impl Core {
                     .format("Today is %A, %-d %B %Y.")
                     .to_string(),
             )),
+            key if key.starts_with("memory.") => Outcome::done(self.run_memory_action(&action)),
+            key if key.starts_with("backup.") => Outcome::done(self.run_backup_action(&action)),
+            "research.start" => Outcome::done(self.run_research_action(&action)),
             key if key.starts_with("routine.") => {
                 Outcome::done(self.run_routine_action(&action).await)
             }
@@ -506,7 +542,7 @@ impl Core {
             Risk::Allow
         };
         // Page text, history and tab titles are the user's own browsing: not for the log.
-        let logged = if kayra_bridge::actions::returns_private_text(&action) {
+        let logged = if returns_private_text(&action) {
             format!("({} characters, not logged)", outcome.result.message.len())
         } else {
             outcome.result.message.clone()
@@ -556,6 +592,7 @@ impl Core {
         let request = TurnRequest {
             text: question.clone(),
             history,
+            memory: self.memories(),
         };
         let brain = self.brain.clone();
         let turn = tokio::spawn(async move { brain.turn(request, tx).await });

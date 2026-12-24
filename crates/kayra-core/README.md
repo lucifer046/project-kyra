@@ -24,6 +24,9 @@ routines::routine_loop  (every 5 s)
 | `src/config.rs` | `config.toml` (every field optional) and file locations |
 | `src/events.rs` | `State` and `Event` on a broadcast bus |
 | `src/timers.rs` | Countdown timers |
+| `src/memory.rs` | Remembered facts: remember, list, forget; facts go to the brain with every question |
+| `src/backup.rs` | Backups of the database and your files, and restoring them |
+| `src/research.rs` | Research reports in the background: save as Markdown and safe HTML, open, announce |
 | `src/routines.rs` | Running routines, saving them from the brain (risky steps approved once), routine phrases and commands |
 | `src/link.rs` | The local link server for the UI and `kayra mcp` |
 | `src/tests.rs` | End-to-end tests with `FakeHands` and `NoBrain` |

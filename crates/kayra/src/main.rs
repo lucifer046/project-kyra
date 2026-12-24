@@ -101,6 +101,7 @@ fn build_core_with(
         tracing::warn!(error = %e, "catalogue");
     }
     let core = Core::new(&config, &catalogue, hands(&catalogue), brain, store);
+    core.set_paths(paths.clone());
     Ok((Arc::new(core), config))
 }
 
@@ -278,6 +279,16 @@ fn run_app() -> Result<()> {
             ),
         }
     }
+    // Research reports run in the background with Claude Code's web tools.
+    core.enable_background();
+    core.set_researcher(
+        Arc::new(kayra_brain::ClaudeResearcher {
+            settings: config.research.clone(),
+            workdir: paths.data_dir.join("research"),
+        }),
+        config.research.clone(),
+    );
+
     // Routines: triggers are checked every few seconds; the file is reloaded when you edit it.
     if let Some(e) = core.load_routines(paths.routines_file()) {
         eprintln!(
