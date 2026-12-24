@@ -87,6 +87,17 @@ pub struct Core {
     last_said: Mutex<String>,
     /// UIs subscribed over the link (dashboard, orb, command bar).
     pub(crate) ui_subscribers: std::sync::atomic::AtomicUsize,
+    /// The Chrome bridge, once kayra.exe has started it. Browser actions fail politely
+    /// without it.
+    browser: std::sync::OnceLock<kayra_bridge::Bridge>,
+}
+
+fn capitalise(text: &str) -> String {
+    let mut chars = text.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => String::new(),
+    }
 }
 
 /// The question asked before a CONFIRM action runs.
@@ -105,6 +116,22 @@ fn confirmation_prompt(action: &Action, reason: &str) -> String {
             action.get("level").unwrap_or("0")
         ),
         "kayra.quit" => "Close Kayra completely? Say yes to confirm.".into(),
+        "browser.tabs_close_others" => {
+            "Close every other tab in this window? Pinned tabs stay. Should I go ahead?".into()
+        }
+        "browser.tab_close" => format!(
+            "Close every tab that matches {}? Should I go ahead?",
+            action.target.as_deref().unwrap_or("that")
+        ),
+        "browser.page_type" => format!(
+            "Type \"{}\" and press Enter? That may send it. Should I go ahead?",
+            action.get("text").unwrap_or("")
+        ),
+        "browser.page_click" => format!(
+            "Click {} in Chrome? {}. Should I go ahead?",
+            action.target.as_deref().unwrap_or("that"),
+            capitalise(reason)
+        ),
         _ => format!("Just checking, because {reason}. Should I go ahead?"),
     }
 }
@@ -137,7 +164,18 @@ impl Core {
             said: std::sync::atomic::AtomicUsize::new(0),
             last_said: Mutex::new(String::new()),
             ui_subscribers: std::sync::atomic::AtomicUsize::new(0),
+            browser: std::sync::OnceLock::new(),
         }
+    }
+
+    /// Gives the core the running Chrome bridge. Only the first call counts.
+    pub fn attach_browser(&self, bridge: kayra_bridge::Bridge) {
+        let _ = self.browser.set(bridge);
+    }
+
+    /// The Chrome bridge, if it was started.
+    pub fn browser(&self) -> Option<&kayra_bridge::Bridge> {
+        self.browser.get()
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<Event> {
@@ -394,6 +432,14 @@ impl Core {
                     .format("Today is %A, %-d %B %Y.")
                     .to_string(),
             )),
+            key if key.starts_with("browser.") && key != "browser.open_site" => {
+                match self.browser.get() {
+                    Some(bridge) => Outcome::done(kayra_bridge::run(bridge, &action).await),
+                    None => Outcome::done(ActionResult::failed(
+                        "The Chrome bridge isn't running. Check [browser] in config.toml, or another Kayra may be using its port.",
+                    )),
+                }
+            }
             _ => {
                 let hands = self.hands.clone();
                 let a = action.clone();
@@ -420,7 +466,13 @@ impl Core {
         } else {
             Risk::Allow
         };
-        self.audit_from(source, &action, risk, "", &status, &outcome.result.message);
+        // Page text, history and tab titles are the user's own browsing: not for the log.
+        let logged = if kayra_bridge::actions::returns_private_text(&action) {
+            format!("({} characters, not logged)", outcome.result.message.len())
+        } else {
+            outcome.result.message.clone()
+        };
+        self.audit_from(source, &action, risk, "", &status, &logged);
         if self.state() != State::Asleep {
             self.set_state(State::Idle);
         }

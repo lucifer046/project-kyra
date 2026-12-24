@@ -14,6 +14,7 @@ kayra-store.workspace = true
 kayra-brain.workspace = true
 kayra-voice.workspace = true
 kayra-link.workspace = true
+kayra-bridge.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true

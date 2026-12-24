@@ -188,3 +188,76 @@ async fn brain_cannot_call_unknown_tools() {
             .is_err()
     );
 }
+
+/// A core with a stand-in Chrome: two tabs, and a log of the commands it received.
+fn core_with_chrome() -> (Core, Arc<std::sync::Mutex<Vec<String>>>) {
+    let core = core_with(Arc::new(FakeHands::new()));
+    let bridge = kayra_bridge::Bridge::new(Duration::from_secs(1));
+    let ext = bridge.loopback();
+    ext.hello("1.16.1");
+    let log = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = log.clone();
+    ext.serve(move |cmd, args| {
+        seen.lock().unwrap().push(format!("{cmd} {args}"));
+        let youtube = serde_json::json!({ "id": 2, "title": "Lo-fi - YouTube", "url": "https://youtube.com/", "windowId": 1, "index": 1 });
+        match cmd {
+            "tabs.activate" => Ok(youtube),
+            "tabs.close" => Ok(serde_json::json!({ "closed": 3 })),
+            "page.text" => Ok(serde_json::json!({ "title": "Inbox", "url": "https://mail.google.com/", "text": "Secret mail body" })),
+            _ => Err(format!("unknown command {cmd}")),
+        }
+    });
+    core.attach_browser(bridge);
+    (core, log)
+}
+
+#[tokio::test]
+async fn tab_commands_reach_chrome() {
+    let (core, log) = core_with_chrome();
+    let reply = core
+        .handle("switch to the youtube tab", Source::Typed)
+        .await;
+    assert_eq!(reply.say, "Switched to Lo-fi - YouTube.");
+    assert!(log.lock().unwrap()[0].starts_with("tabs.activate"));
+}
+
+#[tokio::test]
+async fn closing_many_tabs_asks_first() {
+    let (core, log) = core_with_chrome();
+    let ask = core.handle("close all youtube tabs", Source::Typed).await;
+    assert!(
+        ask.say.contains("Close every tab that matches youtube"),
+        "{}",
+        ask.say
+    );
+    assert!(
+        log.lock().unwrap().is_empty(),
+        "nothing closes before the yes"
+    );
+    let done = core.handle("yes", Source::Typed).await;
+    assert_eq!(done.say, "Closed 3 tabs.");
+}
+
+#[tokio::test]
+async fn page_text_goes_to_the_brain_but_not_the_log() {
+    let (core, _) = core_with_chrome();
+    let text = core
+        .call_tool("browser_page", &serde_json::json!({ "command": "read" }))
+        .await
+        .unwrap();
+    assert!(text.contains("Secret mail body"));
+    let row = &core.recent_actions(1)[0];
+    assert_eq!(row.action, "browser.page_read");
+    assert!(!row.message.contains("Secret"), "{}", row.message);
+}
+
+#[tokio::test]
+async fn browser_actions_without_the_bridge_explain_why() {
+    let core = core_with(Arc::new(FakeHands::new()));
+    let reply = core.handle("list my tabs", Source::Typed).await;
+    assert!(
+        reply.say.contains("Chrome bridge isn't running"),
+        "{}",
+        reply.say
+    );
+}

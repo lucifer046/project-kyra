@@ -18,6 +18,8 @@ pub struct Config {
     /// Wake words, stop words, voice, speaking rate and timing. See kayra-voice.
     pub voice: kayra_voice::VoiceSettings,
     pub ui: UiSettings,
+    /// The Chrome bridge (port, extra extension IDs). See kayra-bridge.
+    pub browser: kayra_bridge::BridgeSettings,
 }
 
 /// `[ui]`: what kayra-ui.exe shows.
@@ -65,6 +67,7 @@ impl Default for Config {
             brain: kayra_brain::BrainSettings::default(),
             voice: kayra_voice::VoiceSettings::default(),
             ui: UiSettings::default(),
+            browser: kayra_bridge::BridgeSettings::default(),
         }
     }
 }
