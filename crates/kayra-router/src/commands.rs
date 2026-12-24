@@ -58,15 +58,17 @@ fn site_url(name: &str, sites: &[SiteEntry]) -> Option<String> {
     }
     // Something that looks like a domain: one word, a dot, a 2+ letter ending.
     if !name.contains(' ') {
-        if let Some((host, tld)) = name.rsplit_once('.') {
-            if !host.is_empty() && tld.len() >= 2 && tld.chars().all(|c| c.is_ascii_alphabetic()) {
-                let url = if name.starts_with("http") {
-                    name.to_owned()
-                } else {
-                    format!("https://{name}")
-                };
-                return Some(url);
-            }
+        if let Some((host, tld)) = name.rsplit_once('.')
+            && !host.is_empty()
+            && tld.len() >= 2
+            && tld.chars().all(|c| c.is_ascii_alphabetic())
+        {
+            let url = if name.starts_with("http") {
+                name.to_owned()
+            } else {
+                format!("https://{name}")
+            };
+            return Some(url);
         }
         if name.starts_with("https://") || name.starts_with("http://") {
             return Some(name.to_owned());
@@ -98,20 +100,20 @@ fn duration_seconds(ws: &[&str]) -> Option<u64> {
     let mut found = false;
     let mut i = 0;
     while i < ws.len() {
-        if let Some((n, used)) = parse_number(&ws[i..]) {
-            if let Some(unit) = ws.get(i + used) {
-                let mult = match unit.trim_end_matches('s') {
-                    "second" | "sec" => Some(1),
-                    "minute" | "min" => Some(60),
-                    "hour" | "hr" => Some(3600),
-                    _ => None,
-                };
-                if let Some(m) = mult {
-                    total += u64::from(n) * m;
-                    found = true;
-                    i += used + 1;
-                    continue;
-                }
+        if let Some((n, used)) = parse_number(&ws[i..])
+            && let Some(unit) = ws.get(i + used)
+        {
+            let mult = match unit.trim_end_matches('s') {
+                "second" | "sec" => Some(1),
+                "minute" | "min" => Some(60),
+                "hour" | "hr" => Some(3600),
+                _ => None,
+            };
+            if let Some(m) = mult {
+                total += u64::from(n) * m;
+                found = true;
+                i += used + 1;
+                continue;
             }
         }
         i += 1;
@@ -297,21 +299,19 @@ pub fn match_command(text: &str, assistant_alias: &str, sites: &[SiteEntry]) -> 
     }
     if let Some(rest) = after(t, &["minimize", "minimise"])
         .or_else(|| matches!(t, "minimize" | "minimise").then_some(""))
+        && (rest.is_empty() || CURRENT_WINDOW.contains(&rest))
     {
-        if rest.is_empty() || CURRENT_WINDOW.contains(&rest) {
-            return Some(Command::Action(
-                Action::new("window", "minimize").target("current"),
-            ));
-        }
+        return Some(Command::Action(
+            Action::new("window", "minimize").target("current"),
+        ));
     }
     if let Some(rest) = after(t, &["maximize", "maximise", "full screen"])
         .or_else(|| matches!(t, "maximize" | "maximise").then_some(""))
+        && (rest.is_empty() || CURRENT_WINDOW.contains(&rest))
     {
-        if rest.is_empty() || CURRENT_WINDOW.contains(&rest) {
-            return Some(Command::Action(
-                Action::new("window", "maximize").target("current"),
-            ));
-        }
+        return Some(Command::Action(
+            Action::new("window", "maximize").target("current"),
+        ));
     }
     if matches!(
         t,
@@ -538,12 +538,12 @@ pub fn match_command(text: &str, assistant_alias: &str, sites: &[SiteEntry]) -> 
         }
         _ => {}
     }
-    if let Some(rest) = after(t, &["type"]) {
-        if !rest.is_empty() {
-            return Some(Command::Action(
-                Action::new("keyboard", "type").param("text", rest),
-            ));
-        }
+    if let Some(rest) = after(t, &["type"])
+        && !rest.is_empty()
+    {
+        return Some(Command::Action(
+            Action::new("keyboard", "type").param("text", rest),
+        ));
     }
 
     // ── Close ──

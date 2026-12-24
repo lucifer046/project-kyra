@@ -3,15 +3,13 @@
 //! Claude Code (Kayra's brain, or your own Claude Code / Claude Desktop) starts
 //! `kayra.exe mcp`, which speaks the Model Context Protocol over stdio: newline-delimited
 //! JSON-RPC 2.0 with `initialize`, `tools/list` and `tools/call`. Tool calls are forwarded
-//! to the running Kayra core over a local loopback connection ([`endpoint`]), so they hit the
+//! to the running Kayra core over the local link (`kayra-link`), so they hit the
 //! same safety gate, the same "should I go ahead?" and the same undo log as typed commands.
 //! If Kayra isn't running, `kayra mcp` hosts a core of its own; confirm-level actions then
 //! can't be approved and say so.
 //!
 //! Hand-written instead of using an SDK: the three methods Kayra needs are ~150 lines, and
 //! this keeps the binary small and the protocol visible.
-
-pub mod endpoint;
 
 use serde_json::{Value, json};
 use std::future::Future;

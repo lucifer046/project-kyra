@@ -17,6 +17,7 @@ kayra-brain.workspace = true
 kayra-store.workspace = true
 kayra-router.workspace = true
 kayra-mcp.workspace = true
+kayra-link.workspace = true
 kayra-voice.workspace = true
 serde_json.workspace = true
 anyhow.workspace = true

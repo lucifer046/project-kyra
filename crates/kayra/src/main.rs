@@ -143,12 +143,12 @@ fn run_mcp() -> Result<()> {
     let _guard = init_logging(&paths);
     let rt = runtime()?;
     rt.block_on(async {
-        if let Some(client) = kayra_mcp::endpoint::CoreClient::connect(&paths.data_dir).await {
+        if let Some(client) = kayra_link::CoreClient::connect(&paths.data_dir).await {
             tracing::info!("mcp: forwarding to the running Kayra");
             let client = tokio::sync::Mutex::new(client);
             kayra_mcp::serve_stdio(|tool, args| {
                 let client = &client;
-                async move { client.lock().await.call(&tool, &args).await }
+                async move { client.lock().await.call_tool(&tool, &args).await }
             })
             .await?;
         } else {
@@ -258,8 +258,8 @@ fn run_app() -> Result<()> {
     let rt = runtime()?;
     spawn_printer(&core, &rt);
 
-    // Tool calls from the brain's `kayra mcp` arrive through this local endpoint.
-    if let Err(e) = rt.block_on(kayra_mcp::endpoint::serve(core.clone(), &paths.data_dir)) {
+    // The UI and the brain's `kayra mcp` reach the core through this local link.
+    if let Err(e) = rt.block_on(kayra_core::link::serve(core.clone(), &paths.data_dir)) {
         tracing::warn!(error = %e, "tool endpoint did not start; the brain can talk but not act");
     }
     // Once a minute: brains close idle processes (Claude after 10 minutes) and re-probe.

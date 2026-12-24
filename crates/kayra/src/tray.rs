@@ -254,11 +254,11 @@ pub fn run(
             key_rt.spawn(async move {
                 c.handle("stop", Source::Typed).await;
             });
-        } else if Some(event.id) == talk_id {
-            if let Some(ptt) = &push_to_talk {
-                key_core.handle_stop_speaking();
-                ptt.press();
-            }
+        } else if Some(event.id) == talk_id
+            && let Some(ptt) = &push_to_talk
+        {
+            key_core.handle_stop_speaking();
+            ptt.press();
         }
     }));
 

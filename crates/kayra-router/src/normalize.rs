@@ -100,10 +100,10 @@ pub fn parse_number(words: &[&str]) -> Option<(u32, usize)> {
     if let Ok(n) = first.parse::<u32>() {
         return Some((n, 1));
     }
-    if let Some(stripped) = first.strip_suffix("percent") {
-        if let Ok(n) = stripped.parse::<u32>() {
-            return Some((n, 1));
-        }
+    if let Some(stripped) = first.strip_suffix("percent")
+        && let Ok(n) = stripped.parse::<u32>()
+    {
+        return Some((n, 1));
     }
     let unit = |w: &str| -> Option<u32> {
         Some(match w {

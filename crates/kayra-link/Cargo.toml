@@ -1,0 +1,15 @@
+[package]
+name = "kayra-link"
+description = "The local link to the running Kayra core: protocol types and a client for the UI and MCP."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

@@ -8,6 +8,7 @@
 mod catalog;
 mod config;
 mod events;
+pub mod link;
 mod timers;
 pub mod tools;
 
@@ -84,6 +85,8 @@ pub struct Core {
     bus: broadcast::Sender<Event>,
     said: std::sync::atomic::AtomicUsize,
     last_said: Mutex<String>,
+    /// UIs subscribed over the link (dashboard, orb, command bar).
+    pub(crate) ui_subscribers: std::sync::atomic::AtomicUsize,
 }
 
 /// The question asked before a CONFIRM action runs.
@@ -133,6 +136,7 @@ impl Core {
             bus,
             said: std::sync::atomic::AtomicUsize::new(0),
             last_said: Mutex::new(String::new()),
+            ui_subscribers: std::sync::atomic::AtomicUsize::new(0),
         }
     }
 
@@ -395,17 +399,15 @@ impl Core {
                     })
             }
         };
-        if let Some(op) = &outcome.undo {
-            if let Ok(json) = serde_json::to_string(op) {
-                if let Err(e) = self
-                    .store
-                    .lock()
-                    .expect("store")
-                    .push_undo(&action.key(), &json)
-                {
-                    tracing::warn!(error = %e, "undo log write failed");
-                }
-            }
+        if let Some(op) = &outcome.undo
+            && let Ok(json) = serde_json::to_string(op)
+            && let Err(e) = self
+                .store
+                .lock()
+                .expect("store")
+                .push_undo(&action.key(), &json)
+        {
+            tracing::warn!(error = %e, "undo log write failed");
         }
         let status = format!("{:?}", outcome.result.status);
         let risk = if source == "confirmed" {

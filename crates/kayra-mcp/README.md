@@ -4,8 +4,8 @@ Kayra as an MCP server. `kayra.exe mcp` speaks MCP (JSON-RPC 2.0, newline-delimi
 `initialize`, `ping`, `tools/list`, `tools/call`. The tool list is
 `kayra_core::tools::catalogue()`.
 
-Tool calls are forwarded to the running Kayra through `endpoint` (127.0.0.1, random port,
-token in `%LOCALAPPDATA%\Kayra\core-endpoint.json`), so they pass the same gate and the user's
+Tool calls are forwarded to the running Kayra over the local link (`crates/kayra-link`,
+server in `kayra-core/src/link.rs`), so they pass the same gate and the user's
 own "yes" approves confirm-level calls. Without a running Kayra it uses a local core and
 refuses confirm-level calls.
 

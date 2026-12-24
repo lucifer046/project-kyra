@@ -115,10 +115,10 @@ impl Brain for FreebuffBrain {
 
     /// Re-probe now and then, so a Freebuff update that adds headless mode is picked up.
     fn maintain(&self) {
-        if let Ok(mut cache) = self.print_flag.try_lock() {
-            if matches!(*cache, Some(None)) {
-                *cache = None;
-            }
+        if let Ok(mut cache) = self.print_flag.try_lock()
+            && matches!(*cache, Some(None))
+        {
+            *cache = None;
         }
     }
 }

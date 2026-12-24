@@ -6,7 +6,7 @@ default-members = ["crates/*"]
 [workspace.package]
 version = "2.0.0-alpha.1"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.95"
 repository = "https://github.com/lucifer046/project-kayra"
 publish = false
 
@@ -19,6 +19,7 @@ kayra-core = { path = "crates/kayra-core" }
 kayra-brain = { path = "crates/kayra-brain" }
 kayra-voice = { path = "crates/kayra-voice" }
 kayra-mcp = { path = "crates/kayra-mcp" }
+kayra-link = { path = "crates/kayra-link" }
 
 anyhow = "1"
 thiserror = "2"

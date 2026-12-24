@@ -133,10 +133,11 @@ pub fn parse_line(line: &str) -> StreamLine {
     match v.get("type").and_then(Value::as_str) {
         Some("stream_event") => {
             let event = &v["event"];
-            if event["type"] == "content_block_delta" && event["delta"]["type"] == "text_delta" {
-                if let Some(t) = event["delta"]["text"].as_str() {
-                    return StreamLine::TextDelta(t.to_owned());
-                }
+            if event["type"] == "content_block_delta"
+                && event["delta"]["type"] == "text_delta"
+                && let Some(t) = event["delta"]["text"].as_str()
+            {
+                return StreamLine::TextDelta(t.to_owned());
             }
             StreamLine::Other
         }

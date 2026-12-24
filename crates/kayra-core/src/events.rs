@@ -40,5 +40,9 @@ pub enum Event {
     StopSpeaking,
     MicrophoneOpen(bool),
     TimerFinished(String),
+    /// Ask the UI to show a surface: "orb", "bar" or "dashboard".
+    ShowUi(String),
+    /// Start listening now (orb click, hotkey from another process).
+    PushToTalk,
     Quit,
 }

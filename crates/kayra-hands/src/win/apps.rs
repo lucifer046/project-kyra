@@ -125,15 +125,15 @@ impl AppIndex {
         if name.is_empty() {
             return ActionResult::failed("Which app should I open?").into();
         }
-        if let Some(alias) = resolve_alias(name, &self.catalogue) {
-            if shell_open(&alias.launch) {
-                return ActionResult::ok(format!("Opening {}.", alias.display)).into();
-            }
+        if let Some(alias) = resolve_alias(name, &self.catalogue)
+            && shell_open(&alias.launch)
+        {
+            return ActionResult::ok(format!("Opening {}.", alias.display)).into();
         }
-        if let Some(shortcut) = self.find_shortcut(name) {
-            if shell_open(&shortcut.path.to_string_lossy()) {
-                return ActionResult::ok(format!("Opening {}.", shortcut.name)).into();
-            }
+        if let Some(shortcut) = self.find_shortcut(name)
+            && shell_open(&shortcut.path.to_string_lossy())
+        {
+            return ActionResult::ok(format!("Opening {}.", shortcut.name)).into();
         }
         // Last try: Windows' own App Paths lookup ("open chrome" with no shortcut).
         if !name.contains(['\\', '/', ':']) && shell_open(name) {
@@ -209,10 +209,10 @@ impl AppIndex {
     }
 
     pub fn reopen(&self, name: &str, path: Option<&str>) -> ActionResult {
-        if let Some(p) = path {
-            if shell_open(p) {
-                return ActionResult::ok("Done.");
-            }
+        if let Some(p) = path
+            && shell_open(p)
+        {
+            return ActionResult::ok("Done.");
         }
         self.open(name).result
     }

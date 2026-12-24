@@ -668,6 +668,7 @@ dependencies = [
  "kayra-brain",
  "kayra-core",
  "kayra-hands",
+ "kayra-link",
  "kayra-mcp",
  "kayra-router",
  "kayra-store",
@@ -702,6 +703,7 @@ dependencies = [
  "dirs",
  "kayra-brain",
  "kayra-hands",
+ "kayra-link",
  "kayra-policy",
  "kayra-router",
  "kayra-store",
@@ -729,13 +731,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "kayra-link"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "kayra-mcp"
 version = "2.0.0-alpha.1"
 dependencies = [
- "kayra-brain",
  "kayra-core",
- "kayra-hands",
- "kayra-store",
  "serde_json",
  "tokio",
  "tracing",

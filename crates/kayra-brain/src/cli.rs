@@ -110,10 +110,10 @@ impl Brain for CustomCliBrain {
             let mut cmd = quiet_command(&exe);
             cmd.args(&args);
             let mut child = cmd.spawn().map_err(|_| BrainError::Missing)?;
-            if let Some(mut stdin) = child.stdin.take() {
-                if !uses_placeholder {
-                    let _ = stdin.write_all(prompt.as_bytes()).await;
-                }
+            if let Some(mut stdin) = child.stdin.take()
+                && !uses_placeholder
+            {
+                let _ = stdin.write_all(prompt.as_bytes()).await;
             }
             let out = child
                 .wait_with_output()

@@ -131,10 +131,10 @@ pub fn current_window() -> Option<AppWindow> {
             if hwnd.is_invalid() {
                 break;
             }
-            if let Some(w) = describe(hwnd) {
-                if !is_kayra_or_its_console(&w) {
-                    return Some(w);
-                }
+            if let Some(w) = describe(hwnd)
+                && !is_kayra_or_its_console(&w)
+            {
+                return Some(w);
             }
             hwnd = match GetWindow(hwnd, GW_HWNDNEXT) {
                 Ok(next) => next,
