@@ -339,6 +339,8 @@ mod tests {
         s.restore_from(&copy).unwrap();
         let texts: Vec<String> = s.memories().unwrap().into_iter().map(|m| m.text).collect();
         assert_eq!(texts, vec!["first fact"]);
+        // Windows will not delete a database that is still open.
+        drop(s);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

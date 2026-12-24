@@ -14,7 +14,8 @@ pub fn bundled_extension() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     exe.ancestors()
         .skip(1)
-        .take(5)
+        // Cargo can put test programs seven folders below the repository, eight with --target.
+        .take(8)
         .map(|dir| dir.join("extension").join("kyra-bridge"))
         .find(|dir| dir.join("manifest.json").exists())
 }
