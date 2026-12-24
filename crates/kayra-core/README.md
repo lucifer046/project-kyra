@@ -32,6 +32,7 @@ proactive::proactive_loop  (every 30 s)
 | `src/research.rs` | Research reports in the background: save as Markdown and safe HTML, open, announce |
 | `src/routines.rs` | Running routines, saving them from the brain (risky steps approved once), routine phrases and commands |
 | `src/inbox.rs` | "What did I miss": Windows notifications, new since you last asked (this run only, never on disk) |
+| `src/recipes.rs` | Saved page recipes in `recipes.toml`: save (checked against the gate), list, replay step by step through the gate, resume after a yes |
 | `src/proactive.rs` | Proactive suggestions: the rule engine, the 30-second loop, offers and your yes or no |
 | `src/link.rs` | The local link server for the UI and `kayra mcp` |
 | `src/tests.rs` | End-to-end tests with `FakeHands` and `NoBrain` |

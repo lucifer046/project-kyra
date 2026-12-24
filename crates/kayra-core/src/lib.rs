@@ -14,6 +14,7 @@ mod inbox;
 pub mod link;
 mod memory;
 pub mod proactive;
+pub mod recipes;
 mod research;
 pub mod routines;
 mod timers;
@@ -118,6 +119,9 @@ pub struct Core {
     pub(crate) proactive: Mutex<proactive::Engine>,
     pub(crate) offer: Mutex<Option<proactive::Offer>>,
     pub(crate) last_heard: Mutex<Option<std::time::Instant>>,
+    /// Saved page recipes (`recipes.toml`) and a replay waiting for your yes. See `recipes.rs`.
+    pub(crate) recipes: Mutex<recipes::RecipeBook>,
+    pub(crate) recipe_resume: Mutex<Option<recipes::Resume>>,
 }
 
 fn capitalise(text: &str) -> String {
@@ -211,6 +215,10 @@ fn confirmation_prompt(action: &Action, reason: &str) -> String {
             "Send \"{}\" to everyone in the Meet chat? Should I go ahead?",
             action.get("text").unwrap_or("")
         ),
+        "browser.meet_action" if action.get("op") == Some("share") => format!(
+            "Share your {} in the Meet call? Everyone in it will see it, and you'll choose exactly what in Chrome's picker. Should I go ahead?",
+            action.get("surface").unwrap_or("screen")
+        ),
         "browser.meet_action" => "Leave the Meet call? Should I go ahead?".into(),
         "browser.page_act" if action.get("op") == Some("press") => format!(
             "Press {} in {}? That may send or submit it. Should I go ahead?",
@@ -272,6 +280,8 @@ impl Core {
             proactive: Mutex::new(proactive::Engine::default()),
             offer: Mutex::new(None),
             last_heard: Mutex::new(None),
+            recipes: Mutex::new(recipes::RecipeBook::default()),
+            recipe_resume: Mutex::new(None),
         }
     }
 
@@ -395,12 +405,19 @@ impl Core {
                             quit: true,
                             ..Reply::default()
                         },
-                        Some(a) => Reply::say(self.run(a, "confirmed").await),
+                        Some(a) => {
+                            let said = self.run(a.clone(), "confirmed").await;
+                            match self.resume_recipe(&a).await {
+                                Some(rest) => Reply::say(format!("{said} {}", rest.message)),
+                                None => Reply::say(said),
+                            }
+                        }
                         None => Reply::say("That question has expired. Ask me again."),
                     };
                 }
                 Some(ConfirmReply::No) => {
                     self.inner.lock().expect("core").confirmations.cancel();
+                    self.recipe_resume.lock().expect("resume").take();
                     self.audit(
                         &action,
                         Risk::Confirm,
@@ -413,6 +430,7 @@ impl Core {
                 None => {
                     // A new command replaces the question rather than leaving it hanging.
                     self.inner.lock().expect("core").confirmations.cancel();
+                    self.recipe_resume.lock().expect("resume").take();
                 }
             }
         }
@@ -551,6 +569,15 @@ impl Core {
 
     /// Runs an action that the gate allowed (or that you confirmed).
     async fn run(&self, action: Action, source: &str) -> String {
+        self.run_result(action, source).await.message
+    }
+
+    /// A step of a recipe the gate allowed, with its status.
+    pub(crate) async fn run_checked(&self, action: Action) -> ActionResult {
+        self.run_result(action, "recipe").await
+    }
+
+    async fn run_result(&self, action: Action, source: &str) -> ActionResult {
         self.set_state(State::Thinking);
         let outcome = match action.key().as_str() {
             "timer.set" => {
@@ -577,6 +604,9 @@ impl Core {
             "proactive.on" | "proactive.off" => Outcome::done(self.run_proactive_action(&action)),
             "kayra.update_check" => Outcome::done(self.run_update_action().await),
             "kayra.extension_setup" => Outcome::done(self.run_extension_setup().await),
+            key if key.starts_with("recipe.") => {
+                Outcome::done(self.run_recipe_action(&action).await)
+            }
             key if key.starts_with("routine.") => {
                 Outcome::done(self.run_routine_action(&action).await)
             }
@@ -624,7 +654,7 @@ impl Core {
         if self.state() != State::Asleep {
             self.set_state(State::Idle);
         }
-        outcome.result.message
+        outcome.result
     }
 
     async fn undo(&self) -> String {

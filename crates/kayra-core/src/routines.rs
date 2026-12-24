@@ -155,6 +155,10 @@ impl Core {
                     reason: "that routine has steps you approved to run without asking".into(),
                 }
             }
+            "recipe.delete" if source == "brain" => Verdict {
+                risk: Risk::Confirm,
+                reason: "deleting a recipe can't be undone".into(),
+            },
             "routine.delete" if source == "brain" => Verdict {
                 risk: Risk::Confirm,
                 reason: "deleting a routine can't be undone".into(),

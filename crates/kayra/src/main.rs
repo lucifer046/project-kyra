@@ -341,6 +341,14 @@ fn run_app() -> Result<()> {
     }
     rt.spawn(kayra_core::routines::routine_loop(core.clone()));
 
+    // Saved page recipes (docs/browser.md).
+    if let Some(e) = core.load_recipes(paths.recipes_file()) {
+        eprintln!(
+            "Your recipes.toml has a mistake, so saved recipes can't be used until it's fixed: {e}"
+        );
+        tracing::warn!(error = %e, "recipes");
+    }
+
     // Proactive suggestions: a look every 30 seconds, speaking only when it's worth it
     // ([suggestions] in config.toml; "stop suggestions" for this run).
     rt.spawn(kayra_core::proactive::proactive_loop(core.clone()));

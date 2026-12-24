@@ -12,7 +12,12 @@ use std::path::{Path, PathBuf};
 
 /// Backups kept; older ones are deleted after each new backup.
 pub const KEEP: usize = 10;
-const FILES: &[&str] = &["config.toml", "catalog.toml", "routines.toml"];
+const FILES: &[&str] = &[
+    "config.toml",
+    "catalog.toml",
+    "routines.toml",
+    "recipes.toml",
+];
 
 fn backups_dir(data_dir: &Path) -> PathBuf {
     data_dir.join("backups")

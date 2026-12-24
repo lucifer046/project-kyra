@@ -145,6 +145,31 @@ pub(crate) fn match_assistant(t: &str) -> Option<Command> {
         return act("kayra", "startup_status");
     }
 
+    // ── Saved page recipes ──
+    if matches!(
+        t,
+        "list my recipes" | "what recipes do i have" | "show my recipes"
+    ) {
+        return act("recipe", "list");
+    }
+    for (prefix, suffix, verb) in [
+        ("run the ", " recipe", "run"),
+        ("run my ", " recipe", "run"),
+        ("do the ", " recipe", "run"),
+        ("run recipe ", "", "run"),
+        ("delete the ", " recipe", "delete"),
+        ("delete recipe ", "", "delete"),
+    ] {
+        if let Some(rest) = t.strip_prefix(prefix)
+            && let Some(name) = rest.strip_suffix(suffix)
+            && !name.trim().is_empty()
+        {
+            return Some(Command::Action(
+                Action::new("recipe", verb).target(name.trim()),
+            ));
+        }
+    }
+
     // ── Notifications inbox ──
     if matches!(
         t,
@@ -297,6 +322,21 @@ mod tests {
         assert_eq!(
             action("do you start with windows").key(),
             "kayra.startup_status"
+        );
+    }
+
+    #[test]
+    fn recipe_phrases() {
+        assert_eq!(action("list my recipes").key(), "recipe.list");
+        let a = action("run the timesheet recipe");
+        assert_eq!(
+            (a.key().as_str(), a.target.as_deref()),
+            ("recipe.run", Some("timesheet"))
+        );
+        let a = action("delete recipe timesheet");
+        assert_eq!(
+            (a.key().as_str(), a.target.as_deref()),
+            ("recipe.delete", Some("timesheet"))
         );
     }
 

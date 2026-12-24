@@ -113,6 +113,43 @@ fn switch_to(r: TabRef) -> Option<Command> {
 
 /// A tab command, or `None` to let the rest of the router (or the brain) have it.
 pub(crate) fn match_browser(t: &str) -> Option<Command> {
+    // Google Meet screen sharing (asks first; Chrome's picker is where you choose what).
+    let meet = |op: &str| Some(Command::Action(browser("meet_action").param("op", op)));
+    if matches!(
+        t,
+        "share my screen"
+            | "share my screen in meet"
+            | "present my screen"
+            | "start sharing my screen"
+    ) {
+        return Some(Command::Action(
+            browser("meet_action")
+                .param("op", "share")
+                .param("surface", "screen"),
+        ));
+    }
+    if matches!(
+        t,
+        "share a window" | "share a window in meet" | "share my window"
+    ) {
+        return Some(Command::Action(
+            browser("meet_action")
+                .param("op", "share")
+                .param("surface", "window"),
+        ));
+    }
+    if matches!(
+        t,
+        "stop sharing" | "stop sharing my screen" | "stop presenting" | "stop screen sharing"
+    ) {
+        return meet("stop_share");
+    }
+    if matches!(
+        t,
+        "am i sharing" | "am i sharing my screen" | "am i presenting"
+    ) {
+        return meet("sharing");
+    }
     if matches!(
         t,
         "browser status"
@@ -248,6 +285,21 @@ pub(crate) fn match_browser(t: &str) -> Option<Command> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn meet_sharing() {
+        let Some(Command::Action(a)) = match_browser("share my screen") else {
+            panic!()
+        };
+        assert_eq!(
+            (a.key().as_str(), a.get("op"), a.get("surface")),
+            ("browser.meet_action", Some("share"), Some("screen"))
+        );
+        let Some(Command::Action(a)) = match_browser("stop sharing") else {
+            panic!()
+        };
+        assert_eq!(a.get("op"), Some("stop_share"));
+    }
 
     fn action(text: &str) -> Action {
         match match_browser(text) {

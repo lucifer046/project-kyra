@@ -885,3 +885,117 @@ fn suggestion_follow_ups_are_router_commands() {
         );
     }
 }
+
+fn core_on_a_form() -> (Core, Arc<std::sync::Mutex<Vec<String>>>) {
+    let core = core_with(Arc::new(FakeHands::new()));
+    let bridge = kayra_bridge::Bridge::new(Duration::from_secs(1));
+    let ext = bridge.loopback();
+    ext.hello("1.16.1");
+    let acts = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = acts.clone();
+    ext.serve(move |cmd, args| match cmd {
+        "tabs.active" => Ok(serde_json::json!({ "id": 1, "url": "https://timesheets.example.com/week" })),
+        "page.snapshot" => Ok(serde_json::json!({ "url": "https://timesheets.example.com/week", "title": "Week", "text": "", "items": [
+            { "id": 1, "role": "textbox", "name": "Hours" },
+            { "id": 2, "role": "button", "name": "Next" },
+            { "id": 3, "role": "button", "name": "Submit timesheet" },
+            { "id": 4, "role": "button", "name": "Done" }
+        ]})),
+        "page.act" => {
+            seen.lock().unwrap().push(format!("{} {}", args["op"].as_str().unwrap(), args["id"]));
+            Ok(serde_json::json!({ "ok": true }))
+        }
+        _ => Err(format!("unknown command {cmd}")),
+    });
+    core.attach_browser(bridge);
+    (core, acts)
+}
+
+#[tokio::test]
+async fn recipes_save_replay_and_ask_at_risky_steps() {
+    let (core, acts) = core_on_a_form();
+    let dir = std::env::temp_dir().join(format!("kayra-recipes-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(core.load_recipes(dir.join("recipes.toml")).is_none());
+    let saved = core
+        .call_tool(
+            "save_recipe",
+            &serde_json::json!({
+                "name": "timesheet",
+                "site": "https://timesheets.example.com/week",
+                "goal": "Fill in 8 hours and submit",
+                "steps": [
+                    { "op": "type", "name": "Hours", "text": "8" },
+                    { "op": "click", "name": "Next" },
+                    { "op": "click", "name": "Submit timesheet" },
+                    { "op": "click", "name": "Done" }
+                ]
+            }),
+        )
+        .await
+        .unwrap();
+    assert!(
+        saved.starts_with("Saved the recipe \"timesheet\" for timesheets.example.com, 4 steps"),
+        "{saved}"
+    );
+    let file = std::fs::read_to_string(dir.join("recipes.toml")).unwrap();
+    assert!(file.contains("name = \"Submit timesheet\""), "{file}");
+
+    let asked = core.handle("run the timesheet recipe", Source::Typed).await;
+    assert!(
+        asked
+            .say
+            .starts_with("Step 3 of 4: Click Submit timesheet in Chrome?"),
+        "{}",
+        asked.say
+    );
+    assert_eq!(acts.lock().unwrap().as_slice(), ["type 1", "click 2"]);
+    let done = core.handle("yes", Source::Typed).await;
+    assert!(
+        done.say
+            .ends_with("Done: the timesheet recipe ran all 4 steps."),
+        "{}",
+        done.say
+    );
+    assert_eq!(
+        acts.lock().unwrap().as_slice(),
+        ["type 1", "click 2", "click 3", "click 4"]
+    );
+
+    // A step that types a password can't be saved.
+    let refused = core
+        .call_tool(
+            "save_recipe",
+            &serde_json::json!({ "name": "login", "site": "example.com", "goal": "x",
+                "steps": [{ "op": "type", "name": "Password", "text": "hunter2" }] }),
+        )
+        .await;
+    assert!(refused.is_err(), "{refused:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn a_recipe_stops_where_the_page_changed() {
+    let (core, acts) = core_on_a_form();
+    core.call_tool(
+        "save_recipe",
+        &serde_json::json!({ "name": "old", "site": "timesheets.example.com", "goal": "x",
+            "steps": [
+                { "op": "click", "name": "Next" },
+                { "op": "click", "name": "Approve all" },
+                { "op": "click", "name": "Done" }
+            ] }),
+    )
+    .await
+    .unwrap();
+    let r = core
+        .call_tool(
+            "recipes",
+            &serde_json::json!({ "command": "run", "name": "old" }),
+        )
+        .await
+        .unwrap();
+    assert!(r.contains("stopped at step 2 of 3"), "{r}");
+    assert!(r.contains("3. click Done"), "{r}");
+    assert_eq!(acts.lock().unwrap().as_slice(), ["click 2"]);
+}
