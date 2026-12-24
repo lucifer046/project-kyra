@@ -10,9 +10,10 @@ mod generated {
 use generated::*;
 
 use crate::model::{
-    CATALOG_TEMPLATE, CHAT_LIMIT, UiConfig, config_dir, data_dir, parse_show, short_time,
+    CATALOG_TEMPLATE, CHAT_LIMIT, ROUTINES_TEMPLATE, UiConfig, config_dir, data_dir, parse_show,
+    short_time,
 };
-use kayra_link::{ActionRow, CoreClient, EventStream, LinkEvent};
+use kayra_link::{ActionRow, CoreClient, EventStream, LinkEvent, RoutineList};
 use slint::{ComponentHandle, Model, ModelRc, PhysicalPosition, SharedString, VecModel, Weak};
 use std::rc::Rc;
 use std::time::Duration;
@@ -30,6 +31,12 @@ enum Req {
     Command(String),
     Talk,
     Actions,
+    Routines,
+    Routine {
+        verb: &'static str,
+        name: String,
+        enabled: bool,
+    },
     Stats,
     Status,
 }
@@ -191,6 +198,27 @@ impl Ui {
         });
     }
 
+    fn set_routines(&self, list: RoutineList) {
+        let items: Vec<RoutineItem> = list
+            .routines
+            .into_iter()
+            .map(|r| RoutineItem {
+                name: r.name.into(),
+                description: r.description.into(),
+                enabled: r.enabled,
+                once: r.once,
+            })
+            .collect();
+        let error = list.error.unwrap_or_default();
+        let _ = self.dash.upgrade_in_event_loop(move |d| {
+            d.set_routines_error(error.into());
+            let routines = d.get_routines();
+            if let Some(model) = routines.as_any().downcast_ref::<VecModel<RoutineItem>>() {
+                model.set_vec(items);
+            }
+        });
+    }
+
     fn set_actions(&self, rows: Vec<ActionRow>) {
         let now = chrono::Local::now().timestamp();
         let items: Vec<ActionItem> = rows
@@ -239,6 +267,24 @@ async fn handle(req: Req, slot: &mut Option<CoreClient>, ui: &Ui) {
             }
             Err(_) => false,
         },
+        Req::Routines => match c.routines().await {
+            Ok(list) => {
+                ui.set_routines(list);
+                true
+            }
+            Err(_) => false,
+        },
+        Req::Routine {
+            verb,
+            name,
+            enabled,
+        } => {
+            let ok = c.routine(verb, &name, enabled).await.is_ok();
+            if let Ok(list) = c.routines().await {
+                ui.set_routines(list);
+            }
+            ok
+        }
         Req::Stats => {
             let system = c.info("system").await.unwrap_or_default();
             let battery = c.info("battery").await.unwrap_or_default();
@@ -339,6 +385,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     dash.set_chat(ModelRc::from(Rc::new(VecModel::<ChatLine>::default())));
     dash.set_actions(ModelRc::from(Rc::new(VecModel::<ActionItem>::default())));
+    dash.set_routines(ModelRc::from(Rc::new(VecModel::<RoutineItem>::default())));
     let suggestions = Rc::new(VecModel::<SharedString>::default());
     bar.set_suggestions(ModelRc::from(suggestions.clone()));
     dash.set_config_path(
@@ -428,6 +475,34 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         let tx4 = tx.clone();
         dash.on_refresh_actions(move || {
             let _ = tx4.send(Req::Actions);
+        });
+        let tx5 = tx.clone();
+        dash.on_refresh_routines(move || {
+            let _ = tx5.send(Req::Routines);
+        });
+        let tx6 = tx.clone();
+        dash.on_run_routine(move |name| {
+            let _ = tx6.send(Req::Routine {
+                verb: "run",
+                name: name.to_string(),
+                enabled: true,
+            });
+        });
+        let tx7 = tx.clone();
+        dash.on_enable_routine(move |name, on| {
+            let _ = tx7.send(Req::Routine {
+                verb: "enable",
+                name: name.to_string(),
+                enabled: on,
+            });
+        });
+        dash.on_open_routines(|| {
+            let path = config_dir().join("routines.toml");
+            if !path.exists() {
+                let _ = std::fs::create_dir_all(config_dir());
+                let _ = std::fs::write(&path, ROUTINES_TEMPLATE);
+            }
+            open_in_notepad(&path);
         });
         dash.on_open_config(|| open_in_notepad(&config_dir().join("config.toml")));
         dash.on_open_catalog(|| {

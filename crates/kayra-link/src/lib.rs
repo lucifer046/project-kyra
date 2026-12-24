@@ -65,6 +65,25 @@ pub struct ActionRow {
     pub message: String,
 }
 
+/// One saved routine, for the Routines screen.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct RoutineRow {
+    pub name: String,
+    /// "every weekday at 09:00: open app outlook, then say ..."
+    pub description: String,
+    pub enabled: bool,
+    pub once: bool,
+}
+
+/// The Routines screen's list, plus the file's mistake if it has one.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct RoutineList {
+    pub routines: Vec<RoutineRow>,
+    pub error: Option<String>,
+    /// Where the file is, for "Open routines.toml".
+    pub path: Option<String>,
+}
+
 /// Events streamed to subscribers.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
@@ -170,6 +189,27 @@ impl CoreClient {
             .request(json!({ "op": "actions", "limit": limit }))
             .await?;
         serde_json::from_value(v["actions"].clone()).map_err(|e| e.to_string())
+    }
+
+    pub async fn routines(&mut self) -> Result<RoutineList, String> {
+        let v = self.request(json!({ "op": "routines" })).await?;
+        serde_json::from_value(v["list"].clone()).map_err(|e| e.to_string())
+    }
+
+    /// Runs a routine ("run") or switches it ("enable" with `enabled`), through the gate.
+    /// Returns what Kayra said.
+    pub async fn routine(
+        &mut self,
+        verb: &str,
+        name: &str,
+        enabled: bool,
+    ) -> Result<String, String> {
+        Self::text_result(
+            self.request(
+                json!({ "op": "routine", "verb": verb, "name": name, "enabled": enabled }),
+            )
+            .await?,
+        )
     }
 
     /// Read-only information: "battery", "system", "volume", "time", "date".

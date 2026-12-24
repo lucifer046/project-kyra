@@ -99,6 +99,23 @@ pub fn parse_show(args: &[String]) -> Option<String> {
 }
 
 /// The starter file written when you first open "my apps and sites".
+/// Written to `routines.toml` the first time you open it from the Routines page.
+pub const ROUTINES_TEMPLATE: &str = r#"# Kayra routines. Ask Kayra to make one ("every weekday at 9, open Outlook"), or write it
+# here: Kayra reloads this file within a few seconds. Format: docs/routines.md
+#
+# [[routine]]
+# name = "Morning"
+# trigger = { kind = "time", at = "09:00", days = ["mon", "tue", "wed", "thu", "fri"] }
+#
+# [[routine.steps]]
+# kind = "command"
+# text = "open outlook"
+#
+# [[routine.steps]]
+# kind = "say"
+# text = "Good morning."
+"#;
+
 pub const CATALOG_TEMPLATE: &str = "# Your own apps and websites for Kayra. Same shape as the built-in list:\n\
 # https://github.com/lucifer046/project-kayra/blob/rust-rebuild/crates/kayra-core/data/catalog.toml\n\
 # Restart Kayra after editing.\n\n\

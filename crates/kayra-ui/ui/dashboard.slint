@@ -1,4 +1,4 @@
-import { Button, LineEdit, ScrollView, AboutSlint } from "std-widgets.slint";
+import { Button, LineEdit, ScrollView, AboutSlint, Switch } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Orb } from "orb.slint";
 
@@ -14,6 +14,13 @@ export struct ActionItem {
     outcome: string,
     message: string,
     source: string,
+}
+
+export struct RoutineItem {
+    name: string,
+    description: string,
+    enabled: bool,
+    once: bool,
 }
 
 component NavItem inherits Rectangle {
@@ -84,6 +91,8 @@ export component Dashboard inherits Window {
     in property <string> battery-line: "";
     in property <[ChatLine]> chat;
     in property <[ActionItem]> actions;
+    in property <[RoutineItem]> routines;
+    in property <string> routines-error: "";
     in property <string> config-path: "";
     in property <string> hotkeys-text: "";
 
@@ -91,6 +100,10 @@ export component Dashboard inherits Window {
     callback talk();
     callback undo-last();
     callback refresh-actions();
+    callback refresh-routines();
+    callback run-routine(string);
+    callback enable-routine(string, bool);
+    callback open-routines();
     callback open-config();
     callback open-catalog();
     callback open-logs();
@@ -112,7 +125,7 @@ export component Dashboard inherits Window {
                 NavItem { label: "Home"; selected: root.page == 0; clicked => { root.page = 0; } }
                 NavItem { label: "Conversation"; selected: root.page == 1; clicked => { root.page = 1; } }
                 NavItem { label: "Actions"; selected: root.page == 2; clicked => { root.page = 2; root.refresh-actions(); } }
-                NavItem { label: "Routines"; selected: root.page == 3; clicked => { root.page = 3; } }
+                NavItem { label: "Routines"; selected: root.page == 3; clicked => { root.page = 3; root.refresh-routines(); } }
                 NavItem { label: "Settings"; selected: root.page == 4; clicked => { root.page = 4; } }
                 Rectangle { }
                 Caption { text: Theme.state-label(root.connected ? root.state : "offline"); }
@@ -247,17 +260,61 @@ export component Dashboard inherits Window {
                 }
             }
 
-            // Routines (milestone 6)
+            // Routines
             if root.page == 3: VerticalLayout {
                 padding: 24px;
                 spacing: Theme.gap;
-                alignment: start;
-                Heading { text: "Routines"; }
-                Text {
-                    text: "Routines and triggers arrive in milestone 6: run steps when a time comes, an app closes, a download finishes or the battery runs low. For now, ask Kayra to do things one at a time.";
-                    color: Theme.text-secondary;
-                    font-size: Theme.font-body;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Heading { text: "Routines"; }
+                    Rectangle { }
+                    Button { text: "Open routines file"; clicked => { root.open-routines(); } }
+                    Button { text: "Refresh"; clicked => { root.refresh-routines(); } }
+                }
+                Caption {
+                    text: "Steps Kayra runs on its own: at a time, when an app opens or closes, when downloads finish, when the battery runs low, on a Wi-Fi network, or when you say a phrase. To make one, just ask, for example \"every weekday at 9, open Outlook\".";
                     wrap: word-wrap;
+                }
+                if root.routines-error != "": Card {
+                    height: 64px;
+                    Text {
+                        x: Theme.pad;
+                        width: parent.width - 2 * Theme.pad;
+                        text: "The routines file has a mistake, so none are running: " + root.routines-error;
+                        color: Theme.risk-color("DENY");
+                        font-size: Theme.font-small;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                    }
+                }
+                if root.routines.length == 0 && root.routines-error == "": Text {
+                    text: "No routines yet.";
+                    color: Theme.text-tertiary;
+                    font-size: Theme.font-body;
+                }
+                ScrollView {
+                    VerticalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        for r in root.routines: Card {
+                            height: 60px;
+                            HorizontalLayout {
+                                padding: 10px;
+                                spacing: 12px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text { text: r.once ? r.name + " (once)" : r.name; color: r.enabled ? Theme.text : Theme.text-tertiary; font-size: Theme.font-body; font-weight: 600; overflow: elide; }
+                                    Caption { text: r.description; overflow: elide; }
+                                }
+                                Switch {
+                                    text: r.enabled ? "On" : "Off";
+                                    checked: r.enabled;
+                                    toggled => { root.enable-routine(r.name, self.checked); }
+                                }
+                                Button { text: "Run"; clicked => { root.run-routine(r.name); } }
+                            }
+                        }
+                    }
                 }
             }
 

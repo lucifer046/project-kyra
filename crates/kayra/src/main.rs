@@ -154,6 +154,8 @@ fn run_mcp() -> Result<()> {
         } else {
             tracing::info!("mcp: Kayra isn't running, using a local core");
             let (core, _) = build_core_with(&paths, Arc::new(kayra_brain::NoBrain))?;
+            // Routines saved now are picked up by Kayra when it next starts.
+            let _ = core.load_routines(paths.routines_file());
             kayra_mcp::serve_stdio(|tool, args| {
                 let core = core.clone();
                 async move {
@@ -276,6 +278,15 @@ fn run_app() -> Result<()> {
             ),
         }
     }
+    // Routines: triggers are checked every few seconds; the file is reloaded when you edit it.
+    if let Some(e) = core.load_routines(paths.routines_file()) {
+        eprintln!(
+            "Your routines.toml has a mistake, so no routines will run until it's fixed: {e}"
+        );
+        tracing::warn!(error = %e, "routines");
+    }
+    rt.spawn(kayra_core::routines::routine_loop(core.clone()));
+
     // Once a minute: brains close idle processes (Claude after 10 minutes) and re-probe.
     let idle_brain = brain.clone();
     rt.spawn(async move {
