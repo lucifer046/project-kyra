@@ -705,3 +705,47 @@ mod research {
         assert_eq!(r.say, "Research isn't set up in this Kayra.");
     }
 }
+
+#[tokio::test]
+async fn browser_extension_setup_copies_and_opens_the_folder() {
+    let root = std::env::temp_dir().join(format!("kayra-ext-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let hands = Arc::new(FakeHands::new());
+    let core = core_with(hands.clone());
+    core.set_paths(Paths {
+        config_dir: root.join("config"),
+        data_dir: root.join("data"),
+    });
+    let r = core
+        .handle("set up the browser extension", Source::Typed)
+        .await;
+    assert!(
+        r.say
+            .starts_with("The Kayra Bridge extension is ready. I've opened the folder."),
+        "{}",
+        r.say
+    );
+    assert!(root.join("data/kayra-bridge/manifest.json").exists());
+    assert!(
+        hands
+            .entries()
+            .iter()
+            .any(|e| e.starts_with("kayra.open_extension_folder"))
+    );
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+#[tokio::test]
+async fn update_checks_can_be_turned_off() {
+    let mut config = Config::default();
+    config.updates.enabled = false;
+    let core = Core::new(
+        &config,
+        &Catalogue::built_in(),
+        Arc::new(FakeHands::new()),
+        Arc::new(NoBrain),
+        Store::in_memory().unwrap(),
+    );
+    let r = core.handle("check for updates", Source::Typed).await;
+    assert!(r.say.contains("turned off"), "{}", r.say);
+}

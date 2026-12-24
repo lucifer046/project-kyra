@@ -9,17 +9,20 @@ mod backup;
 mod catalog;
 mod config;
 mod events;
+pub mod extension;
 pub mod link;
 mod memory;
 mod research;
 pub mod routines;
 mod timers;
 pub mod tools;
+mod update;
 
 pub use catalog::Catalogue;
 pub use config::{Config, Hotkeys, Paths, UiSettings};
 pub use events::{Event, State};
 pub use timers::{Timers, spoken_duration};
+pub use update::VERSION;
 
 /// How a tool result that waits for the user's yes begins.
 pub const NEEDS_CONFIRMATION: &str = "Not done yet:";
@@ -104,6 +107,7 @@ pub struct Core {
     pub(crate) research: std::sync::OnceLock<research::ResearchSetup>,
     pub(crate) me: std::sync::OnceLock<std::sync::Weak<Core>>,
     pub(crate) research_job: Mutex<Option<(String, tokio::task::JoinHandle<()>)>>,
+    pub(crate) updates: kayra_update::UpdateSettings,
 }
 
 fn capitalise(text: &str) -> String {
@@ -219,6 +223,7 @@ impl Core {
             research: std::sync::OnceLock::new(),
             me: std::sync::OnceLock::new(),
             research_job: Mutex::new(None),
+            updates: config.updates.clone(),
         }
     }
 
@@ -504,6 +509,8 @@ impl Core {
             key if key.starts_with("memory.") => Outcome::done(self.run_memory_action(&action)),
             key if key.starts_with("backup.") => Outcome::done(self.run_backup_action(&action)),
             "research.start" => Outcome::done(self.run_research_action(&action)),
+            "kayra.update_check" => Outcome::done(self.run_update_action().await),
+            "kayra.extension_setup" => Outcome::done(self.run_extension_setup().await),
             key if key.starts_with("routine.") => {
                 Outcome::done(self.run_routine_action(&action).await)
             }

@@ -11,7 +11,8 @@ pub struct Config {
     pub hotkeys: Hotkeys,
     /// Seconds a "should I go ahead?" stays answerable.
     pub confirm_seconds: u64,
-    /// Show the console window for typed commands (milestone 1; the command bar replaces it).
+    /// Open a console window for typed commands in the installed (windowed) Kayra. Builds run
+    /// from a terminal always read typed commands there; the command bar (Alt+K) is the usual way.
     pub console: bool,
     /// Which AI answers what the router doesn't know: Claude, Codex, Freebuff or a custom CLI.
     pub brain: kayra_brain::BrainSettings,
@@ -22,6 +23,8 @@ pub struct Config {
     pub browser: kayra_bridge::BridgeSettings,
     /// Research reports: model, time limit and folder. See kayra-brain's research.rs.
     pub research: kayra_brain::ResearchSettings,
+    /// Update checks against GitHub releases. See kayra-update.
+    pub updates: kayra_update::UpdateSettings,
 }
 
 /// `[ui]`: what kayra-ui.exe shows.
@@ -65,12 +68,13 @@ impl Default for Config {
             assistant_name: "Kayra".into(),
             hotkeys: Hotkeys::default(),
             confirm_seconds: 60,
-            console: true,
+            console: false,
             brain: kayra_brain::BrainSettings::default(),
             voice: kayra_voice::VoiceSettings::default(),
             ui: UiSettings::default(),
             browser: kayra_bridge::BridgeSettings::default(),
             research: kayra_brain::ResearchSettings::default(),
+            updates: kayra_update::UpdateSettings::default(),
         }
     }
 }
