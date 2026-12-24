@@ -1,0 +1,54 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+default-members = ["crates/*"]
+
+[workspace.package]
+version = "2.0.0-alpha.1"
+edition = "2024"
+rust-version = "1.85"
+repository = "https://github.com/lucifer046/project-kayra"
+publish = false
+
+[workspace.dependencies]
+kayra-policy = { path = "crates/kayra-policy" }
+kayra-router = { path = "crates/kayra-router" }
+kayra-hands = { path = "crates/kayra-hands" }
+kayra-store = { path = "crates/kayra-store" }
+kayra-core = { path = "crates/kayra-core" }
+kayra-brain = { path = "crates/kayra-brain" }
+kayra-voice = { path = "crates/kayra-voice" }
+
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util", "io-std"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tracing-appender = "0.2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+nucleo-matcher = "0.3"
+rusqlite = { version = "0.44", features = ["bundled"] }
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+dirs = "7"
+png = "0.18"
+tray-icon = "0.29"
+muda = "0.22"
+global-hotkey = "0.11"
+embed-manifest = "1.5"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"

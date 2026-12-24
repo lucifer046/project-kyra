@@ -1,0 +1,13 @@
+[package]
+name = "kayra-router"
+description = "Kayra's local router: lifecycle words and known PC commands, matched with no model."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kayra-policy.workspace = true
+
+[lints]
+workspace = true
