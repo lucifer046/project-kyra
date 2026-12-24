@@ -5,6 +5,7 @@
 | [architecture.md](architecture.md) | You need the big picture: crates, data flow, safety rules, file locations |
 | [roadmap.md](roadmap.md) | You want to know what's done, next and pending |
 | [configuration.md](configuration.md) | You want to change hotkeys, brains, voice, apps or websites |
+| [routines.md](routines.md) | You want Kayra to do things on its own: at a time, when something happens, on a phrase |
 | [browser.md](browser.md) | You're setting up Kayra in Chrome, or want to know what it can do there |
 | [windows-testing.md](windows-testing.md) | You're testing a milestone on a Windows PC |
 | [porting-from-python.md](porting-from-python.md) | You're porting a feature from the Python version |

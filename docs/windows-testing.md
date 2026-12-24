@@ -118,10 +118,28 @@ Load `extension\kayra-bridge` once (`docs/browser.md`), then start Kayra.
 - [ ] Close Chrome: "list my tabs" says Chrome isn't connected, and Kayra keeps working.
 - [ ] `kayra doctor` shows the Chrome bridge port line.
 
+## Milestone 6: routines
+
+- [ ] "In 2 minutes, say hello": the routine appears on the Routines page and Kayra says hello
+      on time, then (as a one-off) the routine disappears.
+- [ ] Start a large download in Chrome, then "when this download finishes, shut down": Kayra
+      asks once; after the download ends (about 15 seconds later) it starts the shutdown, and
+      "undo" stops it.
+- [ ] "When Notepad closes, say goodbye": open Notepad, close it, hear goodbye.
+- [ ] "When I say good night, mute the sound": then "good night" mutes.
+- [ ] "list my routines", "turn off the good night routine" (the page shows Off), "run good
+      night" (runs anyway), "delete the good night routine".
+- [ ] Edit `routines.toml` by hand (change a time): the Routines page shows it after Refresh.
+      Break the file on purpose: the page shows the mistake and nothing runs; fix it again.
+- [ ] On a laptop: a `battery_below` routine at a level just under the current one fires once
+      while unplugged.
+- [ ] A `wifi_joined` routine fires when you reconnect to that network.
+
 ## What was only compile-checked in the cloud
 
 Everything that calls Windows: the tray and hotkeys, every action in `kayra-hands`, the
 speech spike, the voice engines, the whole of kayra-ui and `register.ps1`. The Chrome bridge
-was tested with real sockets and a fake extension on Linux, not with Chrome. The brain was tested with a fake `claude` script, not the
+was tested with real sockets and a fake extension on Linux, not with Chrome. Routines were tested
+with a simulated clock and PC; the Windows battery and Wi-Fi readers were only compile-checked. The brain was tested with a fake `claude` script, not the
 real CLI. If one fails, `kayra actions` and the log in
 `%LOCALAPPDATA%\Kayra\logs` say what Windows answered.

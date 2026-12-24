@@ -8,7 +8,7 @@ plan. No Python, no local AI models.
 > version, including Linux and Omarchy support, is kept on the
 > [`python-legacy`](../../tree/python-legacy) branch and the `python-final-v22` tag.
 
-## What works today (milestones 0 to 5)
+## What works today (milestones 0 to 6)
 
 Type a command at Kayra's prompt. Known commands run locally; anything else goes to Claude
 Code (install it and sign in once), which can act on your PC through Kayra's tools:
@@ -26,6 +26,7 @@ Code (install it and sign in once), which can act on your PC through Kayra's too
 | `undo` | Puts back the last volume, brightness, window or Wi-Fi change |
 | `go to sleep`, `wake up`, `stop listening`, `exit` | Kayra's own lifecycle |
 | `list my tabs`, `switch to the YouTube tab`, `close all other tabs` | Works in your own Chrome ([setup](docs/browser.md)) |
+| "when this download finishes, shut down", "every weekday at 9 open Outlook" | Saves a routine that runs on its own ([routines](docs/routines.md)) |
 
 | Anything else ("open calculator and type 12 plus 5", "tell me a fun fact") | Claude answers or uses Kayra's tools; risky steps still ask you |
 

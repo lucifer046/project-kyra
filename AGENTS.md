@@ -25,6 +25,7 @@ Python version on `python-legacy` is the reference for behaviour when porting a 
   risky → router pattern only if it's a fast basic → note it in `docs/roadmap.md`.
 - **New Chrome ability**: see `crates/kayra-bridge/README.md` (verb in `actions.rs` → tool in
   `tools.rs` → policy rule if risky → router phrase only for fast basics).
+- **New routine trigger**: see `crates/kayra-routines/README.md`.
 - **New app or website name**: edit `crates/kayra-core/data/catalog.toml`. No code.
 - **New safety rule**: `crates/kayra-policy/src/classify.rs` + test.
 - **Change Claude's flags**: `claude_args` in `crates/kayra-brain/src/claude.rs` only.

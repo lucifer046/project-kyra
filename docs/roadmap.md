@@ -24,7 +24,7 @@ after milestone 5 and your Windows tests; no hand gestures.
 | Audit and undo logs in SQLite | `kayra-store` |
 | Brain: Claude Code headless, streaming sentences, interrupt, idle close, spoken errors | `kayra-brain` |
 | Pluggable brains from config: Codex adapter, Freebuff adapter (waits for headless mode), custom CLI, fallback chain | `kayra-brain` |
-| Tool catalogue for Claude (22 tools), every call through the gate | `kayra-core/src/tools.rs` |
+| Tool catalogue for Claude (27 tools), every call through the gate | `kayra-core/src/tools.rs` |
 | Kayra as an MCP server, bridged to the running core | `kayra-mcp` |
 | Speech spike and dev identity packaging | `kayra-voice`, `packaging/windows/dev-identity` |
 | Voice: offline wake word, Windows dictation, Windows voices, stop words (barge-in), Ctrl+. stop, push-to-talk, sleep/wake by voice, follow-up answers without the wake word | `kayra-voice`, `crates/kayra/src/voice.rs` |
@@ -36,20 +36,26 @@ after milestone 5 and your Windows tests; no hand gestures.
 | Chrome for Claude: `browser_tabs`, `browser_page`, `browser_lookup` tools (tabs, read, click, type, scroll, site search, history, bookmarks) | `kayra-bridge/src/actions.rs`, `kayra-core/src/tools.rs` |
 | Fast tab commands: list, switch, close (by name or position), close others, reopen, mute, pin, refresh, bridge status and update | `kayra-router/src/browser.rs` |
 | Browser safety: risky clicks and bulk closes ask, shopping and secret fields refused, http(s) only, page text kept out of the audit log | `kayra-policy`, `kayra-core` |
+| Routines: trigger plus steps in `routines.toml` (hand-editable, reloaded, backed up) | `kayra-routines` |
+| Triggers: time (days or one date), app opened or closed, downloads finished, battery below, Wi-Fi joined, Kayra started, a spoken phrase | `kayra-routines/src/engine.rs`, `kayra-hands` |
+| Routines from Claude (`create_routine`, `list_routines`, `run_routine`, `set_routine`, `delete_routine`); risky steps approved once when saved | `kayra-core/src/routines.rs`, `kayra-core/src/tools.rs` |
+| "run morning", routine phrases, "list my routines", switch on, off and delete by voice | `kayra-core/src/routines.rs` |
+| Routines page: list, run, switch on or off, open the file | `kayra-ui` |
 
 ## Next (major)
 
 | Feature | Milestone | Notes |
 | --- | --- | --- |
-| Routines and triggers ("when the download finishes, shut down", time, battery, app closed) | 6 | Stored as TOML; Claude can create them through a tool |
 | Clipboard actions ("summarise what I copied") | 2 | Tool that reads the clipboard for Claude, with the user's ask |
 | Screen reading with UI Automation and Windows OCR ("click Submit") | 6 | Screenshot to Claude only after a yes |
 
 ## Pending (not started on purpose)
 
+- More triggers: a notification arriving, a file appearing in a folder, idle time, a calendar event.
+- Deep research (6 stages, Markdown + HTML report), the proactive agent, the notifications
+  inbox, memory and backups: the rest of milestone 6, after routines.
 - Memory and learned names in SQLite; "no, the other one"; forget commands.
 - Backups and restore of memory, names, recipes, settings.
-- Deep research (6 stages, Markdown + HTML report) on a Sonnet web brain.
 - Page agent and saved recipes in Chrome.
 - More Chrome abilities the extension already has, as general tools for Claude: Gmail and
   WhatsApp flows, Google Meet controls and screen sharing, tab groups, downloads, video

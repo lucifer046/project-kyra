@@ -40,8 +40,9 @@ decision, made with Kayra's tools. Safety is the part that stays hard-coded on p
 | `crates/kayra-ui` | `kayra-ui.exe`: orb, command bar, dashboard on Slint | Milestone 4 |
 | `crates/kayra-voice` | Voice traits, the listening loop, Windows speech engines, the speech spike | Milestone 3 |
 | `crates/kayra-bridge` | Chrome bridge: WebSocket server for the Kayra Bridge extension, browser actions | Milestone 5 |
+| `crates/kayra-routines` | Routines: the `routines.toml` format, the store, and the trigger engine | Milestone 6 |
 
-Later work (routines, screen reading, more Chrome abilities) is listed in `roadmap.md`. A new
+Later work (screen reading, research, more Chrome abilities) is listed in `roadmap.md`. A new
 concern arrives as its own crate under `crates/`.
 
 ## How a question reaches Claude and comes back as an action
@@ -60,6 +61,7 @@ concern arrives as its own crate under `crates/`.
 | Path | What |
 | --- | --- |
 | `%APPDATA%\Kayra\config.toml` | Settings, hand-editable. Every field is optional. |
+| `%APPDATA%\Kayra\routines.toml` | Your routines, hand-editable (`routines.md`); `.bak` is the previous version. |
 | `%LOCALAPPDATA%\Kayra\kayra.db` | Audit log and undo log (SQLite). No secrets. |
 | `%LOCALAPPDATA%\Kayra\logs\` | Daily log files. `KAYRA_LOG=debug` for more detail. |
 | `%APPDATA%\Kayra\catalog.toml` | Your own apps and websites (optional, overrides the built-in list). |

@@ -62,6 +62,11 @@ follow_up = true              # after a question, listen for the answer without 
 Key names for hotkeys follow the `global-hotkey` crate: `Ctrl`, `Alt`, `Shift`, `Super`, then a
 key such as `K`, `Period`, `Space`, `F5`.
 
+## `%APPDATA%\Kayra\routines.toml`
+
+Your routines. Kayra writes it when you save one and reloads it when you edit it. The format,
+triggers and steps are in [routines.md](routines.md).
+
 ## `%APPDATA%\Kayra\catalog.toml`
 
 Your own apps and websites, checked before the built-in list in

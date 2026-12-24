@@ -12,7 +12,7 @@ Use the Python file as the behaviour reference when porting; the update notes in
 | `intelligence/llm_engine.py` | `crates/kayra-brain` (Claude Code headless) | Replaced |
 | `automation/windows.py`, `automation/common.py` (PC control) | `crates/kayra-hands/src/win` | Core set ported |
 | `automation/targets.py` (app names) | `crates/kayra-core/data/catalog.toml` + Start menu fuzzy match | Ported as data |
-| `automation/workflows.py` (automations, modes) | Routines (milestone 6) | Pending |
+| `automation/workflows.py` (automations, modes) | `crates/kayra-routines` + `kayra-core/src/routines.rs` | Done (routines and triggers) |
 | `automation/browser_bridge.py` | `crates/kayra-bridge` (server, actions) | Done |
 | `automation/web_macros.py`, `page_agent.py` | Claude with the `browser_*` tools; per-site macros and the page agent | Pending |
 | `services/deep_research.py` | Web brain (milestone 6) | Pending |
