@@ -1,0 +1,83 @@
+name: Release
+
+# Runs when you push a version tag (git tag v2.0.0 && git push origin v2.0.0). Builds the
+# MSIX package, Kayra.appinstaller, the portable zip and SHA256SUMS, and publishes them as a
+# GitHub release. Installed Kayras pick the new version up on their next start.
+# Signing: set the KAYRA_SIGNING_PFX (base64 .pfx) and KAYRA_SIGNING_PASSWORD secrets
+# (packaging/windows/new-signing-cert.ps1); without them the package is self-signed per run,
+# which installs but can't update an earlier install. See docs/releasing.md.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: The tag matches the version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $meta = cargo metadata --no-deps --format-version 1 | ConvertFrom-Json
+          $version = ($meta.packages | Where-Object name -eq "kayra").version
+          if ("v$version" -ne "${{ github.ref_name }}") {
+            throw "Tag ${{ github.ref_name }} doesn't match the version in Cargo.toml (v$version)."
+          }
+
+      - name: Signing certificate
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.KAYRA_SIGNING_PFX }}
+        run: |
+          if ($env:PFX_BASE64) {
+            $path = Join-Path $env:RUNNER_TEMP "kayra.pfx"
+            [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:PFX_BASE64))
+            "KAYRA_PFX=$path" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          } else {
+            Write-Warning "No KAYRA_SIGNING_PFX secret: the package will be self-signed for this run only."
+          }
+
+      - name: Build release files
+        shell: pwsh
+        env:
+          PFX_PASSWORD: ${{ secrets.KAYRA_SIGNING_PASSWORD }}
+        run: |
+          $opts = @{}
+          if ($env:KAYRA_PFX) { $opts.PfxPath = $env:KAYRA_PFX; $opts.PfxPassword = $env:PFX_PASSWORD }
+          ./packaging/windows/release.ps1 @opts
+
+      - name: Keep the files with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: kayra-release
+          path: target/dist/*
+
+      - name: Publish the GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $files = Get-ChildItem target/dist -File | ForEach-Object { $_.FullName }
+          $extra = @()
+          if ($tag -match "-") { $extra += "--prerelease" }
+          gh release create $tag @files --title "Kayra $tag" --generate-notes @extra

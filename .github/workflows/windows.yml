@@ -40,6 +40,10 @@ jobs:
       - name: Version check
         run: target\release\kayra.exe --version
 
+      - name: Package check (MSIX and zip, unsigned)
+        shell: pwsh
+        run: ./packaging/windows/release.ps1 -SkipSign
+
       - name: Upload binaries
         uses: actions/upload-artifact@v4
         with:
@@ -48,3 +52,4 @@ jobs:
             target/release/kayra.exe
             target/release/kayra-ui.exe
             target/release/kayra-speech-spike.exe
+            target/dist/*
