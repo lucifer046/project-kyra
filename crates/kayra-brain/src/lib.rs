@@ -20,6 +20,7 @@ mod cli;
 mod codex;
 mod freebuff;
 mod registry;
+pub mod research;
 
 pub use claude::{
     ClaudeBrain, ClaudeConfig, KAYRA_SYSTEM_PROMPT, StreamLine, claude_args, find_claude,
@@ -29,6 +30,7 @@ pub use cli::{CustomCliBrain, find_on_path};
 pub use codex::{CodexBrain, codex_args, parse_codex_line};
 pub use freebuff::FreebuffBrain;
 pub use registry::{BrainContext, BrainSettings, CustomCliSettings, FallbackBrain, build_brain};
+pub use research::{ClaudeResearcher, Depth, ResearchSettings, Researcher};
 
 use std::future::Future;
 use std::pin::Pin;
@@ -42,6 +44,20 @@ pub struct TurnRequest {
     pub text: String,
     /// Earlier exchanges, oldest first, as (user, assistant) pairs.
     pub history: Vec<(String, String)>,
+    /// Facts the user asked Kayra to remember, oldest first.
+    pub memory: Vec<String>,
+}
+
+/// The block that tells a brain what the user asked Kayra to remember. Empty without facts.
+pub fn memory_block(memory: &[String]) -> String {
+    if memory.is_empty() {
+        return String::new();
+    }
+    let lines: Vec<String> = memory.iter().map(|m| format!("- {m}")).collect();
+    format!(
+        "Things the user asked you to remember (their own words; use them when they help):\n{}",
+        lines.join("\n")
+    )
 }
 
 /// What a brain reports while it works.

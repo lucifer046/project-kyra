@@ -47,6 +47,11 @@ pub fn find_on_path(base: &str) -> Option<PathBuf> {
 /// One prompt text for brains that start fresh each turn: persona, recent history, question.
 pub fn full_prompt(system: &str, request: &TurnRequest) -> String {
     let mut out = String::from(system);
+    let memory = crate::memory_block(&request.memory);
+    if !memory.is_empty() {
+        out.push_str("\n\n");
+        out.push_str(&memory);
+    }
     if !request.history.is_empty() {
         out.push_str("\n\nEarlier in this conversation:\n");
         for (u, a) in &request.history {
@@ -151,6 +156,7 @@ mod tests {
             &TurnRequest {
                 text: "and now?".into(),
                 history: vec![("hi".into(), "hello".into())],
+                memory: vec![],
             },
         );
         assert!(p.starts_with("Be brief."));
@@ -173,6 +179,7 @@ mod tests {
                 TurnRequest {
                     text: "x".into(),
                     history: vec![],
+                    memory: vec![],
                 },
                 tx,
             )

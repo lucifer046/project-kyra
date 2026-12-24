@@ -208,6 +208,8 @@ struct Session {
     lines: Lines<BufReader<ChildStdout>>,
     last_used: Instant,
     turns: u32,
+    /// The remembered facts this process was last told, so they're sent only when they change.
+    memory_sent: Vec<String>,
 }
 
 /// The Claude Code brain. One warm process, restarted when it dies or goes idle.
@@ -264,6 +266,7 @@ impl ClaudeBrain {
             lines: BufReader::new(stdout).lines(),
             last_used: Instant::now(),
             turns: 0,
+            memory_sent: Vec::new(),
         })
     }
 
@@ -337,6 +340,16 @@ impl ClaudeBrain {
                 earlier.join("\n"),
                 request.text
             );
+        }
+        if session.memory_sent != request.memory {
+            let block = crate::memory_block(&request.memory);
+            let block = if block.is_empty() {
+                "The user cleared everything they had asked you to remember.".to_owned()
+            } else {
+                block
+            };
+            text = format!("{block}\n\n{text}");
+            session.memory_sent = request.memory.clone();
         }
         session.turns += 1;
         session.last_used = Instant::now();
@@ -548,6 +561,7 @@ read line
                 TurnRequest {
                     text: "fun fact".into(),
                     history: vec![],
+                    memory: vec![],
                 },
                 tx,
             )

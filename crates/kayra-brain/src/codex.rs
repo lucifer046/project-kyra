@@ -247,6 +247,7 @@ mod tests {
                 TurnRequest {
                     text: "open notepad".into(),
                     history: vec![],
+                    memory: vec![],
                 },
                 tx,
             )

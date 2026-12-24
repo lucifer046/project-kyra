@@ -22,6 +22,17 @@ model = "haiku"
 model = ""                 # empty: Codex's own default
 ```
 
+## Research
+
+`research.rs` is not a `Brain`: it's one Claude Code run in print mode with only the web tools
+(`--tools WebSearch,WebFetch`), on `[research] model` (Sonnet by default), that returns a cited
+Markdown report. `ClaudeResearcher` implements the `Researcher` trait; the core saves and opens
+the report (`kayra-core/src/research.rs`). Flags are in `research_args`, the instructions in
+`RESEARCH_PROMPT`.
+
+Every brain also gets the facts the user asked Kayra to remember (`TurnRequest::memory`,
+`memory_block`): Claude when they change, CLI brains in every prompt.
+
 ## Pieces
 
 | Item | Use |
