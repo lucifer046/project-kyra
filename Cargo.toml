@@ -20,6 +20,7 @@ kayra-brain = { path = "crates/kayra-brain" }
 kayra-voice = { path = "crates/kayra-voice" }
 kayra-mcp = { path = "crates/kayra-mcp" }
 kayra-link = { path = "crates/kayra-link" }
+kayra-bridge = { path = "crates/kayra-bridge" }
 
 anyhow = "1"
 thiserror = "2"
@@ -40,6 +41,8 @@ tray-icon = "0.29"
 muda = "0.22"
 global-hotkey = "0.11"
 embed-manifest = "1.5"
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
