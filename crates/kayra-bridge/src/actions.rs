@@ -31,6 +31,9 @@
 //! | `history_search`, `bookmarks_search` | | `text`, `days` (history) |
 //!
 //! *tab selection: `tab` (text in the title or address) or `tab_id`; the active tab otherwise.
+//!
+//! The page agent's verbs (`page_look`, `page_act`) are in `agent.rs`; Gmail, WhatsApp Web and
+//! Google Meet verbs in `sites.rs`.
 
 use crate::{Bridge, BridgeError};
 use kayra_policy::{Action, ActionResult};
@@ -77,7 +80,7 @@ fn extension_error(action: &Action, error: &str) -> ActionResult {
 }
 
 /// `tab` / `tab_id` params -> the extension's `match` / `tabId`.
-fn tab_args(action: &Action) -> Map<String, Value> {
+pub(crate) fn tab_args(action: &Action) -> Map<String, Value> {
     let mut args = Map::new();
     if let Some(id) = action.get("tab_id").and_then(|v| v.parse::<u64>().ok()) {
         args.insert("tabId".into(), json!(id));
@@ -91,11 +94,11 @@ fn flag(action: &Action, key: &str) -> bool {
     matches!(action.get(key), Some("true" | "yes" | "1"))
 }
 
-fn str_of<'a>(v: &'a Value, key: &str) -> &'a str {
+pub(crate) fn str_of<'a>(v: &'a Value, key: &str) -> &'a str {
     v.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
-fn short(text: &str, max: usize) -> String {
+pub(crate) fn short(text: &str, max: usize) -> String {
     let text = text.trim();
     if text.chars().count() <= max {
         return text.to_owned();
@@ -110,7 +113,7 @@ fn host(url: &str) -> &str {
 }
 
 /// Spoken list: "a, b and c".
-fn spoken_list(items: &[String]) -> String {
+pub(crate) fn spoken_list(items: &[String]) -> String {
     match items {
         [] => String::new(),
         [one] => one.clone(),
@@ -168,6 +171,12 @@ async fn selected_tab(
 }
 
 async fn run_inner(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeError> {
+    if let Some(result) = crate::agent::run(bridge, action).await {
+        return result;
+    }
+    if let Some(result) = crate::sites::run(bridge, action).await {
+        return result;
+    }
     let target = action.target.as_deref().unwrap_or("").trim();
     let result = match action.verb.as_str() {
         "status" => {
@@ -470,7 +479,16 @@ pub fn returns_private_text(action: &Action) -> bool {
     action.domain == "browser"
         && matches!(
             action.verb.as_str(),
-            "page_read" | "page_controls" | "history_search" | "bookmarks_search" | "tabs_list"
+            "page_read"
+                | "page_controls"
+                | "page_look"
+                | "history_search"
+                | "bookmarks_search"
+                | "tabs_list"
+                | "gmail_open"
+                | "chat_list"
+                | "chat_read"
+                | "meet_action"
         )
 }
 

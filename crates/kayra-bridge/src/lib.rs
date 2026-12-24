@@ -25,8 +25,10 @@
 //!   safety gate in `kayra-policy` allowed it (or you said yes).
 
 pub mod actions;
+mod agent;
 mod server;
 mod settings;
+mod sites;
 
 pub use actions::run;
 pub use server::{Bridge, BridgeError, Loopback, LoopbackRequest};
