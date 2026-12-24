@@ -59,6 +59,46 @@ pub fn run() -> anyhow::Result<()> {
         ),
     }
 
+    // One real turn, so a Claude Code update that changed a flag shows up here, not mid-use.
+    if kayra_brain::find_claude().is_some() {
+        print!("     Brain test turn (uses a little of your Claude plan)... ");
+        let _ = std::io::Write::flush(&mut std::io::stdout());
+        let brain = kayra_brain::ClaudeBrain::new(kayra_brain::ClaudeConfig::new(
+            paths.data_dir.join("brain"),
+            None,
+        ));
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()?;
+        let outcome = rt.block_on(async {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let request = kayra_brain::TurnRequest {
+                text: "Reply with the single word ready.".into(),
+                history: vec![],
+            };
+            let turn = tokio::time::timeout(
+                std::time::Duration::from_secs(90),
+                kayra_brain::Brain::turn(&brain, request, tx),
+            )
+            .await;
+            let mut said = Vec::new();
+            while let Ok(kayra_brain::BrainEvent::Sentence(s)) = rx.try_recv() {
+                said.push(s);
+            }
+            (turn, said.join(" "))
+        });
+        println!();
+        match outcome {
+            (Ok(Ok(())), said) => line(true, "Brain", &format!("Claude answered: {said}")),
+            (Ok(Err(e)), _) => line(
+                false,
+                "Brain",
+                &format!("{e}. If a flag was rejected, update Claude Code or report it."),
+            ),
+            (Err(_), _) => line(false, "Brain", "no answer within 90 seconds"),
+        }
+    }
+
     println!("\nLogs: {}", paths.logs().display());
     Ok(())
 }

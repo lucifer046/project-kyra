@@ -16,6 +16,9 @@ pub use config::{Config, Hotkeys, Paths};
 pub use events::{Event, State};
 pub use timers::{Timers, spoken_duration};
 
+/// How a tool result that waits for the user's yes begins.
+pub const NEEDS_CONFIRMATION: &str = "Not done yet:";
+
 use kayra_brain::{Brain, BrainEvent, TurnRequest};
 use kayra_hands::{Hands, Outcome, UndoOp};
 use kayra_policy::{
@@ -469,7 +472,7 @@ impl Core {
                     Risk::Confirm => {
                         self.emit(Event::Said(text.clone()));
                         Ok(format!(
-                            "Not done yet: Kayra asked the user \"{text}\" and will act only if they say yes. Tell them briefly that you asked, then stop. Do not call this tool again."
+                            "{NEEDS_CONFIRMATION} Kayra asked the user \"{text}\" and will act only if they say yes. Tell them briefly that you asked, then stop. Do not call this tool again."
                         ))
                     }
                     Risk::Deny => Err(text),

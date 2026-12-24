@@ -18,13 +18,14 @@ kayra-store = { path = "crates/kayra-store" }
 kayra-core = { path = "crates/kayra-core" }
 kayra-brain = { path = "crates/kayra-brain" }
 kayra-voice = { path = "crates/kayra-voice" }
+kayra-mcp = { path = "crates/kayra-mcp" }
 
 anyhow = "1"
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util", "io-std"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util", "io-std", "net"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 tracing-appender = "0.2"

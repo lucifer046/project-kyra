@@ -5,6 +5,7 @@
 //! kayra run "<text>"    run one command and exit
 //! kayra actions         show the latest safety-gate decisions
 //! kayra doctor          check this PC for what Kayra needs
+//! kayra mcp             serve Kayra's tools over MCP (Claude Code starts this itself)
 //! kayra --version       print the version
 //! ```
 
@@ -47,7 +48,34 @@ fn init_logging(paths: &Paths) -> tracing_appender::non_blocking::WorkerGuard {
     guard
 }
 
+/// Writes the MCP config that tells the brain's Claude Code to start `kayra mcp`.
+fn write_mcp_config(paths: &Paths) -> Option<std::path::PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = paths.data_dir.join("brain");
+    std::fs::create_dir_all(&dir).ok()?;
+    let file = dir.join("kayra-mcp.json");
+    let config = serde_json::json!({
+        "mcpServers": { "kayra": { "type": "stdio", "command": exe.display().to_string(), "args": ["mcp"] } }
+    });
+    std::fs::write(&file, serde_json::to_string_pretty(&config).ok()?).ok()?;
+    Some(file)
+}
+
+/// The brain: Claude Code headless, in its own folder, with only Kayra's tools.
+fn build_brain(paths: &Paths) -> Arc<kayra_brain::ClaudeBrain> {
+    let cfg = kayra_brain::ClaudeConfig::new(paths.data_dir.join("brain"), write_mcp_config(paths));
+    Arc::new(kayra_brain::ClaudeBrain::new(cfg))
+}
+
 fn build_core(paths: &Paths) -> Result<(Arc<Core>, Config)> {
+    let brain = build_brain(paths);
+    build_core_with(paths, brain)
+}
+
+fn build_core_with(
+    paths: &Paths,
+    brain: Arc<dyn kayra_brain::Brain>,
+) -> Result<(Arc<Core>, Config)> {
     let (config, config_error) = Config::load(&paths.config_file());
     if let Some(e) = config_error {
         eprintln!("Your config file has a mistake, so Kayra is using defaults for now: {e}");
@@ -63,13 +91,7 @@ fn build_core(paths: &Paths) -> Result<(Arc<Core>, Config)> {
         );
         tracing::warn!(error = %e, "catalogue");
     }
-    let core = Core::new(
-        &config,
-        &catalogue,
-        hands(&catalogue),
-        Arc::new(kayra_brain::NoBrain),
-        store,
-    );
+    let core = Core::new(&config, &catalogue, hands(&catalogue), brain, store);
     Ok((Arc::new(core), config))
 }
 
@@ -103,6 +125,43 @@ fn spawn_printer(core: &Core, rt: &tokio::runtime::Runtime) {
             }
         }
     });
+}
+
+/// `kayra mcp`: MCP over stdio. Forwards to the running Kayra if there is one, so tool calls
+/// share its safety gate, confirmations and undo; otherwise runs a core of its own.
+fn run_mcp() -> Result<()> {
+    let paths = Paths::detect();
+    let _guard = init_logging(&paths);
+    let rt = runtime()?;
+    rt.block_on(async {
+        if let Some(client) = kayra_mcp::endpoint::CoreClient::connect(&paths.data_dir).await {
+            tracing::info!("mcp: forwarding to the running Kayra");
+            let client = tokio::sync::Mutex::new(client);
+            kayra_mcp::serve_stdio(|tool, args| {
+                let client = &client;
+                async move { client.lock().await.call(&tool, &args).await }
+            })
+            .await?;
+        } else {
+            tracing::info!("mcp: Kayra isn't running, using a local core");
+            let (core, _) = build_core_with(&paths, Arc::new(kayra_brain::NoBrain))?;
+            kayra_mcp::serve_stdio(|tool, args| {
+                let core = core.clone();
+                async move {
+                    let result = core.call_tool(&tool, &args).await;
+                    match result {
+                        Ok(text) if text.starts_with(kayra_core::NEEDS_CONFIRMATION) => Err(
+                            "This needs the user's spoken or typed yes, and Kayra isn't running to ask. Ask them to start Kayra and try again."
+                                .to_owned(),
+                        ),
+                        other => other,
+                    }
+                }
+            })
+            .await?;
+        }
+        anyhow::Ok(())
+    })
 }
 
 fn run_once(text: &str) -> Result<()> {
@@ -185,9 +244,24 @@ fn run_app() -> Result<()> {
         }
     };
 
-    let (core, config) = build_core(&paths)?;
+    let brain = build_brain(&paths);
+    let (core, config) = build_core_with(&paths, brain.clone())?;
     let rt = runtime()?;
     spawn_printer(&core, &rt);
+
+    // Tool calls from the brain's `kayra mcp` arrive through this local endpoint.
+    if let Err(e) = rt.block_on(kayra_mcp::endpoint::serve(core.clone(), &paths.data_dir)) {
+        tracing::warn!(error = %e, "tool endpoint did not start; the brain can talk but not act");
+    }
+    // Close the Claude process after 10 idle minutes so Kayra stays light.
+    let idle_brain = brain.clone();
+    rt.spawn(async move {
+        let mut tick = tokio::time::interval(std::time::Duration::from_secs(60));
+        loop {
+            tick.tick().await;
+            idle_brain.close_if_idle();
+        }
+    });
 
     #[cfg(windows)]
     {
@@ -229,9 +303,10 @@ fn main() -> Result<()> {
         }
         Some("actions") => show_actions(),
         Some("doctor") => doctor::run(),
+        Some("mcp") => run_mcp(),
         Some("--help" | "-h" | "help") => {
             println!(
-                "kayra {VERSION}\n\nUsage:\n  kayra                 start Kayra\n  kayra run \"<text>\"    run one command and exit\n  kayra actions         show recent safety decisions\n  kayra doctor          check this PC\n  kayra --version       print the version"
+                "kayra {VERSION}\n\nUsage:\n  kayra                 start Kayra\n  kayra run \"<text>\"    run one command and exit\n  kayra actions         show recent safety decisions\n  kayra doctor          check this PC\n  kayra mcp             serve Kayra's tools to Claude Code\n  kayra --version       print the version"
             );
             Ok(())
         }

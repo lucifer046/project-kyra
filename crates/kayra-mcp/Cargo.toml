@@ -1,0 +1,21 @@
+[package]
+name = "kayra-mcp"
+description = "Kayra as an MCP server: its tools over stdio for Claude Code, bridged to the running core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kayra-core.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+kayra-hands.workspace = true
+kayra-brain.workspace = true
+kayra-store.workspace = true
+
+[lints]
+workspace = true

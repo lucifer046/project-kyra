@@ -8,6 +8,10 @@
 //!
 //! Decision (2026-12-24): Claude is the only brain for now; no fallback brain is configured.
 
+mod claude;
+
+pub use claude::{ClaudeBrain, ClaudeConfig, StreamLine, claude_args, find_claude, parse_line};
+
 use std::future::Future;
 use std::pin::Pin;
 use tokio::sync::mpsc::UnboundedSender;
