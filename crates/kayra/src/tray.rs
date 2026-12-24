@@ -139,7 +139,32 @@ pub fn notify_timer(label: &str) {
     });
 }
 
+/// Shows a kayra-ui surface ("orb", "bar", "dashboard"): asks the running UI through the
+/// core, or starts kayra-ui.exe from the same folder as kayra.exe.
+pub fn open_ui(core: &Core, what: &str) {
+    if core.show_ui(what) {
+        return;
+    }
+    let exe = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.join("kayra-ui.exe")));
+    match exe {
+        Some(path) if path.exists() => {
+            if let Err(e) = std::process::Command::new(&path)
+                .args(["--show", what])
+                .spawn()
+            {
+                tracing::warn!(error = %e, "kayra-ui did not start");
+            }
+        }
+        _ => tracing::warn!(
+            "kayra-ui.exe not found next to kayra.exe; build it with cargo build -p kayra-ui"
+        ),
+    }
+}
+
 enum MenuAction {
+    Dashboard,
     Listening,
     Sleep,
     Logs,
@@ -158,12 +183,14 @@ pub fn run(
     let status = MenuItem::new("Kayra: idle", false, None);
     let listening = CheckMenuItem::new("Listening", true, true, None);
     let sleep = MenuItem::new("Go to sleep", true, None);
+    let dashboard = MenuItem::new("Open dashboard", true, None);
     let logs = MenuItem::new("Open log folder", true, None);
     let quit = MenuItem::new("Quit Kayra", true, None);
     let menu = Menu::new();
     menu.append_items(&[
         &status,
         &PredefinedMenuItem::separator(),
+        &dashboard,
         &listening,
         &sleep,
         &PredefinedMenuItem::separator(),
@@ -179,6 +206,7 @@ pub fn run(
 
     // Menu clicks arrive on the event handler; map them to actions and run them on the core.
     let ids = [
+        (dashboard.id().clone(), MenuAction::Dashboard),
         (listening.id().clone(), MenuAction::Listening),
         (sleep.id().clone(), MenuAction::Sleep),
         (logs.id().clone(), MenuAction::Logs),
@@ -214,6 +242,7 @@ pub fn run(
                     c.handle(text, Source::Typed).await;
                 });
             }
+            MenuAction::Dashboard => open_ui(&menu_core, "dashboard"),
             MenuAction::Logs => open_folder(&logs_dir),
             MenuAction::Quit => quitter.quit(),
         }
@@ -243,6 +272,8 @@ pub fn run(
     } else {
         None
     };
+    let bar_id = register(&config.hotkeys.command_bar, "command bar");
+    let dashboard_id = register(&config.hotkeys.dashboard, "dashboard");
     let key_core = core.clone();
     let key_rt = rt.clone();
     GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
@@ -259,6 +290,10 @@ pub fn run(
         {
             key_core.handle_stop_speaking();
             ptt.press();
+        } else if Some(event.id) == bar_id {
+            open_ui(&key_core, "bar");
+        } else if Some(event.id) == dashboard_id {
+            open_ui(&key_core, "dashboard");
         }
     }));
 

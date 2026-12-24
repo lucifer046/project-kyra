@@ -1,0 +1,79 @@
+// Kayra's design tokens, ported from the Python version's tokens.py (V22).
+// Warm graphite surfaces, one amber accent reserved for state, focus and progress, muted
+// status colours. No literal colour belongs in a view: add a token here instead.
+
+export global Theme {
+    // Ground and surfaces: lightness steps of warm graphite.
+    out property <color> base: #0E0E10;
+    out property <color> surface: #141416;
+    out property <color> elevated: #1A1B1E;
+    out property <color> overlay: #212126;
+    out property <color> inset: #0A0A0C;
+    out property <color> hover: #212126;
+    out property <color> active: #282830;
+    out property <color> border: #2A2A30;
+    out property <color> border-strong: #3A3A43;
+
+    // Text.
+    out property <color> text: #EDE9E3;
+    out property <color> text-secondary: #ADAAA4;
+    out property <color> text-tertiary: #857F78;
+    out property <color> text-on-accent: #17130B;
+
+    // The one accent family.
+    out property <color> accent: #E8A33D;
+    out property <color> accent-hover: #F2B457;
+    out property <color> accent-wash: #1F1810;
+    out property <color> accent-glow: #3A2A12;
+    out property <color> copper: #C2703C;
+
+    // Status, muted so a healthy system never looks alarming.
+    out property <color> success: #7ACD7E;
+    out property <color> warning: #E0AC4B;
+    out property <color> danger: #E3796A;
+    out property <color> neutral: #8C8A85;
+
+    // Assistant states.
+    out property <color> state-idle: #5A5750;
+    out property <color> state-listening: #E8A33D;
+    out property <color> state-thinking: #C2703C;
+    out property <color> state-speaking: #F2B457;
+    out property <color> state-asleep: #3A3A43;
+
+    // Shape and type.
+    out property <length> radius: 10px;
+    out property <length> radius-small: 6px;
+    out property <length> gap: 12px;
+    out property <length> pad: 16px;
+    out property <length> font-small: 12px;
+    out property <length> font-body: 14px;
+    out property <length> font-title: 20px;
+    out property <length> font-hero: 28px;
+
+    // Motion follows Windows' "animation effects" setting (set from Rust).
+    in-out property <bool> reduce-motion: false;
+    out property <duration> motion: reduce-motion ? 0ms : 180ms;
+
+    public pure function state-color(state: string) -> color {
+        if state == "listening" { return root.state-listening; }
+        if state == "thinking" { return root.state-thinking; }
+        if state == "speaking" { return root.state-speaking; }
+        if state == "asleep" { return root.state-asleep; }
+        return root.state-idle;
+    }
+
+    public pure function state-label(state: string) -> string {
+        if state == "listening" { return "Listening"; }
+        if state == "thinking" { return "Thinking"; }
+        if state == "speaking" { return "Speaking"; }
+        if state == "asleep" { return "Asleep"; }
+        if state == "offline" { return "Kayra isn't running"; }
+        return "Ready";
+    }
+
+    public pure function risk-color(risk: string) -> color {
+        if risk == "DENY" { return root.danger; }
+        if risk == "CONFIRM" { return root.warning; }
+        return root.success;
+    }
+}

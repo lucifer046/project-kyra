@@ -35,7 +35,7 @@ jobs:
         run: cargo test --workspace --locked
 
       - name: Build release
-        run: cargo build --release --locked -p kayra -p kayra-voice
+        run: cargo build --release --locked -p kayra -p kayra-voice -p kayra-ui
 
       - name: Version check
         run: target\release\kayra.exe --version
@@ -46,4 +46,5 @@ jobs:
           name: kayra-windows-x64
           path: |
             target/release/kayra.exe
+            target/release/kayra-ui.exe
             target/release/kayra-speech-spike.exe

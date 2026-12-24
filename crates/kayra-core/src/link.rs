@@ -140,6 +140,17 @@ async fn handle_connection(
                     .collect();
                 json!({ "ok": true, "actions": rows })
             }
+            "info" => {
+                let what = request["what"].as_str().unwrap_or("");
+                match core.read_info(what).await {
+                    Some(text) => json!({ "ok": true, "text": text }),
+                    None => json!({ "ok": false, "text": format!("no such info '{what}'") }),
+                }
+            }
+            "show_ui" => {
+                let what = request["what"].as_str().unwrap_or("dashboard");
+                json!({ "ok": core.show_ui(what) })
+            }
             "push_to_talk" => {
                 core.push_to_talk();
                 json!({ "ok": true })
@@ -204,6 +215,21 @@ impl Core {
         true
     }
 
+    /// Read-only information for the dashboard (battery, system, volume, time, date). Not
+    /// audited: it changes nothing and the dashboard asks for it every 30 seconds.
+    pub async fn read_info(&self, what: &str) -> Option<String> {
+        let action = match what {
+            "battery" | "system" | "volume" => kayra_policy::Action::new("info", what),
+            "time" => return Some(chrono::Local::now().format("%-I:%M %p").to_string()),
+            "date" => return Some(chrono::Local::now().format("%A, %-d %B %Y").to_string()),
+            _ => return None,
+        };
+        let hands = self.hands.clone();
+        tokio::task::spawn_blocking(move || hands.execute(&action).result.message)
+            .await
+            .ok()
+    }
+
     /// Push-to-talk from the orb or another process; the voice module listens for it.
     pub fn push_to_talk(&self) {
         self.emit(Event::StopSpeaking);
@@ -258,6 +284,19 @@ mod tests {
         );
         assert_eq!(c.status().await.unwrap().state, "idle");
         assert!(!c.actions(10).await.unwrap().is_empty());
+        let before = c.actions(100).await.unwrap().len();
+        assert!(
+            c.request(json!({ "op": "info", "what": "battery" }))
+                .await
+                .unwrap()["ok"]
+                .as_bool()
+                .unwrap()
+        );
+        assert_eq!(
+            c.actions(100).await.unwrap().len(),
+            before,
+            "info reads are not audited"
+        );
         let _ = std::fs::remove_dir_all(d);
     }
 

@@ -36,8 +36,9 @@ comment. `docs/porting-from-python.md` maps old Python modules to new crates.
 
 - Keep the repo root small: `crates/`, `extension/`, `docs/`, `packaging/`, `.github/` and the
   root files only. New code goes in a crate under `crates/`; new docs under `docs/`.
-- One crate per concern. Only `kayra`, `kayra-hands` and `kayra-voice` call Windows APIs, so
-  every other crate's tests run anywhere.
+- One crate per concern. Only `kayra`, `kayra-hands`, `kayra-voice` and `kayra-ui` call Windows
+  APIs, so every other crate's tests run anywhere. `kayra-ui` talks to the core only through
+  `kayra-link`.
 - `extension/kayra-bridge/` keeps its WebSocket protocol (port 17893, origin check)
   unchanged; the Rust server adapts to it, not the other way round.
 

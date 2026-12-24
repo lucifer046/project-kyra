@@ -12,6 +12,8 @@
 //! | `command` | `text` | `{ok, say, spoke}`; also streamed as events |
 //! | `status` | | `{ok, status: Status}` |
 //! | `actions` | `limit` | `{ok, actions: [ActionRow]}` |
+//! | `info` | `what`: battery, system, volume, time, date | `{ok, text}` (read-only, not audited) |
+//! | `show_ui` | `what`: orb, bar, dashboard | `{ok}`: false when no UI is connected |
 //! | `push_to_talk` | | `{ok}` |
 //! | `subscribe` | | `{ok}` then one `LinkEvent` per line until the connection closes |
 //!
@@ -168,6 +170,20 @@ impl CoreClient {
             .request(json!({ "op": "actions", "limit": limit }))
             .await?;
         serde_json::from_value(v["actions"].clone()).map_err(|e| e.to_string())
+    }
+
+    /// Read-only information: "battery", "system", "volume", "time", "date".
+    pub async fn info(&mut self, what: &str) -> Result<String, String> {
+        Self::text_result(self.request(json!({ "op": "info", "what": what })).await?)
+    }
+
+    /// Asks the connected UI to show "orb", "bar" or "dashboard". False if no UI is connected.
+    pub async fn show_ui(&mut self, what: &str) -> Result<bool, String> {
+        Ok(self
+            .request(json!({ "op": "show_ui", "what": what }))
+            .await?["ok"]
+            .as_bool()
+            == Some(true))
     }
 
     pub async fn push_to_talk(&mut self) -> Result<(), String> {

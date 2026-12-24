@@ -286,8 +286,11 @@ fn run_app() -> Result<()> {
             let q = quitter;
             spawn_console(core.clone(), rt.handle().clone(), move || q.quit());
         }
+        if config.ui.orb {
+            tray::open_ui(&core, "orb");
+        }
         tray::run(
-            core,
+            core.clone(),
             &config,
             rt.handle().clone(),
             quitter,
@@ -295,6 +298,9 @@ fn run_app() -> Result<()> {
             push_to_talk,
         )?;
         quit_flag.store(true, std::sync::atomic::Ordering::SeqCst);
+        // Tell the UI and the voice threads; give the link a moment to deliver it.
+        core.shutdown();
+        std::thread::sleep(std::time::Duration::from_millis(200));
     }
     #[cfg(not(windows))]
     {

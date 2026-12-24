@@ -1,0 +1,92 @@
+import { Theme } from "theme.slint";
+
+// The orb: Kayra's state at a glance, drawn as a soft amber disc. Reusable at any size.
+export component Orb inherits Rectangle {
+    in property <string> state: "idle";
+    in property <bool> microphone: true;
+    property <color> tint: Theme.state-color(root.state);
+    property <bool> busy: root.state == "listening" || root.state == "thinking" || root.state == "speaking";
+
+    // Halo: breathes while Kayra is busy.
+    halo := Rectangle {
+        width: root.width;
+        height: root.height;
+        border-radius: self.width / 2;
+        background: root.busy ? Theme.accent-glow : transparent;
+        opacity: root.busy ? 0.9 : 0;
+        animate opacity { duration: Theme.motion; }
+    }
+
+    // Core disc.
+    Rectangle {
+        width: root.width * (root.busy ? 0.74 : 0.66);
+        height: self.width;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle, root.tint 0%, root.tint.darker(0.6) 100%);
+        border-width: 1px;
+        border-color: root.tint.brighter(0.2);
+        animate width { duration: Theme.motion; easing: ease-out; }
+        animate background { duration: Theme.motion; }
+    }
+
+    // A small dot when the microphone is closed.
+    if !root.microphone: Rectangle {
+        x: root.width * 0.72;
+        y: root.height * 0.72;
+        width: root.width * 0.18;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Theme.danger;
+        border-width: 2px;
+        border-color: Theme.base;
+    }
+}
+
+// The floating orb window: click to talk, right-click for the dashboard, drag to move.
+export component OrbWindow inherits Window {
+    title: "Kayra";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: 76px;
+    height: 76px;
+
+    in property <string> state: "idle";
+    in property <bool> microphone: true;
+    callback talk();
+    callback open-dashboard();
+    callback dragged(length, length);
+
+    property <bool> dragging: false;
+
+    Orb {
+        width: 64px;
+        height: 64px;
+        state: root.state;
+        microphone: root.microphone;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                root.open-dashboard();
+            }
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                root.dragging = false;
+            }
+        }
+        moved => {
+            if self.pressed && (abs(self.mouse-x - self.pressed-x) > 4px || abs(self.mouse-y - self.pressed-y) > 4px) {
+                root.dragging = true;
+                root.dragged(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y);
+            }
+        }
+        clicked => {
+            if !root.dragging {
+                root.talk();
+            }
+            root.dragging = false;
+        }
+    }
+}

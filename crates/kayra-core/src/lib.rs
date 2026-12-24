@@ -13,7 +13,7 @@ mod timers;
 pub mod tools;
 
 pub use catalog::Catalogue;
-pub use config::{Config, Hotkeys, Paths};
+pub use config::{Config, Hotkeys, Paths, UiSettings};
 pub use events::{Event, State};
 pub use timers::{Timers, spoken_duration};
 
@@ -187,6 +187,11 @@ impl Core {
         if self.state() != State::Asleep && state != State::Asleep {
             self.set_state(state);
         }
+    }
+
+    /// Kayra is closing: tells the UI, the voice threads and every subscriber.
+    pub fn shutdown(&self) {
+        self.emit(Event::Quit);
     }
 
     /// Stops speech without anything else (push-to-talk interrupts Kayra talking).

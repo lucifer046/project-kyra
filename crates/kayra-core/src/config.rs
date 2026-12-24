@@ -17,6 +17,22 @@ pub struct Config {
     pub brain: kayra_brain::BrainSettings,
     /// Wake words, stop words, voice, speaking rate and timing. See kayra-voice.
     pub voice: kayra_voice::VoiceSettings,
+    pub ui: UiSettings,
+}
+
+/// `[ui]`: what kayra-ui.exe shows.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UiSettings {
+    /// Show the floating orb when Kayra starts. Turning it off means the UI process only runs
+    /// while the dashboard or command bar is open.
+    pub orb: bool,
+}
+
+impl Default for UiSettings {
+    fn default() -> Self {
+        Self { orb: true }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -48,6 +64,7 @@ impl Default for Config {
             console: true,
             brain: kayra_brain::BrainSettings::default(),
             voice: kayra_voice::VoiceSettings::default(),
+            ui: UiSettings::default(),
         }
     }
 }

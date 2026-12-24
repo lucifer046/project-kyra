@@ -30,6 +30,8 @@ after milestone 5; no hand gestures.
 | Voice: offline wake word, Windows dictation, Windows voices, stop words (barge-in), Ctrl+. stop, push-to-talk, sleep/wake by voice, follow-up answers without the wake word | `kayra-voice`, `crates/kayra/src/voice.rs` |
 | Brain warms up on the wake word | `kayra-core`, `kayra-brain` |
 | Every phrase list, threshold and voice choice in config | `[voice]`, see `docs/configuration.md` |
+| Slint UI: orb (click to talk, drag), command bar (Alt+K, live matches), dashboard (Home, Conversation, Actions with undo, Routines placeholder, Settings with About) | `kayra-ui` |
+| Local link for the UI and MCP: commands, status, actions, read-only info, event stream | `kayra-link`, `kayra-core/src/link.rs` |
 
 ## Next (major)
 
@@ -38,7 +40,6 @@ after milestone 5; no hand gestures.
 | Routines and triggers ("when the download finishes, shut down", time, battery, app closed) | 6 | Stored as TOML; Claude can create them through a tool |
 | Clipboard actions ("summarise what I copied") | 2 | Tool that reads the clipboard for Claude, with the user's ask |
 | Screen reading with UI Automation and Windows OCR ("click Submit") | 6 | Screenshot to Claude only after a yes |
-| Slint UI: orb, command bar, dashboard | 4 | Separate `kayra-ui.exe` |
 | Chrome bridge server in Rust (extension unchanged) | 5 | Protocol notes in `docs/legacy/` |
 
 ## Pending (not started on purpose)
@@ -54,6 +55,7 @@ after milestone 5; no hand gestures.
 - Coding desk (start or message a Claude Code session in a folder).
 - Codex adapter check against the real CLI (written from docs, tested with a fake).
 - MSIX installer, automatic updates, v2.0.0 release.
+- UI polish: Mica on Windows 11, settings editable in the window, per-row undo, keyboard navigation of command bar matches.
 - Settings for hotkeys other than stop (push-to-talk, command bar, dashboard) once voice and UI exist.
 
 ## Dropped

@@ -83,9 +83,25 @@ same `target` folder.
       "Hey Kayra", "stop" and "wake up".
 - [ ] Try `voice = "Heera"` (or another installed voice) and `rate = 1.2` in config.toml.
 
+## Milestone 4: UI
+
+Build it too: `cargo build --release -p kayra -p kayra-ui`, so `kayra-ui.exe` sits next to
+`kayra.exe`.
+
+- [ ] Starting Kayra shows the orb at the bottom right; it changes colour for listening,
+      thinking, speaking and asleep during a real conversation.
+- [ ] Click the orb to talk; drag it somewhere else; right-click opens the dashboard.
+- [ ] Alt+K opens the command bar; typing "vol" shows the volume commands; Enter runs one; Esc closes.
+- [ ] Ctrl+Alt+Space and the tray's "Open dashboard" open the dashboard.
+- [ ] Conversation shows what you said and what Kayra answered; Actions lists decisions and
+      "Undo last" works; Settings opens config.toml and shows "Made with Slint".
+- [ ] Closing the dashboard leaves the orb; with `[ui] orb = false`, closing it ends kayra-ui.exe.
+- [ ] Opening the dashboard adds less than 70 MB (Task Manager).
+- [ ] Text is readable and focus is visible using only the keyboard.
+
 ## What was only compile-checked in the cloud
 
 Everything that calls Windows: the tray and hotkeys, every action in `kayra-hands`, the
-speech spike, the voice engines and `register.ps1`. The brain was tested with a fake `claude` script, not the
+speech spike, the voice engines, the whole of kayra-ui and `register.ps1`. The brain was tested with a fake `claude` script, not the
 real CLI. If one fails, `kayra actions` and the log in
 `%LOCALAPPDATA%\Kayra\logs` say what Windows answered.

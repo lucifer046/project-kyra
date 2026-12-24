@@ -19,6 +19,9 @@ stop = "Ctrl+Period"          # stop Kayra talking, from any app
 command_bar = "Alt+K"         # milestone 4
 dashboard = "Ctrl+Alt+Space"  # milestone 4
 
+[ui]
+orb = true                    # show the floating orb when Kayra starts
+
 [brain]
 primary = "claude"            # claude | codex | freebuff | a [[brain.custom]] name
 fallbacks = []                # e.g. ["codex"]: used when the one before is missing or at its limit

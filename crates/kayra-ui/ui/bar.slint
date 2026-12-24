@@ -1,0 +1,99 @@
+import { LineEdit } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+
+// The command bar (Alt+K): type a command or a question, see matches from the router.
+export component CommandBar inherits Window {
+    title: "Kayra command bar";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: 640px;
+    height: 96px + (root.suggestions.length * 34px) + (root.reply != "" ? 40px : 0px);
+
+    in property <[string]> suggestions;
+    in property <string> reply;
+    in property <bool> connected: true;
+    callback query(string);
+    callback run(string);
+    callback close();
+
+    public function focus-input() {
+        input.focus();
+        input.select-all();
+    }
+
+    forward-focus: input;
+
+    Rectangle {
+        background: Theme.overlay;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+
+        FocusScope {
+            key-pressed(event) => {
+                if event.text == Key.Escape {
+                    root.close();
+                    return accept;
+                }
+                return reject;
+            }
+
+            VerticalLayout {
+                padding: Theme.pad;
+                spacing: 8px;
+
+                HorizontalLayout {
+                    spacing: 10px;
+                    Rectangle {
+                        width: 12px;
+                        height: 12px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 6px;
+                        background: root.connected ? Theme.accent : Theme.neutral;
+                    }
+                    input := LineEdit {
+                        placeholder-text: root.connected ? "Type a command or ask Kayra…" : "Kayra isn't running";
+                        font-size: Theme.font-body + 2px;
+                        enabled: root.connected;
+                        edited(text) => { root.query(text); }
+                        accepted(text) => {
+                            if text != "" {
+                                root.run(text);
+                                self.text = "";
+                                root.query("");
+                            }
+                        }
+                    }
+                }
+
+                for s in root.suggestions: Rectangle {
+                    height: 30px;
+                    border-radius: Theme.radius-small;
+                    background: hit.has-hover ? Theme.hover : transparent;
+                    hit := TouchArea {
+                        clicked => {
+                            root.run(s);
+                            input.text = "";
+                            root.query("");
+                        }
+                    }
+                    Text {
+                        x: 10px;
+                        text: s;
+                        color: Theme.text-secondary;
+                        font-size: Theme.font-body;
+                        vertical-alignment: center;
+                    }
+                }
+
+                if root.reply != "": Text {
+                    text: root.reply;
+                    color: Theme.text;
+                    font-size: Theme.font-body;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
