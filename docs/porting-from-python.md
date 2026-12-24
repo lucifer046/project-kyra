@@ -12,6 +12,9 @@ Use the Python file as the behaviour reference when porting; the update notes in
 | `intelligence/llm_engine.py` | `crates/kayra-brain` (Claude Code headless) | Replaced |
 | `automation/windows.py`, `automation/common.py` (PC control) | `crates/kayra-hands/src/win` | Core set ported |
 | `automation/targets.py` (app names) | `crates/kayra-core/data/catalog.toml` + Start menu fuzzy match | Ported as data |
+| `ai/research*.py` (deep research) | `kayra-brain/src/research.rs` + `kayra-core/src/research.rs` | Done (one Claude run with web tools) |
+| memory, backups | `kayra-store` memory table, `kayra-core/src/memory.rs`, `backup.rs` | Done (learned names pending) |
+| screen OCR / vision | `kayra-hands/src/win/screen_read.rs` (UI Automation + Windows OCR) | Done (screenshot to Claude pending) |
 | `automation/workflows.py` (automations, modes) | `crates/kayra-routines` + `kayra-core/src/routines.rs` | Done (routines and triggers) |
 | `automation/browser_bridge.py` | `crates/kayra-bridge` (server, actions) | Done |
 | `automation/web_macros.py`, `page_agent.py` | Claude with the `browser_*` tools; per-site macros and the page agent | Pending |

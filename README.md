@@ -27,6 +27,8 @@ Code (install it and sign in once), which can act on your PC through Kayra's too
 | `go to sleep`, `wake up`, `stop listening`, `exit` | Kayra's own lifecycle |
 | `list my tabs`, `switch to the YouTube tab`, `close all other tabs` | Works in your own Chrome ([setup](docs/browser.md)) |
 | "when this download finishes, shut down", "every weekday at 9 open Outlook" | Saves a routine that runs on its own ([routines](docs/routines.md)) |
+| "remember that my sister's name is Asha", "back up my Kayra data" | Memory and backups ([more](docs/memory-and-backups.md)) |
+| "what's on my screen?", "research solid-state batteries" | Reads the window as text; writes a cited report ([screen](docs/screen-reading.md), [research](docs/research.md)) |
 
 | Anything else ("open calculator and type 12 plus 5", "tell me a fun fact") | Claude answers or uses Kayra's tools; risky steps still ask you |
 

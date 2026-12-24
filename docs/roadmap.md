@@ -24,7 +24,7 @@ after milestone 5 and your Windows tests; no hand gestures.
 | Audit and undo logs in SQLite | `kayra-store` |
 | Brain: Claude Code headless, streaming sentences, interrupt, idle close, spoken errors | `kayra-brain` |
 | Pluggable brains from config: Codex adapter, Freebuff adapter (waits for headless mode), custom CLI, fallback chain | `kayra-brain` |
-| Tool catalogue for Claude (27 tools), every call through the gate | `kayra-core/src/tools.rs` |
+| Tool catalogue for Claude (36 tools), every call through the gate | `kayra-core/src/tools.rs` |
 | Kayra as an MCP server, bridged to the running core | `kayra-mcp` |
 | Speech spike and dev identity packaging | `kayra-voice`, `packaging/windows/dev-identity` |
 | Voice: offline wake word, Windows dictation, Windows voices, stop words (barge-in), Ctrl+. stop, push-to-talk, sleep/wake by voice, follow-up answers without the wake word | `kayra-voice`, `crates/kayra/src/voice.rs` |
@@ -41,21 +41,25 @@ after milestone 5 and your Windows tests; no hand gestures.
 | Routines from Claude (`create_routine`, `list_routines`, `run_routine`, `set_routine`, `delete_routine`); risky steps approved once when saved | `kayra-core/src/routines.rs`, `kayra-core/src/tools.rs` |
 | "run morning", routine phrases, "list my routines", switch on, off and delete by voice | `kayra-core/src/routines.rs` |
 | Routines page: list, run, switch on or off, open the file | `kayra-ui` |
+| Memory: remember, list, forget by voice or by Claude; facts go to every brain with each question | `kayra-store`, `kayra-core/src/memory.rs` |
+| Backups: back up and restore the database and your files, safety backup before a restore | `kayra-core/src/backup.rs` |
+| Screen reading: UI Automation text with OCR fallback, click a control by name | `kayra-hands/src/win/screen_read.rs` |
+| Research reports: Claude with web tools only, Markdown and safe HTML in Documents\Kayra Reports | `kayra-brain/src/research.rs`, `kayra-core/src/research.rs` |
 
 ## Next (major)
 
 | Feature | Milestone | Notes |
 | --- | --- | --- |
 | Clipboard actions ("summarise what I copied") | 2 | Tool that reads the clipboard for Claude, with the user's ask |
-| Screen reading with UI Automation and Windows OCR ("click Submit") | 6 | Screenshot to Claude only after a yes |
 
 ## Pending (not started on purpose)
 
 - More triggers: a notification arriving, a file appearing in a folder, idle time, a calendar event.
-- Deep research (6 stages, Markdown + HTML report), the proactive agent, the notifications
-  inbox, memory and backups: the rest of milestone 6, after routines.
-- Memory and learned names in SQLite; "no, the other one"; forget commands.
-- Backups and restore of memory, names, recipes, settings.
+- Proactive suggestions and the notifications inbox (the last parts of milestone 6's plan).
+- A screenshot to Claude after a yes, for what screen text can't describe.
+- Memory and backups in the dashboard (today: by voice, typing or Claude).
+- Research with Codex or Freebuff (today: Claude Code only).
+- Learned names ("no, the other one").
 - Page agent and saved recipes in Chrome.
 - More Chrome abilities the extension already has, as general tools for Claude: Gmail and
   WhatsApp flows, Google Meet controls and screen sharing, tab groups, downloads, video
@@ -63,8 +67,6 @@ after milestone 5 and your Windows tests; no hand gestures.
 - Starting Chrome when it's closed, and "open it in my Work profile".
 - Undo for closed tabs (today: "reopen the tab I closed").
 - Chrome connection shown in the orb and dashboard.
-- Proactive suggestions and presence.
-- Desktop notifications inbox.
 - Dictation into any app ("start dictation").
 - Wake word and sentence in one breath (needs continuous recognition).
 - Coding desk (start or message a Claude Code session in a folder).

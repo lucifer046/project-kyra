@@ -135,11 +135,28 @@ Load `extension\kayra-bridge` once (`docs/browser.md`), then start Kayra.
       while unplugged.
 - [ ] A `wifi_joined` routine fires when you reconnect to that network.
 
+## Milestone 6: memory, backups, screen reading, research
+
+- [ ] "Remember that my sister's name is Asha", then ask Claude "what's my sister called?".
+      "What do you remember about me?" lists it; "forget my sister" removes it.
+- [ ] "Back up my Kayra data", change something (forget a fact, edit a routine), then "restore
+      my last backup": it asks, and afterwards the fact and routine are back. A
+      `-before-restore` backup exists in `%LOCALAPPDATA%\Kayra\backups`.
+- [ ] Open a dialog that shows an error (for example Notepad, Save to a folder you can't write
+      to) and ask "what does this error say?": Claude reads it out, no screenshot.
+- [ ] Ask Claude to "click OK" in that dialog. Ask it to click a "Delete" button somewhere: it asks.
+- [ ] In an app with little accessible text, "what's on my screen?" still answers (OCR).
+- [ ] "Research the best budget phones in India": Kayra says it started, keeps answering other
+      things, then says the report is ready and opens it from Documents\Kayra Reports. The
+      page has a Sources list with working links.
+
 ## What was only compile-checked in the cloud
 
 Everything that calls Windows: the tray and hotkeys, every action in `kayra-hands`, the
 speech spike, the voice engines, the whole of kayra-ui and `register.ps1`. The Chrome bridge
 was tested with real sockets and a fake extension on Linux, not with Chrome. Routines were tested
-with a simulated clock and PC; the Windows battery and Wi-Fi readers were only compile-checked. The brain was tested with a fake `claude` script, not the
+with a simulated clock and PC; the Windows battery and Wi-Fi readers were only compile-checked.
+Screen reading (UI Automation, OCR) was only compile-checked; research was tested with a fake
+`claude` script, not the real CLI and the web. The brain was tested with a fake `claude` script, not the
 real CLI. If one fails, `kayra actions` and the log in
 `%LOCALAPPDATA%\Kayra\logs` say what Windows answered.

@@ -28,6 +28,11 @@ port = 17893                  # must match PORTS in extension/kayra-bridge/backg
 extra_extension_ids = []      # only for your own fork of the extension
 timeout_seconds = 15          # how long to wait for Chrome to answer one command
 
+[research]
+model = "sonnet"              # research reports (docs/research.md)
+minutes = 20                  # a report stops after this long
+folder = ""                   # empty: Documents\Kayra Reports
+
 [brain]
 primary = "claude"            # claude | codex | freebuff | a [[brain.custom]] name
 fallbacks = []                # e.g. ["codex"]: used when the one before is missing or at its limit
