@@ -69,6 +69,7 @@ const CONFIRM_ACTIONS: &[&str] = &[
     "browser.form_submit",
     "browser.profile_clear",
     "browser.video_subscribe",
+    "browser.chat_send",
     "learning.forget_all",
     "memory.forget_all",
     "backup.restore",
@@ -194,6 +195,42 @@ pub(crate) fn has_phrase(text: &str, phrase: &str) -> bool {
 fn is_click_on_text(action: &Action) -> bool {
     (action.domain == "mouse" && action.verb.ends_with("_text"))
         || action.key() == "browser.page_click"
+        || (action.key() == "browser.page_act" && action.get("op").unwrap_or("click") == "click")
+}
+
+/// Pressing or ticking these agrees, accepts or declares something for the user, which is
+/// theirs to do (terms, consent, age, "I certify"). Refused, not confirmed.
+const AGREE_CLICK: &[&str] = &[
+    "agree",
+    "i accept",
+    "accept terms",
+    "accept the terms",
+    "accept and continue",
+    "consent",
+    "certify",
+    "declare",
+];
+
+/// A box ticked for the user: the words above, and boxes about terms, age or confirming facts.
+const AGREE_TICK: &[&str] = &[
+    "terms",
+    "accept",
+    "conditions",
+    "privacy policy",
+    "i confirm",
+    "i am over",
+    "i'm over",
+    "years or older",
+    "years of age",
+    "18+",
+];
+
+pub(crate) const AGREE_REFUSAL: &str =
+    "agreeing to terms, giving consent or declaring something is yours to do";
+
+fn agrees(label: &str, tick: bool) -> bool {
+    AGREE_CLICK.iter().any(|p| has_phrase(label, p))
+        || (tick && AGREE_TICK.iter().any(|p| has_phrase(label, p)))
 }
 
 /// Field names Kayra never types into, whoever asks.
@@ -236,6 +273,50 @@ fn classify_browser(action: &Action) -> Option<Verdict> {
             Risk::Confirm,
             "that closes every matching tab at once",
         )),
+        "page_act" => {
+            let label = action.target.as_deref().unwrap_or("").to_lowercase();
+            let op = action.get("op").unwrap_or("click");
+            match op {
+                "check" if agrees(&label, true) => Some(Verdict::new(Risk::Deny, AGREE_REFUSAL)),
+                "type" if SECRET_FIELDS.iter().any(|p| has_phrase(&label, p)) => {
+                    Some(Verdict::new(
+                        Risk::Deny,
+                        "Kayra never types passwords, codes or card details",
+                    ))
+                }
+                "press" => {
+                    let key = action.get("key").unwrap_or("Enter").to_lowercase();
+                    let searching = ["search", "find", "filter", "query"]
+                        .iter()
+                        .any(|w| label.contains(w));
+                    (key == "enter" && !searching).then(|| {
+                        Verdict::new(Risk::Confirm, "pressing Enter there may send or submit it")
+                    })
+                }
+                "click" | "type" | "select" | "uncheck" | "scroll" => None,
+                "check" => None,
+                _ => Some(Verdict::new(
+                    Risk::Deny,
+                    "that isn't something Kayra does on a page",
+                )),
+            }
+        }
+        "chat_action" => match action.get("op").unwrap_or("") {
+            "react" => Some(Verdict::new(
+                Risk::Confirm,
+                "a reaction is seen by the people in that chat",
+            )),
+            "call" => Some(Verdict::new(Risk::Confirm, "that starts a call")),
+            _ => None,
+        },
+        "meet_action" => match action.get("op").unwrap_or("") {
+            "chat" => Some(Verdict::new(
+                Risk::Confirm,
+                "everyone in the call sees that message",
+            )),
+            "leave" => Some(Verdict::new(Risk::Confirm, "that leaves the call")),
+            _ => None,
+        },
         "page_type" => {
             let field = action.get("field").unwrap_or("").to_lowercase();
             if SECRET_FIELDS.iter().any(|p| has_phrase(&field, p)) {
@@ -317,6 +398,9 @@ pub fn classify(action: &Action) -> Verdict {
         let label = action.target.as_deref().unwrap_or("");
         if SHOPPING_STOP.iter().any(|p| has_phrase(label, p)) {
             return Verdict::new(Risk::Deny, SHOPPING_REFUSAL);
+        }
+        if action.domain == "browser" && agrees(label, false) {
+            return Verdict::new(Risk::Deny, AGREE_REFUSAL);
         }
         if RISKY_CLICK_WORDS.iter().any(|p| has_phrase(label, p)) {
             return Verdict::new(
@@ -547,6 +631,61 @@ mod tests {
             classify(&a("screen", "brightness_step").param("delta", "10")).risk,
             Risk::Allow
         );
+    }
+
+    #[test]
+    fn page_agent_and_sites() {
+        let act = |name: &str, op: &str| {
+            classify(
+                &a("browser", "page_act")
+                    .target(name)
+                    .param("id", "3")
+                    .param("op", op),
+            )
+            .risk
+        };
+        assert_eq!(act("Archive", "click"), Risk::Allow);
+        assert_eq!(act("Send", "click"), Risk::Confirm);
+        assert_eq!(act("Place order", "click"), Risk::Deny);
+        assert_eq!(act("I agree to the Terms", "click"), Risk::Deny);
+        assert_eq!(
+            act("I accept the terms and conditions", "check"),
+            Risk::Deny
+        );
+        assert_eq!(act("Remember me", "check"), Risk::Allow);
+        assert_eq!(act("Password", "type"), Risk::Deny);
+        assert_eq!(act("Subject", "type"), Risk::Allow);
+        assert_eq!(act("Search mail", "press"), Risk::Allow);
+        assert_eq!(act("Message", "press"), Risk::Confirm);
+        assert_eq!(act("x", "drag"), Risk::Deny);
+        assert_eq!(
+            classify(&a("browser", "page_click").target("Agree and continue")).risk,
+            Risk::Deny
+        );
+
+        let b = |verb: &str| a("browser", verb);
+        assert_eq!(
+            classify(&b("chat_send").target("Ana").param("text", "hi")).risk,
+            Risk::Confirm
+        );
+        assert_eq!(classify(&b("chat_read").target("Ana")).risk, Risk::Allow);
+        assert_eq!(
+            classify(&b("chat_action").param("op", "mute")).risk,
+            Risk::Allow
+        );
+        assert_eq!(
+            classify(&b("chat_action").param("op", "call")).risk,
+            Risk::Confirm
+        );
+        assert_eq!(
+            classify(&b("meet_action").param("op", "people")).risk,
+            Risk::Allow
+        );
+        assert_eq!(
+            classify(&b("meet_action").param("op", "chat")).risk,
+            Risk::Confirm
+        );
+        assert_eq!(classify(&b("gmail_open").target("bank")).risk, Risk::Allow);
     }
 
     #[test]
