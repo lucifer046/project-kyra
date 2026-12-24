@@ -15,6 +15,8 @@ pub struct Config {
     pub console: bool,
     /// Which AI answers what the router doesn't know: Claude, Codex, Freebuff or a custom CLI.
     pub brain: kayra_brain::BrainSettings,
+    /// Wake words, stop words, voice, speaking rate and timing. See kayra-voice.
+    pub voice: kayra_voice::VoiceSettings,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -45,6 +47,7 @@ impl Default for Config {
             confirm_seconds: 60,
             console: true,
             brain: kayra_brain::BrainSettings::default(),
+            voice: kayra_voice::VoiceSettings::default(),
         }
     }
 }

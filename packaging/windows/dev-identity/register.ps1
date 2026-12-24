@@ -5,7 +5,8 @@
 .DESCRIPTION
   Builds a sparse "Kayra.Dev" package that points at target\debug (or target\release), signs
   it with a self-signed certificate, trusts that certificate on this PC and registers the
-  package. After this, kayra-speech-spike.exe run from that folder has package identity.
+  package. After this, kayra.exe and kayra-speech-spike.exe run from that folder have
+  package identity.
 
   What it changes on your PC, so you can decide before running it:
     - creates a self-signed code-signing certificate "CN=KayraDev" in your user store
@@ -17,7 +18,7 @@
   (winget install Microsoft.WindowsSDK.10.0.26100, or the "Windows SDK" in the VS Installer).
 
 .EXAMPLE
-  cargo build -p kayra-voice
+  cargo build -p kayra -p kayra-voice
   powershell -ExecutionPolicy Bypass -File packaging\windows\dev-identity\register.ps1
 #>
 param(
@@ -52,8 +53,10 @@ function Find-SdkTool($name) {
 $makeappx = Find-SdkTool "makeappx.exe"
 $signtool = Find-SdkTool "signtool.exe"
 $exeDir = Join-Path $repo "target\$Profile"
-if (-not (Test-Path (Join-Path $exeDir "kayra-speech-spike.exe"))) {
-    throw "Build first: cargo build -p kayra-voice $(if ($Profile -eq 'release') { '--release' })"
+foreach ($exe in @("kayra.exe", "kayra-speech-spike.exe")) {
+    if (-not (Test-Path (Join-Path $exeDir $exe))) {
+        throw "Build first: cargo build -p kayra -p kayra-voice $(if ($Profile -eq 'release') { '--release' })"
+    }
 }
 
 New-Item -ItemType Directory -Force -Path "$out\pkg\Assets" | Out-Null
@@ -80,4 +83,4 @@ $msix = "$out\Kayra.Dev.msix"
 
 Get-AppxPackage -Name "Kayra.Dev" | Remove-AppxPackage
 Add-AppxPackage -Path $msix -ExternalLocation $exeDir
-Write-Host "Registered Kayra.Dev for $exeDir. Run $exeDir\kayra-speech-spike.exe again to test with identity."
+Write-Host "Registered Kayra.Dev for $exeDir. Run kayra.exe or kayra-speech-spike.exe from there to test with identity."

@@ -27,6 +27,7 @@ async fn shutdown_asks_and_no_cancels() {
     let core = core_with(hands.clone());
     let ask = core.handle("shut down my computer", Source::Typed).await;
     assert!(ask.say.contains("shut down your computer"), "{}", ask.say);
+    assert!(ask.asks, "a question lets voice listen for the answer");
     assert!(hands.entries().is_empty(), "nothing runs before the yes");
     let no = core.handle("no", Source::Typed).await;
     assert_eq!(no.say, "Okay, I won't.");

@@ -152,6 +152,7 @@ pub fn run(
     rt: tokio::runtime::Handle,
     quitter: Quitter,
     paths: &Paths,
+    push_to_talk: Option<kayra_voice::PushToTalk>,
 ) -> Result<()> {
     // ── Menu ──
     let status = MenuItem::new("Kayra: idle", false, None);
@@ -220,26 +221,44 @@ pub fn run(
 
     // ── Hotkeys ──
     let hotkeys = GlobalHotKeyManager::new()?;
-    let stop_key = HotKey::from_str(&config.hotkeys.stop);
-    match &stop_key {
-        Ok(k) => {
-            if let Err(e) = hotkeys.register(*k) {
-                tracing::warn!(error = %e, hotkey = %config.hotkeys.stop, "stop hotkey taken by another app");
+    // Registers one hotkey from config; returns its id, or None if it can't be used.
+    let register = |text: &str, what: &str| -> Option<u32> {
+        match HotKey::from_str(text) {
+            Ok(k) => match hotkeys.register(k) {
+                Ok(()) => Some(k.id()),
+                Err(e) => {
+                    tracing::warn!(error = %e, hotkey = text, what, "hotkey taken by another app");
+                    None
+                }
+            },
+            Err(e) => {
+                tracing::warn!(error = %e, hotkey = text, what, "hotkey not understood");
+                None
             }
         }
-        Err(e) => {
-            tracing::warn!(error = %e, hotkey = %config.hotkeys.stop, "stop hotkey not understood")
-        }
-    }
-    let stop_id = stop_key.as_ref().map(|k| k.id()).ok();
+    };
+    let stop_id = register(&config.hotkeys.stop, "stop");
+    let talk_id = if push_to_talk.is_some() {
+        register(&config.hotkeys.push_to_talk, "push to talk")
+    } else {
+        None
+    };
     let key_core = core.clone();
     let key_rt = rt.clone();
     GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
-        if event.state == HotKeyState::Pressed && Some(event.id) == stop_id {
+        if event.state != HotKeyState::Pressed {
+            return;
+        }
+        if Some(event.id) == stop_id {
             let c = key_core.clone();
             key_rt.spawn(async move {
                 c.handle("stop", Source::Typed).await;
             });
+        } else if Some(event.id) == talk_id {
+            if let Some(ptt) = &push_to_talk {
+                key_core.handle_stop_speaking();
+                ptt.press();
+            }
         }
     }));
 

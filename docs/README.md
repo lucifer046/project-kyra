@@ -4,6 +4,7 @@
 | --- | --- |
 | [architecture.md](architecture.md) | You need the big picture: crates, data flow, safety rules, file locations |
 | [roadmap.md](roadmap.md) | You want to know what's done, next and pending |
+| [configuration.md](configuration.md) | You want to change hotkeys, brains, voice, apps or websites |
 | [windows-testing.md](windows-testing.md) | You're testing a milestone on a Windows PC |
 | [porting-from-python.md](porting-from-python.md) | You're porting a feature from the Python version |
 | [history/](history/) | You need to know why a behaviour exists (Python update notes V1–V22) |

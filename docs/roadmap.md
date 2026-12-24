@@ -27,13 +27,14 @@ after milestone 5; no hand gestures.
 | Tool catalogue for Claude (19 tools), every call through the gate | `kayra-core/src/tools.rs` |
 | Kayra as an MCP server, bridged to the running core | `kayra-mcp` |
 | Speech spike and dev identity packaging | `kayra-voice`, `packaging/windows/dev-identity` |
+| Voice: offline wake word, Windows dictation, Windows voices, stop words (barge-in), Ctrl+. stop, push-to-talk, sleep/wake by voice, follow-up answers without the wake word | `kayra-voice`, `crates/kayra/src/voice.rs` |
+| Brain warms up on the wake word | `kayra-core`, `kayra-brain` |
+| Every phrase list, threshold and voice choice in config | `[voice]`, see `docs/configuration.md` |
 
 ## Next (major)
 
 | Feature | Milestone | Notes |
 | --- | --- | --- |
-| Windows wake word, dictation and voices behind the voice traits; barge-in | 3 | Spike results decide packaging |
-| Warm the brain on the wake word | 3 | `ClaudeBrain::warm` exists |
 | Routines and triggers ("when the download finishes, shut down", time, battery, app closed) | 6 | Stored as TOML; Claude can create them through a tool |
 | Clipboard actions ("summarise what I copied") | 2 | Tool that reads the clipboard for Claude, with the user's ask |
 | Screen reading with UI Automation and Windows OCR ("click Submit") | 6 | Screenshot to Claude only after a yes |
@@ -48,7 +49,8 @@ after milestone 5; no hand gestures.
 - Page agent and saved recipes in Chrome.
 - Proactive suggestions and presence.
 - Desktop notifications inbox.
-- Dictation into any app.
+- Dictation into any app ("start dictation").
+- Wake word and sentence in one breath (needs continuous recognition).
 - Coding desk (start or message a Claude Code session in a folder).
 - Codex adapter check against the real CLI (written from docs, tested with a fake).
 - MSIX installer, automatic updates, v2.0.0 release.

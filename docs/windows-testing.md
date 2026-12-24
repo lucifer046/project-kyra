@@ -66,9 +66,26 @@ Install Claude Code and sign in once (`claude`), then restart Kayra.
       to open Notepad through Kayra.
 - [ ] After 10 idle minutes the claude process has closed (Task Manager).
 
+## Milestone 3: voice
+
+Run the speech spike first (milestone 0). If it only works with identity, run
+`packaging\windows\dev-identity\register.ps1` after building, and start `kayra.exe` from the
+same `target` folder.
+
+- [ ] "Hey Kayra" (pause) "what time is it?" is answered out loud.
+- [ ] Saying "stop" during a long answer silences it within half a second; Ctrl+. does the same.
+- [ ] Kayra's own voice from the speakers doesn't stop it at normal volume, and saying its name
+      while it talks doesn't wake it.
+- [ ] "Go to sleep", then "wake up" works; "stop listening" closes the mic and the tray shows it.
+- [ ] Ctrl+Alt+K starts listening without the wake word.
+- [ ] "Shut down my computer" asks, and you can answer "no" without saying "Hey Kayra".
+- [ ] With Online speech recognition off, Kayra says once that dictation is off and still hears
+      "Hey Kayra", "stop" and "wake up".
+- [ ] Try `voice = "Heera"` (or another installed voice) and `rate = 1.2` in config.toml.
+
 ## What was only compile-checked in the cloud
 
 Everything that calls Windows: the tray and hotkeys, every action in `kayra-hands`, the
-speech spike and `register.ps1`. The brain was tested with a fake `claude` script, not the
+speech spike, the voice engines and `register.ps1`. The brain was tested with a fake `claude` script, not the
 real CLI. If one fails, `kayra actions` and the log in
 `%LOCALAPPDATA%\Kayra\logs` say what Windows answered.

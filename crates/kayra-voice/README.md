@@ -1,11 +1,30 @@
 # kayra-voice
 
-Traits for the voice engines (`WakeWord`, `SpeechIn`, `SpeechOut`), `classify_hresult` for
-Windows speech errors, and the milestone 0 speech spike `kayra-speech-spike.exe`.
+Kayra's ears and mouth.
 
-The spike's manifest (`packaging/windows/dev-identity/kayra-speech-spike.exe.manifest`) is
-embedded by `build.rs`. Register the dev identity with
-`packaging/windows/dev-identity/register.ps1` to test with package identity.
+| Item | Use |
+| --- | --- |
+| `WakeWord`, `SpeechIn`, `SpeechOut` | Engine traits: offline phrase list, one-sentence dictation, sentence-by-sentence speech |
+| `VoiceLoop` + `VoiceHost` | The listening logic (wake word → dictation → core; stop words; sleep; follow-up answers; push-to-talk), platform-independent and tested with fakes |
+| `VoiceSettings` | `[voice]` in config.toml: every phrase list, threshold and timing |
+| `StopHandle`, `ListenCanceller` | Stop speech / cancel a listen from another thread |
+| `windows_engines` (Windows) | `WinPhrases`, `WinDictation`, `WinVoice` on Windows.Media.SpeechRecognition and SpeechSynthesis |
+| `classify_hresult` | Windows speech errors → actionable `VoiceError` with a spoken sentence |
+| `kayra-speech-spike.exe` | Milestone 0 test of identity, languages, wake word, dictation and voice |
 
-Pending (milestone 3): Windows engines behind the traits, barge-in, dictation into apps.
-Decision: Windows voices only.
+The core wiring (threads, speaking state, hotkey) is in `crates/kayra/src/voice.rs`.
+
+How listening works:
+
+- Awake: the phrase list holds wake words and stop words (offline). A wake word starts one
+  dictated sentence (online service). If Kayra's reply is a question, it listens for the answer
+  without the wake word, up to three times.
+- Speaking: Kayra's own name is ignored; a stop word needs `stop_confidence`.
+- Asleep: only `wake_up_words`. Mic off ("stop listening"): nothing.
+- Push-to-talk (Ctrl+Alt+K): stops speech, cancels the current listen and dictates at once.
+
+Known limit: "Hey Kayra, what time is it" in one breath loses the question, because the
+wake word and the sentence are two recognitions. Pause briefly after the wake word. A
+continuous-recognition engine can remove this later behind the same traits.
+
+Pending: dictation into any app, Kokoro or Whisper engines (not planned for now).

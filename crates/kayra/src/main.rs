@@ -12,6 +12,8 @@
 mod doctor;
 #[cfg(windows)]
 mod tray;
+#[cfg(windows)]
+mod voice;
 
 use anyhow::Result;
 use kayra_core::{Catalogue, Config, Core, Event, Paths, Source};
@@ -273,11 +275,26 @@ fn run_app() -> Result<()> {
     #[cfg(windows)]
     {
         let quitter = tray::Quitter::current_thread();
+        let quit_flag = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let push_to_talk = voice::start(
+            core.clone(),
+            rt.handle().clone(),
+            config.voice.clone(),
+            quit_flag.clone(),
+        );
         if config.console {
             let q = quitter;
             spawn_console(core.clone(), rt.handle().clone(), move || q.quit());
         }
-        tray::run(core, &config, rt.handle().clone(), quitter, &paths)?;
+        tray::run(
+            core,
+            &config,
+            rt.handle().clone(),
+            quitter,
+            &paths,
+            push_to_talk,
+        )?;
+        quit_flag.store(true, std::sync::atomic::Ordering::SeqCst);
     }
     #[cfg(not(windows))]
     {

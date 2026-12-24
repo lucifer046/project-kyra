@@ -12,6 +12,7 @@ kayra-router.workspace = true
 kayra-hands.workspace = true
 kayra-store.workspace = true
 kayra-brain.workspace = true
+kayra-voice.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true

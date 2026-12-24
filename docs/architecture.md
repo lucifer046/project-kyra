@@ -33,7 +33,7 @@ decision, made with Kayra's tools. Safety is the part that stays hard-coded on p
 | `crates/kayra-store` | SQLite audit log and undo log (memory, names, recipes later) | Milestone 1 |
 | `crates/kayra-brain` | `Brain` trait, Claude Code headless adapter, sentence splitter | Milestone 2 |
 | `crates/kayra-mcp` | `kayra mcp`: Kayra's tools over MCP, bridged to the running core | Milestone 2 |
-| `crates/kayra-voice` | `WakeWord`, `SpeechIn`, `SpeechOut` traits and the speech spike | Milestone 0 spike |
+| `crates/kayra-voice` | Voice traits, the listening loop, Windows speech engines, the speech spike | Milestone 3 |
 
 Coming with later milestones: the Slint UI as `kayra-ui.exe` (4) and the Chrome bridge
 server (5). Each arrives as its own crate under `crates/`. See `roadmap.md`.

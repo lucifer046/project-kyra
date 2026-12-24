@@ -8,7 +8,7 @@ plan. No Python, no local AI models.
 > version, including Linux and Omarchy support, is kept on the
 > [`python-legacy`](../../tree/python-legacy) branch and the `python-final-v22` tag.
 
-## What works today (milestones 0 to 2)
+## What works today (milestones 0 to 3)
 
 Type a command at Kayra's prompt. Known commands run locally; anything else goes to Claude
 Code (install it and sign in once), which can act on your PC through Kayra's tools:
@@ -28,9 +28,11 @@ Code (install it and sign in once), which can act on your PC through Kayra's too
 
 | Anything else ("open calculator and type 12 plus 5", "tell me a fun fact") | Claude answers or uses Kayra's tools; risky steps still ask you |
 
-Voice, the new UI and the Chrome bridge come next. See [docs/roadmap.md](docs/roadmap.md).
+Say "Hey Kayra", pause, then your sentence; "stop" or Ctrl+. silences it, Ctrl+Alt+K talks
+without the wake word. The new UI and the Chrome bridge come next. See [docs/roadmap.md](docs/roadmap.md).
 
-Your own apps and websites go in `%APPDATA%\Kayra\catalog.toml` (same shape as
+Settings, brains (Claude, Codex, Freebuff) and voice are in `%APPDATA%\\Kayra\\config.toml`
+([docs/configuration.md](docs/configuration.md)). Your own apps and websites go in `%APPDATA%\Kayra\catalog.toml` (same shape as
 [the built-in list](crates/kayra-core/data/catalog.toml)).
 
 ## Build and run

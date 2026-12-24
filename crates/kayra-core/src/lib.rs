@@ -49,6 +49,9 @@ pub struct Reply {
     /// Something was said during this turn (for example a brain answer, sentence by
     /// sentence), even if `say` is empty.
     pub spoke: bool,
+    /// The last thing said this turn was a question, so voice can listen for the answer
+    /// without the wake word.
+    pub asks: bool,
 }
 
 impl Reply {
@@ -80,6 +83,7 @@ pub struct Core {
     timers: Timers,
     bus: broadcast::Sender<Event>,
     said: std::sync::atomic::AtomicUsize,
+    last_said: Mutex<String>,
 }
 
 /// The question asked before a CONFIRM action runs.
@@ -128,6 +132,7 @@ impl Core {
             timers: Timers::default(),
             bus,
             said: std::sync::atomic::AtomicUsize::new(0),
+            last_said: Mutex::new(String::new()),
         }
     }
 
@@ -156,10 +161,38 @@ impl Core {
     }
 
     fn emit(&self, event: Event) {
-        if matches!(event, Event::Said(_)) {
+        if let Event::Said(text) = &event {
             self.said.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            if let Ok(mut last) = self.last_said.lock() {
+                last.clone_from(text);
+            }
         }
         let _ = self.bus.send(event);
+    }
+
+    /// Says something outside a turn (a voice problem, a notice). Printed and spoken.
+    pub fn announce(&self, text: &str) {
+        if !text.is_empty() {
+            self.emit(Event::Said(text.to_owned()));
+        }
+    }
+
+    /// Shows a transient state from outside the core (the voice loop's listening, the
+    /// speaker's speaking). Never overrides sleep.
+    pub fn indicate(&self, state: State) {
+        if self.state() != State::Asleep && state != State::Asleep {
+            self.set_state(state);
+        }
+    }
+
+    /// Stops speech without anything else (push-to-talk interrupts Kayra talking).
+    pub fn handle_stop_speaking(&self) {
+        self.emit(Event::StopSpeaking);
+    }
+
+    /// Starts the brain ahead of a question, on the wake word.
+    pub async fn warm_brain(&self) {
+        self.brain.warm().await;
     }
 
     /// The whole request path for one utterance.
@@ -175,6 +208,11 @@ impl Core {
             self.emit(Event::Said(reply.say.clone()));
         }
         reply.spoke = self.said.load(std::sync::atomic::Ordering::SeqCst) != before;
+        reply.asks = reply.spoke
+            && self
+                .last_said
+                .lock()
+                .is_ok_and(|l| l.trim_end().ends_with('?'));
         if reply.quit {
             self.emit(Event::Quit);
         }
@@ -195,7 +233,7 @@ impl Core {
                         Some(a) if a.key() == "kayra.quit" => Reply {
                             say: "Goodbye.".into(),
                             quit: true,
-                            spoke: false,
+                            ..Reply::default()
                         },
                         Some(a) => Reply::say(self.run(a, "confirmed").await),
                         None => Reply::say("That question has expired. Ask me again."),

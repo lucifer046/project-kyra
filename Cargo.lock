@@ -671,6 +671,7 @@ dependencies = [
  "kayra-mcp",
  "kayra-router",
  "kayra-store",
+ "kayra-voice",
  "serde_json",
  "tokio",
  "tracing",
@@ -704,6 +705,7 @@ dependencies = [
  "kayra-policy",
  "kayra-router",
  "kayra-store",
+ "kayra-voice",
  "serde",
  "serde_json",
  "tokio",
@@ -767,8 +769,11 @@ name = "kayra-voice"
 version = "2.0.0-alpha.1"
 dependencies = [
  "embed-manifest",
+ "serde",
+ "tracing",
  "windows",
  "windows-collections",
+ "windows-future",
 ]
 
 [[package]]

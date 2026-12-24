@@ -1,0 +1,75 @@
+# Configuration
+
+Kayra reads two optional files. Both are plain TOML; every field is optional and anything you
+leave out keeps its default. A mistake in either file is reported once at start-up and Kayra
+carries on with defaults.
+
+## `%APPDATA%\Kayra\config.toml`
+
+Kayra writes this file with all defaults the first time it starts. The full set of fields:
+
+```toml
+assistant_name = "Kayra"      # rename the assistant; lifecycle words and the power rule follow
+confirm_seconds = 60          # how long a "should I go ahead?" stays answerable
+console = true                # typed commands in the console window
+
+[hotkeys]
+push_to_talk = "Ctrl+Alt+K"   # talk without the wake word
+stop = "Ctrl+Period"          # stop Kayra talking, from any app
+command_bar = "Alt+K"         # milestone 4
+dashboard = "Ctrl+Alt+Space"  # milestone 4
+
+[brain]
+primary = "claude"            # claude | codex | freebuff | a [[brain.custom]] name
+fallbacks = []                # e.g. ["codex"]: used when the one before is missing or at its limit
+
+[brain.claude]
+model = "haiku"
+# exe = 'C:\path\to\claude.exe'   # only if it isn't on PATH
+
+[brain.codex]
+model = ""                    # empty: Codex's own default
+
+# [[brain.custom]]            # any CLI that prints an answer (talk only, no PC tools)
+# name = "mytool"
+# command = "mytool"
+# args = ["--print", "{prompt}"]
+
+[voice]
+enabled = true
+language = ""                 # e.g. "en-IN" or "hi-IN"; empty: Windows' speech language
+wake_words = ["hey kayra", "kayra", "okay kayra", "hi kayra"]
+stop_words = ["stop", "kayra stop", "wait", "cancel", "stop talking", "be quiet"]
+wake_up_words = ["wake up", "kayra wake up", "wake up kayra", "hey kayra wake up"]
+wake_confidence = 0.45        # 0..1; raise it if Kayra wakes by mistake
+stop_confidence = 0.8         # 0..1; while Kayra talks, so its own voice doesn't stop it
+end_silence_ms = 800          # pause that ends your sentence
+sentence_start_seconds = 6    # how long Kayra waits for you to start after the wake word
+voice = ""                    # part of a Windows voice name, e.g. "Heera"; empty: default
+rate = 1.0                    # 0.5 to 2.0
+follow_up = true              # after a question, listen for the answer without the wake word
+```
+
+Key names for hotkeys follow the `global-hotkey` crate: `Ctrl`, `Alt`, `Shift`, `Super`, then a
+key such as `K`, `Period`, `Space`, `F5`.
+
+## `%APPDATA%\Kayra\catalog.toml`
+
+Your own apps and websites, checked before the built-in list in
+[`crates/kayra-core/data/catalog.toml`](../crates/kayra-core/data/catalog.toml), so you can add
+or override names without rebuilding:
+
+```toml
+[[app]]
+names = ["obs", "obs studio"]
+display = "OBS Studio"
+launch = 'C:\Program Files\obs-studio\bin\64bit\obs64.exe'
+processes = ["obs64.exe"]
+
+[[site]]
+names = ["iitm portal", "my course portal"]
+url = "https://example.edu"
+```
+
+Apps not listed anywhere are still found by fuzzy search of the Start menu, and anything the
+router doesn't understand goes to the brain.
