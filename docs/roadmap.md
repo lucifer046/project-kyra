@@ -14,51 +14,51 @@ after milestone 5 and your Windows tests; no hand gestures.
 | --- | --- |
 | Python version saved (`python-legacy`, `python-final-v22`) | git |
 | Cargo workspace, Windows CI, README / AGENTS / CLAUDE | root, `.github/` |
-| Safety gate: ALLOW/CONFIRM/DENY, power-target rule, bound confirmations, audit | `kayra-policy` |
-| Local router: lifecycle words and fast PC basics | `kayra-router` |
-| PC control: apps, sites, volume, mute, brightness, windows, media keys, hotkeys, typing, screenshots, battery, system info, lock, shutdown, restart, sign out, sleep, Wi-Fi | `kayra-hands` |
-| Undo for volume, mute, brightness, window moves, closed apps, Wi-Fi, pending shutdown | `kayra-hands`, `kayra-core` |
-| Timers | `kayra-core` |
-| App and website catalogue as data, with user overrides | `kayra-core/data/catalog.toml` |
-| Tray icon, Ctrl+. stop hotkey, typed commands, `kayra run/actions/doctor/mcp` | `kayra` |
-| Audit and undo logs in SQLite | `kayra-store` |
-| Brain: Claude Code headless, streaming sentences, interrupt, idle close, spoken errors | `kayra-brain` |
-| Pluggable brains from config: Codex adapter, Freebuff adapter (waits for headless mode), custom CLI, fallback chain | `kayra-brain` |
-| Tool catalogue for Claude (46 tools), every call through the gate | `kayra-core/src/tools.rs` |
-| Kayra as an MCP server, bridged to the running core | `kayra-mcp` |
-| Speech spike and dev identity packaging | `kayra-voice`, `packaging/windows/dev-identity` |
-| Voice: offline wake word, Windows dictation, Windows voices, stop words (barge-in), Ctrl+. stop, push-to-talk, sleep/wake by voice, follow-up answers without the wake word | `kayra-voice`, `crates/kayra/src/voice.rs` |
-| Brain warms up on the wake word | `kayra-core`, `kayra-brain` |
+| Safety gate: ALLOW/CONFIRM/DENY, power-target rule, bound confirmations, audit | `kyra-policy` |
+| Local router: lifecycle words and fast PC basics | `kyra-router` |
+| PC control: apps, sites, volume, mute, brightness, windows, media keys, hotkeys, typing, screenshots, battery, system info, lock, shutdown, restart, sign out, sleep, Wi-Fi | `kyra-hands` |
+| Undo for volume, mute, brightness, window moves, closed apps, Wi-Fi, pending shutdown | `kyra-hands`, `kyra-core` |
+| Timers | `kyra-core` |
+| App and website catalogue as data, with user overrides | `kyra-core/data/catalog.toml` |
+| Tray icon, Ctrl+. stop hotkey, typed commands, `kyra run/actions/doctor/mcp` | `kyra` |
+| Audit and undo logs in SQLite | `kyra-store` |
+| Brain: Claude Code headless, streaming sentences, interrupt, idle close, spoken errors | `kyra-brain` |
+| Pluggable brains from config: Codex adapter, Freebuff adapter (waits for headless mode), custom CLI, fallback chain | `kyra-brain` |
+| Tool catalogue for Claude (46 tools), every call through the gate | `kyra-core/src/tools.rs` |
+| Kyra as an MCP server, bridged to the running core | `kyra-mcp` |
+| Speech spike and dev identity packaging | `kyra-voice`, `packaging/windows/dev-identity` |
+| Voice: offline wake word, Windows dictation, Windows voices, stop words (barge-in), Ctrl+. stop, push-to-talk, sleep/wake by voice, follow-up answers without the wake word | `kyra-voice`, `crates/kyra/src/voice.rs` |
+| Brain warms up on the wake word | `kyra-core`, `kyra-brain` |
 | Every phrase list, threshold and voice choice in config | `[voice]`, see `docs/configuration.md` |
-| Slint UI: orb (click to talk, drag), command bar (Alt+K, live matches), dashboard (Home, Conversation, Actions with undo, Routines placeholder, Settings with About) | `kayra-ui` |
-| Local link for the UI and MCP: commands, status, actions, read-only info, event stream | `kayra-link`, `kayra-core/src/link.rs` |
-| Chrome bridge server in Rust, extension unchanged: same port, origin check, request/reply | `kayra-bridge` |
-| Chrome for Claude: `browser_tabs`, `browser_page`, `browser_lookup` tools (tabs, read, click, type, scroll, site search, history, bookmarks) | `kayra-bridge/src/actions.rs`, `kayra-core/src/tools.rs` |
-| Fast tab commands: list, switch, close (by name or position), close others, reopen, mute, pin, refresh, bridge status and update | `kayra-router/src/browser.rs` |
-| Browser safety: risky clicks and bulk closes ask, shopping and secret fields refused, http(s) only, page text kept out of the audit log | `kayra-policy`, `kayra-core` |
-| Routines: trigger plus steps in `routines.toml` (hand-editable, reloaded, backed up) | `kayra-routines` |
-| Triggers: time (days or one date), app opened or closed, downloads finished, battery below, Wi-Fi joined, Kayra started, a spoken phrase | `kayra-routines/src/engine.rs`, `kayra-hands` |
-| Routines from Claude (`create_routine`, `list_routines`, `run_routine`, `set_routine`, `delete_routine`); risky steps approved once when saved | `kayra-core/src/routines.rs`, `kayra-core/src/tools.rs` |
-| "run morning", routine phrases, "list my routines", switch on, off and delete by voice | `kayra-core/src/routines.rs` |
-| Routines page: list, run, switch on or off, open the file | `kayra-ui` |
-| Memory: remember, list, forget by voice or by Claude; facts go to every brain with each question | `kayra-store`, `kayra-core/src/memory.rs` |
-| Backups: back up and restore the database and your files, safety backup before a restore | `kayra-core/src/backup.rs` |
-| Screen reading: UI Automation text with OCR fallback, click a control by name | `kayra-hands/src/win/screen_read.rs` |
-| Research reports: Claude with web tools only, Markdown and safe HTML in Documents\Kayra Reports | `kayra-brain/src/research.rs`, `kayra-core/src/research.rs` |
+| Slint UI: orb (click to talk, drag), command bar (Alt+K, live matches), dashboard (Home, Conversation, Actions with undo, Routines placeholder, Settings with About) | `kyra-ui` |
+| Local link for the UI and MCP: commands, status, actions, read-only info, event stream | `kyra-link`, `kyra-core/src/link.rs` |
+| Chrome bridge server in Rust, extension unchanged: same port, origin check, request/reply | `kyra-bridge` |
+| Chrome for Claude: `browser_tabs`, `browser_page`, `browser_lookup` tools (tabs, read, click, type, scroll, site search, history, bookmarks) | `kyra-bridge/src/actions.rs`, `kyra-core/src/tools.rs` |
+| Fast tab commands: list, switch, close (by name or position), close others, reopen, mute, pin, refresh, bridge status and update | `kyra-router/src/browser.rs` |
+| Browser safety: risky clicks and bulk closes ask, shopping and secret fields refused, http(s) only, page text kept out of the audit log | `kyra-policy`, `kyra-core` |
+| Routines: trigger plus steps in `routines.toml` (hand-editable, reloaded, backed up) | `kyra-routines` |
+| Triggers: time (days or one date), app opened or closed, downloads finished, battery below, Wi-Fi joined, Kyra started, a spoken phrase | `kyra-routines/src/engine.rs`, `kyra-hands` |
+| Routines from Claude (`create_routine`, `list_routines`, `run_routine`, `set_routine`, `delete_routine`); risky steps approved once when saved | `kyra-core/src/routines.rs`, `kyra-core/src/tools.rs` |
+| "run morning", routine phrases, "list my routines", switch on, off and delete by voice | `kyra-core/src/routines.rs` |
+| Routines page: list, run, switch on or off, open the file | `kyra-ui` |
+| Memory: remember, list, forget by voice or by Claude; facts go to every brain with each question | `kyra-store`, `kyra-core/src/memory.rs` |
+| Backups: back up and restore the database and your files, safety backup before a restore | `kyra-core/src/backup.rs` |
+| Screen reading: UI Automation text with OCR fallback, click a control by name | `kyra-hands/src/win/screen_read.rs` |
+| Research reports: Claude with web tools only, Markdown and safe HTML in Documents\Kyra Reports | `kyra-brain/src/research.rs`, `kyra-core/src/research.rs` |
 | Installer: MSIX package (startup task on by default) and App Installer file; portable zip | `packaging/windows` |
-| Start with Windows: package startup task or the Run key; tray switch, voice and a tool | `kayra-hands/src/win/startup.rs` |
-| Updates: App Installer for MSIX; portable zip checked daily, checksum-verified, swapped in on the next start with rollback | `kayra-update`, `kayra-core/src/update.rs` |
-| Page agent: Claude looks at a page as numbered elements and acts one step at a time; the element is re-checked before each action | `kayra-bridge/src/agent.rs` |
-| Gmail (open an email by sender or subject), WhatsApp Web (chats, open, read, send, react, call, mute, pin, archive, mark read), Google Meet (people, captions, react, chat, pin, mic, camera, leave) | `kayra-bridge/src/sites.rs`, tools `gmail`, `whatsapp`, `google_meet` |
-| Agreeing to terms, consent and declarations refused on pages; messages always ask; routines can't send | `kayra-policy`, `kayra-core/src/tools.rs` |
-| Notifications inbox: "what did I miss", Claude's `notifications` tool; Windows permission asked only on your request; nothing saved | `kayra-core/src/inbox.rs`, `kayra-hands/src/win/notices.rs` |
-| Proactive suggestions: battery, new messages, breaks, usual apps; offers only, readable rules, strict budget and quiet moments | `kayra-core/src/proactive.rs` |
-| Saved page recipes: Claude saves a job's steps by element name; fast replay through the gate, asks at risky steps and carries on after your yes, hands back to Claude where the page changed | `kayra-core/src/recipes.rs`, tools `save_recipe`, `recipes` |
-| Google Meet screen sharing: asks, opens Chrome's picker on the right kind of surface (you choose), stop, status | `kayra-bridge/src/sites.rs` |
+| Start with Windows: package startup task or the Run key; tray switch, voice and a tool | `kyra-hands/src/win/startup.rs` |
+| Updates: App Installer for MSIX; portable zip checked daily, checksum-verified, swapped in on the next start with rollback | `kyra-update`, `kyra-core/src/update.rs` |
+| Page agent: Claude looks at a page as numbered elements and acts one step at a time; the element is re-checked before each action | `kyra-bridge/src/agent.rs` |
+| Gmail (open an email by sender or subject), WhatsApp Web (chats, open, read, send, react, call, mute, pin, archive, mark read), Google Meet (people, captions, react, chat, pin, mic, camera, leave) | `kyra-bridge/src/sites.rs`, tools `gmail`, `whatsapp`, `google_meet` |
+| Agreeing to terms, consent and declarations refused on pages; messages always ask; routines can't send | `kyra-policy`, `kyra-core/src/tools.rs` |
+| Notifications inbox: "what did I miss", Claude's `notifications` tool; Windows permission asked only on your request; nothing saved | `kyra-core/src/inbox.rs`, `kyra-hands/src/win/notices.rs` |
+| Proactive suggestions: battery, new messages, breaks, usual apps; offers only, readable rules, strict budget and quiet moments | `kyra-core/src/proactive.rs` |
+| Saved page recipes: Claude saves a job's steps by element name; fast replay through the gate, asks at risky steps and carries on after your yes, hands back to Claude where the page changed | `kyra-core/src/recipes.rs`, tools `save_recipe`, `recipes` |
+| Google Meet screen sharing: asks, opens Chrome's picker on the right kind of surface (you choose), stop, status | `kyra-bridge/src/sites.rs` |
 | Release workflow on version tags; packaging checked on every push | `.github/workflows` |
-| Windowed release builds (no console at sign-in), `--background` | `crates/kayra` (`gui` feature) |
-| "Set up the browser extension": copies it where Chrome can load it, opens the folder | `kayra-core/src/extension.rs` |
-| Coding desk: open Claude Code in a folder | `kayra-hands/src/win/apps.rs`, tool `open_coding_session` |
+| Windowed release builds (no console at sign-in), `--background` | `crates/kyra` (`gui` feature) |
+| "Set up the browser extension": copies it where Chrome can load it, opens the folder | `kyra-core/src/extension.rs` |
+| Coding desk: open Claude Code in a folder | `kyra-hands/src/win/apps.rs`, tool `open_coding_session` |
 
 ## Next (major)
 

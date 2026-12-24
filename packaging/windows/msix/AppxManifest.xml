@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Kayra's MSIX package. release.ps1 fills in {VERSION} (four parts, e.g. 2.0.1.0) and
-  {PUBLISHER} (the signing certificate's subject, e.g. CN=KayraDev) and packs the folder.
+  Kyra's MSIX package. release.ps1 fills in {VERSION} (four parts, e.g. 2.0.1.0) and
+  {PUBLISHER} (the signing certificate's subject, e.g. CN=KyraDev) and packs the folder.
 
-  - Full-trust desktop app: kayra.exe (tray, voice, core) and kayra-ui.exe (orb, dashboard).
-  - windows.startupTask "KayraStartup", on by default: Kayra starts when you sign in, after
+  - Full-trust desktop app: kyra.exe (tray, voice, core) and kyra-ui.exe (orb, dashboard).
+  - windows.startupTask "KyraStartup", on by default: Kyra starts when you sign in, after
     you've opened it once. Task Manager > Startup apps switches it off; so does
     "don't start with Windows" or the tray's Start with Windows.
   - Microphone for voice, internet for Claude, research and update checks.
@@ -17,11 +17,11 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap desktop rescap">
 
-  <Identity Name="Kayra" Publisher="{PUBLISHER}" Version="{VERSION}" ProcessorArchitecture="x64"/>
+  <Identity Name="Kyra" Publisher="{PUBLISHER}" Version="{VERSION}" ProcessorArchitecture="x64"/>
 
   <Properties>
-    <DisplayName>Kayra</DisplayName>
-    <PublisherDisplayName>Kayra</PublisherDisplayName>
+    <DisplayName>Kyra</DisplayName>
+    <PublisherDisplayName>Kyra</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <Description>A light voice and text assistant for Windows, with Claude as its brain.</Description>
   </Properties>
@@ -35,16 +35,16 @@
   </Resources>
 
   <Applications>
-    <Application Id="Kayra" Executable="kayra.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="Kyra" Executable="kyra.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="Kayra"
-        Description="Kayra, your voice and text assistant"
+        DisplayName="Kyra"
+        Description="Kyra, your voice and text assistant"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png"/>
       <Extensions>
-        <desktop:Extension Category="windows.startupTask" Executable="kayra.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="KayraStartup" Enabled="true" DisplayName="Kayra"/>
+        <desktop:Extension Category="windows.startupTask" Executable="kyra.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="KyraStartup" Enabled="true" DisplayName="Kyra"/>
         </desktop:Extension>
       </Extensions>
     </Application>

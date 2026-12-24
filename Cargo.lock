@@ -2728,193 +2728,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kayra"
-version = "2.0.0-alpha.1"
-dependencies = [
- "anyhow",
- "embed-manifest",
- "global-hotkey",
- "kayra-brain",
- "kayra-bridge",
- "kayra-core",
- "kayra-hands",
- "kayra-link",
- "kayra-mcp",
- "kayra-router",
- "kayra-store",
- "kayra-update",
- "kayra-voice",
- "serde_json",
- "tokio",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "tray-icon",
- "windows",
-]
-
-[[package]]
-name = "kayra-brain"
-version = "2.0.0-alpha.1"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.24",
- "tokio",
- "toml",
- "tracing",
-]
-
-[[package]]
-name = "kayra-bridge"
-version = "2.0.0-alpha.1"
-dependencies = [
- "futures-util",
- "kayra-policy",
- "serde",
- "serde_json",
- "thiserror 2.0.24",
- "tokio",
- "tokio-tungstenite",
- "tracing",
-]
-
-[[package]]
-name = "kayra-core"
-version = "2.0.0-alpha.1"
-dependencies = [
- "anyhow",
- "chrono",
- "dirs",
- "kayra-brain",
- "kayra-bridge",
- "kayra-hands",
- "kayra-link",
- "kayra-policy",
- "kayra-router",
- "kayra-routines",
- "kayra-store",
- "kayra-update",
- "kayra-voice",
- "pulldown-cmark",
- "serde",
- "serde_json",
- "tokio",
- "toml",
- "tracing",
-]
-
-[[package]]
-name = "kayra-hands"
-version = "2.0.0-alpha.1"
-dependencies = [
- "chrono",
- "dirs",
- "kayra-policy",
- "kayra-routines",
- "nucleo-matcher",
- "png",
- "serde",
- "sysinfo",
- "tracing",
- "windows",
-]
-
-[[package]]
-name = "kayra-link"
-version = "2.0.0-alpha.1"
-dependencies = [
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "kayra-mcp"
-version = "2.0.0-alpha.1"
-dependencies = [
- "kayra-core",
- "serde_json",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "kayra-policy"
-version = "2.0.0-alpha.1"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "kayra-router"
-version = "2.0.0-alpha.1"
-dependencies = [
- "kayra-policy",
- "serde",
-]
-
-[[package]]
-name = "kayra-routines"
-version = "2.0.0-alpha.1"
-dependencies = [
- "chrono",
- "serde",
- "serde_json",
- "sysinfo",
- "toml",
- "tracing",
-]
-
-[[package]]
-name = "kayra-store"
-version = "2.0.0-alpha.1"
-dependencies = [
- "rusqlite",
- "thiserror 2.0.24",
-]
-
-[[package]]
-name = "kayra-ui"
-version = "2.0.0-alpha.1"
-dependencies = [
- "chrono",
- "dirs",
- "embed-manifest",
- "kayra-link",
- "kayra-router",
- "serde",
- "serde_json",
- "slint",
- "slint-build",
- "tokio",
- "toml",
- "windows",
-]
-
-[[package]]
-name = "kayra-update"
-version = "2.0.0-alpha.1"
-dependencies = [
- "serde",
- "serde_json",
- "sha2",
- "tracing",
-]
-
-[[package]]
-name = "kayra-voice"
-version = "2.0.0-alpha.1"
-dependencies = [
- "embed-manifest",
- "serde",
- "tracing",
- "windows",
- "windows-collections",
- "windows-future",
-]
-
-[[package]]
 name = "keyboard-types"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2940,6 +2753,193 @@ dependencies = [
  "euclid",
  "polycool",
  "smallvec",
+]
+
+[[package]]
+name = "kyra"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "anyhow",
+ "embed-manifest",
+ "global-hotkey",
+ "kyra-brain",
+ "kyra-bridge",
+ "kyra-core",
+ "kyra-hands",
+ "kyra-link",
+ "kyra-mcp",
+ "kyra-router",
+ "kyra-store",
+ "kyra-update",
+ "kyra-voice",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "tray-icon",
+ "windows",
+]
+
+[[package]]
+name = "kyra-brain"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tokio",
+ "toml",
+ "tracing",
+]
+
+[[package]]
+name = "kyra-bridge"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "futures-util",
+ "kyra-policy",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+]
+
+[[package]]
+name = "kyra-core"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "dirs",
+ "kyra-brain",
+ "kyra-bridge",
+ "kyra-hands",
+ "kyra-link",
+ "kyra-policy",
+ "kyra-router",
+ "kyra-routines",
+ "kyra-store",
+ "kyra-update",
+ "kyra-voice",
+ "pulldown-cmark",
+ "serde",
+ "serde_json",
+ "tokio",
+ "toml",
+ "tracing",
+]
+
+[[package]]
+name = "kyra-hands"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "chrono",
+ "dirs",
+ "kyra-policy",
+ "kyra-routines",
+ "nucleo-matcher",
+ "png",
+ "serde",
+ "sysinfo",
+ "tracing",
+ "windows",
+]
+
+[[package]]
+name = "kyra-link"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "kyra-mcp"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "kyra-core",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "kyra-policy"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "kyra-router"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "kyra-policy",
+ "serde",
+]
+
+[[package]]
+name = "kyra-routines"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "toml",
+ "tracing",
+]
+
+[[package]]
+name = "kyra-store"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "rusqlite",
+ "thiserror 2.0.24",
+]
+
+[[package]]
+name = "kyra-ui"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "chrono",
+ "dirs",
+ "embed-manifest",
+ "kyra-link",
+ "kyra-router",
+ "serde",
+ "serde_json",
+ "slint",
+ "slint-build",
+ "tokio",
+ "toml",
+ "windows",
+]
+
+[[package]]
+name = "kyra-update"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "tracing",
+]
+
+[[package]]
+name = "kyra-voice"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "embed-manifest",
+ "serde",
+ "tracing",
+ "windows",
+ "windows-collections",
+ "windows-future",
 ]
 
 [[package]]

@@ -1,6 +1,6 @@
 # Routines
 
-A routine is a trigger plus steps that Kayra runs on its own. The easy way to make one is to
+A routine is a trigger plus steps that Kyra runs on its own. The easy way to make one is to
 ask:
 
 - "When this download finishes, shut down."
@@ -27,13 +27,13 @@ Every step goes through the same safety gate as a spoken command.
 - **Refused steps can't be saved** (a shopping click, a password field), and a refused step
   that slips into the file is skipped and said out loud.
 - When Claude (which reads pages and mail) asks to run a routine that has approved risky
-  steps, or to delete a routine, Kayra asks you first. When you ask, it just happens.
+  steps, or to delete a routine, Kyra asks you first. When you ask, it just happens.
 
 ## The file
 
-`%APPDATA%\Kayra\routines.toml`. Kayra writes it when you save a routine, and reloads it
+`%APPDATA%\Kyra\routines.toml`. Kyra writes it when you save a routine, and reloads it
 within a few seconds when you edit it. The previous version is kept as `routines.toml.bak`.
-If the file has a mistake, Kayra runs none of its routines, says so on the Routines page and
+If the file has a mistake, Kyra runs none of its routines, says so on the Routines page and
 in `list my routines`, and won't overwrite it until it's fixed.
 
 ```toml
@@ -46,7 +46,7 @@ kind = "command"            # as if you typed it
 text = "open outlook"
 
 [[routine.steps]]
-kind = "action"             # a Kayra tool call, as Claude makes it
+kind = "action"             # a Kyra tool call, as Claude makes it
 tool = "set_volume"
 args = { level = 30 }
 
@@ -67,13 +67,13 @@ steps = [{ kind = "action", tool = "power", args = { command = "shutdown" } }]
 | `kind` | Fields | Fires |
 | --- | --- | --- |
 | `time` | `at` = "HH:MM" (24-hour); `days` = mon..sun (empty: every day); or `date` = "YYYY-MM-DD" | At that time. A time already past today waits for the next matching day |
-| `app_opened` | `app` | When the app starts (it must have been closed at Kayra's last look) |
+| `app_opened` | `app` | When the app starts (it must have been closed at Kyra's last look) |
 | `app_closed` | `app` | When the app closes (it must have been seen running) |
 | `download_finished` | | When the Downloads folder has had no partial files (`.crdownload`, `.part`, `.tmp`, ...) for 15 seconds, after having some |
 | `battery_below` | `percent` (1-99) | When the battery drops below it while not charging; again only after charging or going back up |
 | `wifi_joined` | `ssid` | When the PC joins that Wi-Fi network |
-| `startup` | | When Kayra starts |
-| `phrase` | `phrase` | When you say exactly that (fillers like "hey Kayra" are ignored) |
+| `startup` | | When Kyra starts |
+| `phrase` | `phrase` | When you say exactly that (fillers like "hey Kyra" are ignored) |
 
 Apps are matched by the process names in `catalog.toml` (`processes`), or by the name without
 spaces ("Photoshop" matches `photoshop.exe`). Triggers are checked every 5 seconds; only what
@@ -83,17 +83,17 @@ an enabled routine needs is read, so routines you don't have cost nothing.
 
 | `kind` | Fields | Does |
 | --- | --- | --- |
-| `action` | `tool`, `args` | One Kayra tool call (the names in `crates/kayra-core/src/tools.rs`, e.g. `open_app`, `set_volume`, `power`, `browser_tabs`). Routine tools can't be used inside a routine |
+| `action` | `tool`, `args` | One Kyra tool call (the names in `crates/kyra-core/src/tools.rs`, e.g. `open_app`, `set_volume`, `power`, `browser_tabs`). Routine tools can't be used inside a routine |
 | `command` | `text` | The sentence as if you typed it: known commands run locally, anything else goes to Claude |
 | `ask` | `text` | A question for Claude; the answer is spoken |
-| `say` | `text` | Kayra says it |
+| `say` | `text` | Kyra says it |
 | `wait` | `seconds` (up to 3600) | A pause |
 
 Other fields: `enabled` (default true), `once` (delete after running), `approved` (written by
-Kayra when you said yes; editing it by hand is your call), `created`.
+Kyra when you said yes; editing it by hand is your call), `created`.
 
 ## Not yet
 
-Kayra must be running for routines to run (starting with Windows comes with the installer in
+Kyra must be running for routines to run (starting with Windows comes with the installer in
 milestone 7). Triggers on a notification, a file appearing in a folder, idle time, or a
 calendar event are pending; see `roadmap.md`.

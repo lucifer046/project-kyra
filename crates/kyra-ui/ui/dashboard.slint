@@ -1,0 +1,365 @@
+import { Button, LineEdit, ScrollView, AboutSlint, Switch } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Orb } from "orb.slint";
+
+export struct ChatLine {
+    from-user: bool,
+    text: string,
+}
+
+export struct ActionItem {
+    time: string,
+    action: string,
+    risk: string,
+    outcome: string,
+    message: string,
+    source: string,
+}
+
+export struct RoutineItem {
+    name: string,
+    description: string,
+    enabled: bool,
+    once: bool,
+}
+
+component NavItem inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback clicked();
+    height: 38px;
+    border-radius: Theme.radius-small;
+    background: root.selected ? Theme.accent-wash : (touch.has-hover ? Theme.hover : transparent);
+    touch := TouchArea { clicked => { root.clicked(); } }
+    Rectangle {
+        x: 0;
+        width: 3px;
+        height: parent.height * 0.6;
+        border-radius: 2px;
+        background: root.selected ? Theme.accent : transparent;
+    }
+    Text {
+        x: 14px;
+        text: root.label;
+        color: root.selected ? Theme.text : Theme.text-secondary;
+        font-size: Theme.font-body;
+        vertical-alignment: center;
+    }
+}
+
+component Card inherits Rectangle {
+    background: Theme.elevated;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.border;
+}
+
+component Heading inherits Text {
+    color: Theme.text;
+    font-size: Theme.font-title;
+    font-weight: 600;
+}
+
+component Caption inherits Text {
+    color: Theme.text-tertiary;
+    font-size: Theme.font-small;
+}
+
+component QuickAction inherits Button {
+    in property <string> command;
+    callback run(string);
+    clicked => { root.run(root.command); }
+}
+
+export component Dashboard inherits Window {
+    title: "Kyra";
+    preferred-width: 980px;
+    preferred-height: 660px;
+    min-width: 720px;
+    min-height: 480px;
+    background: Theme.base;
+
+    in-out property <int> page: 0;
+    in property <string> state: "offline";
+    in property <bool> microphone: true;
+    in property <bool> connected: false;
+    in property <string> brain: "";
+    in property <string> version: "";
+    in property <string> last-heard: "";
+    in property <string> last-said: "";
+    in property <string> system-line: "";
+    in property <string> battery-line: "";
+    in property <[ChatLine]> chat;
+    in property <[ActionItem]> actions;
+    in property <[RoutineItem]> routines;
+    in property <string> routines-error: "";
+    in property <string> config-path: "";
+    in property <string> hotkeys-text: "";
+
+    callback command(string);
+    callback talk();
+    callback undo-last();
+    callback refresh-actions();
+    callback refresh-routines();
+    callback run-routine(string);
+    callback enable-routine(string, bool);
+    callback open-routines();
+    callback open-config();
+    callback open-catalog();
+    callback open-logs();
+
+    HorizontalLayout {
+        // ── Sidebar ──
+        Rectangle {
+            width: 210px;
+            background: Theme.surface;
+            VerticalLayout {
+                padding: Theme.pad;
+                spacing: 6px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    padding-bottom: 14px;
+                    Orb { width: 28px; height: 28px; state: root.state; microphone: root.microphone; }
+                    Text { text: "Kyra"; color: Theme.text; font-size: Theme.font-title; font-weight: 600; vertical-alignment: center; }
+                }
+                NavItem { label: "Home"; selected: root.page == 0; clicked => { root.page = 0; } }
+                NavItem { label: "Conversation"; selected: root.page == 1; clicked => { root.page = 1; } }
+                NavItem { label: "Actions"; selected: root.page == 2; clicked => { root.page = 2; root.refresh-actions(); } }
+                NavItem { label: "Routines"; selected: root.page == 3; clicked => { root.page = 3; root.refresh-routines(); } }
+                NavItem { label: "Settings"; selected: root.page == 4; clicked => { root.page = 4; } }
+                Rectangle { }
+                Caption { text: Theme.state-label(root.connected ? root.state : "offline"); }
+                Caption { text: root.brain == "" ? "" : "Brain: " + root.brain; }
+            }
+        }
+
+        // ── Content ──
+        Rectangle {
+            background: Theme.base;
+
+            // Home
+            if root.page == 0: VerticalLayout {
+                padding: 24px;
+                spacing: Theme.gap;
+                HorizontalLayout {
+                    spacing: 24px;
+                    Orb { width: 120px; height: 120px; state: root.connected ? root.state : "idle"; microphone: root.microphone; }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 6px;
+                        Text { text: Theme.state-label(root.connected ? root.state : "offline"); color: Theme.text; font-size: Theme.font-hero; font-weight: 600; }
+                        Text { text: root.last-heard == "" ? "Say \"Hey Kyra\" or press Ctrl+Alt+K." : "You: " + root.last-heard; color: Theme.text-secondary; font-size: Theme.font-body; wrap: word-wrap; }
+                        Text { text: root.last-said == "" ? "" : "Kyra: " + root.last-said; color: Theme.text; font-size: Theme.font-body; wrap: word-wrap; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Button { text: "Talk"; primary: true; clicked => { root.talk(); } }
+                    QuickAction { text: "Mute"; command: "mute"; run(c) => { root.command(c); } }
+                    QuickAction { text: "Screenshot"; command: "take a screenshot"; run(c) => { root.command(c); } }
+                    QuickAction { text: root.microphone ? "Mic off" : "Mic on"; command: root.microphone ? "stop listening" : "start listening"; run(c) => { root.command(c); } }
+                    QuickAction { text: root.state == "asleep" ? "Wake up" : "Sleep"; command: root.state == "asleep" ? "wake up" : "go to sleep"; run(c) => { root.command(c); } }
+                    QuickAction { text: "Lock PC"; command: "lock my computer"; run(c) => { root.command(c); } }
+                }
+                HorizontalLayout {
+                    spacing: Theme.gap;
+                    Card {
+                        VerticalLayout {
+                            padding: Theme.pad;
+                            spacing: 4px;
+                            Caption { text: "This PC"; }
+                            Text { text: root.system-line == "" ? "…" : root.system-line; color: Theme.text; font-size: Theme.font-body; wrap: word-wrap; }
+                        }
+                    }
+                    Card {
+                        VerticalLayout {
+                            padding: Theme.pad;
+                            spacing: 4px;
+                            Caption { text: "Battery"; }
+                            Text { text: root.battery-line == "" ? "…" : root.battery-line; color: Theme.text; font-size: Theme.font-body; wrap: word-wrap; }
+                        }
+                    }
+                }
+                Rectangle { }
+            }
+
+            // Conversation
+            if root.page == 1: VerticalLayout {
+                padding: 24px;
+                spacing: Theme.gap;
+                Heading { text: "Conversation"; }
+                ScrollView {
+                    VerticalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        for line in root.chat: HorizontalLayout {
+                            alignment: line.from-user ? end : start;
+                            Rectangle {
+                                max-width: 560px;
+                                background: line.from-user ? Theme.accent-wash : Theme.elevated;
+                                border-radius: Theme.radius;
+                                border-width: 1px;
+                                border-color: line.from-user ? Theme.accent.darker(0.5) : Theme.border;
+                                HorizontalLayout {
+                                    padding: 10px;
+                                    Text { text: line.text; color: Theme.text; font-size: Theme.font-body; wrap: word-wrap; }
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    chat-input := LineEdit {
+                        placeholder-text: "Type to Kyra…";
+                        accepted(text) => {
+                            if text != "" { root.command(text); self.text = ""; }
+                        }
+                    }
+                    Button { text: "Send"; clicked => { if chat-input.text != "" { root.command(chat-input.text); chat-input.text = ""; } } }
+                }
+            }
+
+            // Actions
+            if root.page == 2: VerticalLayout {
+                padding: 24px;
+                spacing: Theme.gap;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Heading { text: "Actions"; }
+                    Rectangle { }
+                    Button { text: "Undo last"; clicked => { root.undo-last(); } }
+                    Button { text: "Refresh"; clicked => { root.refresh-actions(); } }
+                }
+                Caption { text: "Every action Kyra took or was asked to take, and the rule that decided it."; }
+                ScrollView {
+                    VerticalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        for a in root.actions: Card {
+                            height: 56px;
+                            HorizontalLayout {
+                                padding: 10px;
+                                spacing: 12px;
+                                Rectangle {
+                                    width: 74px;
+                                    height: 22px;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: 11px;
+                                    background: Theme.risk-color(a.risk).darker(0.75);
+                                    Text { text: a.risk; color: Theme.risk-color(a.risk); font-size: Theme.font-small; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text { text: a.message == "" ? a.action : a.message; color: Theme.text; font-size: Theme.font-body; overflow: elide; }
+                                    Caption { text: a.time + " · " + a.source + " · " + a.action + " · " + a.outcome; overflow: elide; }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Routines
+            if root.page == 3: VerticalLayout {
+                padding: 24px;
+                spacing: Theme.gap;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Heading { text: "Routines"; }
+                    Rectangle { }
+                    Button { text: "Open routines file"; clicked => { root.open-routines(); } }
+                    Button { text: "Refresh"; clicked => { root.refresh-routines(); } }
+                }
+                Caption {
+                    text: "Steps Kyra runs on its own: at a time, when an app opens or closes, when downloads finish, when the battery runs low, on a Wi-Fi network, or when you say a phrase. To make one, just ask, for example \"every weekday at 9, open Outlook\".";
+                    wrap: word-wrap;
+                }
+                if root.routines-error != "": Card {
+                    height: 64px;
+                    Text {
+                        x: Theme.pad;
+                        width: parent.width - 2 * Theme.pad;
+                        text: "The routines file has a mistake, so none are running: " + root.routines-error;
+                        color: Theme.risk-color("DENY");
+                        font-size: Theme.font-small;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                    }
+                }
+                if root.routines.length == 0 && root.routines-error == "": Text {
+                    text: "No routines yet.";
+                    color: Theme.text-tertiary;
+                    font-size: Theme.font-body;
+                }
+                ScrollView {
+                    VerticalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        for r in root.routines: Card {
+                            height: 60px;
+                            HorizontalLayout {
+                                padding: 10px;
+                                spacing: 12px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text { text: r.once ? r.name + " (once)" : r.name; color: r.enabled ? Theme.text : Theme.text-tertiary; font-size: Theme.font-body; font-weight: 600; overflow: elide; }
+                                    Caption { text: r.description; overflow: elide; }
+                                }
+                                Switch {
+                                    text: r.enabled ? "On" : "Off";
+                                    checked: r.enabled;
+                                    toggled => { root.enable-routine(r.name, self.checked); }
+                                }
+                                Button { text: "Run"; clicked => { root.run-routine(r.name); } }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Settings
+            if root.page == 4: ScrollView {
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: Theme.gap;
+                    alignment: start;
+                    Heading { text: "Settings"; }
+                    Card {
+                        VerticalLayout {
+                            padding: Theme.pad;
+                            spacing: 8px;
+                            Text { text: "Kyra keeps its settings in one file you can edit: brains, voice, wake words, hotkeys and timing."; color: Theme.text-secondary; font-size: Theme.font-body; wrap: word-wrap; }
+                            Caption { text: root.config-path; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                alignment: start;
+                                Button { text: "Open settings file"; clicked => { root.open-config(); } }
+                                Button { text: "Open my apps and sites"; clicked => { root.open-catalog(); } }
+                                Button { text: "Open logs"; clicked => { root.open-logs(); } }
+                            }
+                            Caption { text: "Restart Kyra after editing the settings file."; }
+                        }
+                    }
+                    Card {
+                        VerticalLayout {
+                            padding: Theme.pad;
+                            spacing: 4px;
+                            Caption { text: "Hotkeys"; }
+                            Text { text: root.hotkeys-text; color: Theme.text; font-size: Theme.font-body; wrap: word-wrap; }
+                        }
+                    }
+                    Card {
+                        VerticalLayout {
+                            padding: Theme.pad;
+                            spacing: 4px;
+                            Caption { text: "About"; }
+                            Text { text: "Kyra " + root.version + (root.brain == "" ? "" : " · brain: " + root.brain); color: Theme.text; font-size: Theme.font-body; }
+                            AboutSlint { }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

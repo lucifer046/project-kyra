@@ -1,36 +1,36 @@
-# Working on Kayra
+# Working on Kyra
 
 Instructions for coding agents (and people) changing this repo.
 
 ## What this is
 
-Kayra is a Windows-only assistant written in Rust. Read `docs/architecture.md` first. The
+Kyra is a Windows-only assistant written in Rust. Read `docs/architecture.md` first. The
 Python version on `python-legacy` is the reference for behaviour when porting a feature;
 `docs/history/UPDATE_V*.md` explains why each behaviour exists.
 
 ## Design direction
 
 - Prefer AI decisions over hard-coded rules. The router handles only fast, safe basics; new
-  abilities go in as tools Claude can call (`crates/kayra-core/src/tools.rs`), not as more
+  abilities go in as tools Claude can call (`crates/kyra-core/src/tools.rs`), not as more
   phrase patterns.
-- Prefer data over code: app and website names live in `crates/kayra-core/data/catalog.toml`.
-- Safety is the exception: the rules in `kayra-policy` are deliberately hard-coded and tested.
+- Prefer data over code: app and website names live in `crates/kyra-core/data/catalog.toml`.
+- Safety is the exception: the rules in `kyra-policy` are deliberately hard-coded and tested.
 - Build the major parts first (PC control, automations, core, brain). Put everything else in
   `docs/roadmap.md` under Pending instead of half-building it.
 
 ## Recipes
 
-- **New PC ability**: action handler in `crates/kayra-hands/src/win/mod.rs` and its module →
-  tool in `crates/kayra-core/src/tools.rs` (+ test) → policy rule in `kayra-policy` if it is
+- **New PC ability**: action handler in `crates/kyra-hands/src/win/mod.rs` and its module →
+  tool in `crates/kyra-core/src/tools.rs` (+ test) → policy rule in `kyra-policy` if it is
   risky → router pattern only if it's a fast basic → note it in `docs/roadmap.md`.
-- **New Chrome ability**: see `crates/kayra-bridge/README.md` (verb in `actions.rs` → tool in
+- **New Chrome ability**: see `crates/kyra-bridge/README.md` (verb in `actions.rs` → tool in
   `tools.rs` → policy rule if risky → router phrase only for fast basics).
-- **New routine trigger**: see `crates/kayra-routines/README.md`.
+- **New routine trigger**: see `crates/kyra-routines/README.md`.
 - **Release or packaging change**: `packaging/README.md` and `docs/releasing.md`; release
   asset names are part of the update protocol.
-- **New app or website name**: edit `crates/kayra-core/data/catalog.toml`. No code.
-- **New safety rule**: `crates/kayra-policy/src/classify.rs` + test.
-- **Change Claude's flags**: `claude_args` in `crates/kayra-brain/src/claude.rs` only.
+- **New app or website name**: edit `crates/kyra-core/data/catalog.toml`. No code.
+- **New safety rule**: `crates/kyra-policy/src/classify.rs` + test.
+- **Change Claude's flags**: `claude_args` in `crates/kyra-brain/src/claude.rs` only.
 
 ## Where to look
 
@@ -41,15 +41,15 @@ comment. `docs/porting-from-python.md` maps old Python modules to new crates.
 
 - Keep the repo root small: `crates/`, `extension/`, `docs/`, `packaging/`, `.github/` and the
   root files only. New code goes in a crate under `crates/`; new docs under `docs/`.
-- One crate per concern. Only `kayra`, `kayra-hands`, `kayra-voice` and `kayra-ui` call Windows
-  APIs, so every other crate's tests run anywhere. `kayra-ui` talks to the core only through
-  `kayra-link`.
-- `extension/kayra-bridge/` keeps its WebSocket protocol (port 17893, origin check)
+- One crate per concern. Only `kyra`, `kyra-hands`, `kyra-voice` and `kyra-ui` call Windows
+  APIs, so every other crate's tests run anywhere. `kyra-ui` talks to the core only through
+  `kyra-link`.
+- `extension/kyra-bridge/` keeps its WebSocket protocol (port 17893, origin check)
   unchanged; the Rust server adapts to it, not the other way round.
 
 ## Rules that protect the user
 
-- Every action, from the router or from the brain, goes through `kayra_policy::classify`
+- Every action, from the router or from the brain, goes through `kyra_policy::classify`
   before `Hands::execute`. Never call the hands directly.
 - Power actions need `power_target=computer`. Do not infer the computer from a vague phrase.
 - A confirmation authorises exactly one action fingerprint and expires.

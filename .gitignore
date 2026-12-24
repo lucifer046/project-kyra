@@ -2,7 +2,7 @@
 /target/
 **/*.rs.bk
 
-# Local runtime data (Kayra keeps its real data in %APPDATA%\Kayra and %LOCALAPPDATA%\Kayra)
+# Local runtime data (Kyra keeps its real data in %APPDATA%\Kyra and %LOCALAPPDATA%\Kyra)
 *.db
 *.sqlite3
 *.log

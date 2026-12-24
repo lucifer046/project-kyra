@@ -1,19 +1,24 @@
-# Kayra
+# Kyra
 
-Kayra is a light voice and text assistant for Windows 10 and 11. It handles your PC commands
+Kyra is a light voice and text assistant for Windows 10 and 11. It handles your PC commands
 on its own in milliseconds and will hand everything else to Claude Code on your own Claude
 plan. No Python, no local AI models.
 
 > **Rebuild in progress.** This branch (`rust-rebuild`) is the Rust rewrite. The Python
 > version, including Linux and Omarchy support, is kept on the
 > [`python-legacy`](../../tree/python-legacy) branch and the `python-final-v22` tag.
+>
+> **Kyra was called Kayra** until 24 December 2026; the Python version keeps the old name. On
+> its first start, Kyra moves your Kayra settings, routines, memories and reports to the new
+> name by itself. "Hey Kira", "Hey Keira" and other ways Windows mishears the name wake it too
+> (`[voice] name_variants`).
 
 ## What works today (milestones 0 to 7)
 
-Type a command at Kayra's prompt. Known commands run locally; anything else goes to Claude
-Code (install it and sign in once), which can act on your PC through Kayra's tools:
+Type a command at Kyra's prompt. Known commands run locally; anything else goes to Claude
+Code (install it and sign in once), which can act on your PC through Kyra's tools:
 
-| You type | Kayra does |
+| You type | Kyra does |
 | --- | --- |
 | `open notepad`, `close notepad`, `open youtube` | Opens and closes apps and sites |
 | `set volume to 30%`, `volume up`, `mute` | Changes the volume |
@@ -24,39 +29,39 @@ Code (install it and sign in once), which can act on your PC through Kayra's too
 | `battery status`, `system info`, `what time is it` | Answers right away |
 | `shut down my computer` | Asks first; `no` cancels, `undo` stops it within 20 seconds |
 | `undo` | Puts back the last volume, brightness, window or Wi-Fi change |
-| `go to sleep`, `wake up`, `stop listening`, `exit` | Kayra's own lifecycle |
+| `go to sleep`, `wake up`, `stop listening`, `exit` | Kyra's own lifecycle |
 | `list my tabs`, `switch to the YouTube tab`, `close all other tabs` | Works in your own Chrome ([setup](docs/browser.md)) |
 | "when this download finishes, shut down", "every weekday at 9 open Outlook" | Saves a routine that runs on its own ([routines](docs/routines.md)) |
-| "remember that my sister's name is Asha", "back up my Kayra data" | Memory and backups ([more](docs/memory-and-backups.md)) |
+| "remember that my sister's name is Asha", "back up my Kyra data" | Memory and backups ([more](docs/memory-and-backups.md)) |
 | "what's on my screen?", "research solid-state batteries" | Reads the window as text; writes a cited report ([screen](docs/screen-reading.md), [research](docs/research.md)) |
-| "what did I miss?", "don't interrupt me" | Reads your new Windows notifications; Kayra's occasional suggestions, and turning them off ([more](docs/suggestions-and-notifications.md)) |
+| "what did I miss?", "don't interrupt me" | Reads your new Windows notifications; Kyra's occasional suggestions, and turning them off ([more](docs/suggestions-and-notifications.md)) |
 | "tell Ana on WhatsApp I'm running late", "who's in this meeting?" | WhatsApp Web, Gmail and Google Meet in your Chrome; messages ask first ([browser](docs/browser.md)) |
-| Anything else ("open calculator and type 12 plus 5", "tell me a fun fact") | Claude answers or uses Kayra's tools; risky steps still ask you |
+| Anything else ("open calculator and type 12 plus 5", "tell me a fun fact") | Claude answers or uses Kyra's tools; risky steps still ask you |
 
-Say "Hey Kayra", pause, then your sentence; "stop" or Ctrl+. silences it, Ctrl+Alt+K talks
-without the wake word. The orb shows what Kayra is doing (click it to talk), Alt+K opens
-the command bar and Ctrl+Alt+Space the dashboard. With the Kayra Bridge extension loaded,
+Say "Hey Kyra", pause, then your sentence; "stop" or Ctrl+. silences it, Ctrl+Alt+K talks
+without the wake word. The orb shows what Kyra is doing (click it to talk), Alt+K opens
+the command bar and Ctrl+Alt+Space the dashboard. With the Kyra Bridge extension loaded,
 Claude can also read pages, click, type and search in your Chrome, and work a page step by
 step ([docs/browser.md](docs/browser.md)).
 See [docs/roadmap.md](docs/roadmap.md).
 
-Settings, brains (Claude, Codex, Freebuff) and voice are in `%APPDATA%\Kayra\config.toml`
-([docs/configuration.md](docs/configuration.md)). Your own apps and websites go in `%APPDATA%\Kayra\catalog.toml` (same shape as
-[the built-in list](crates/kayra-core/data/catalog.toml)).
+Settings, brains (Claude, Codex, Freebuff) and voice are in `%APPDATA%\Kyra\config.toml`
+([docs/configuration.md](docs/configuration.md)). Your own apps and websites go in `%APPDATA%\Kyra\catalog.toml` (same shape as
+[the built-in list](crates/kyra-core/data/catalog.toml)).
 
 ## Install
 
-The installer (`Kayra.appinstaller`) or the portable zip from the latest GitHub release; see
+The installer (`Kyra.appinstaller`) or the portable zip from the latest GitHub release; see
 [docs/install.md](docs/install.md). Both keep themselves up to date. (No release has been
 published yet: the rebuild is waiting for its Windows tests.)
 
 ## Build and run
 
 ```powershell
-cargo build --release -p kayra -p kayra-ui
-target\release\kayra.exe            # tray, voice, orb + typed commands
-target\release\kayra.exe doctor     # check this PC
-claude mcp add kayra -- C:\path\to\kayra.exe mcp   # optional: Kayra's tools in your own Claude Code
+cargo build --release -p kyra -p kyra-ui
+target\release\kyra.exe            # tray, voice, orb + typed commands
+target\release\kyra.exe doctor     # check this PC
+claude mcp add kyra -- C:\path\to\kyra.exe mcp   # optional: Kyra's tools in your own Claude Code
 ```
 
 See [docs/windows-testing.md](docs/windows-testing.md) for the full checklist,
@@ -67,7 +72,7 @@ See [docs/windows-testing.md](docs/windows-testing.md) for the full checklist,
 
 ```
 crates/       Rust code, one folder per crate
-extension/    Kayra Bridge Chrome extension (unchanged from V22; Kayra talks to it, docs/browser.md)
+extension/    Kyra Bridge Chrome extension (unchanged from V22; Kyra talks to it, docs/browser.md)
 docs/         Architecture, Windows test checklist, update history, legacy notes
 packaging/    Windows packaging: MSIX installer, portable zip, release script, development identity
 .github/      Windows build workflow

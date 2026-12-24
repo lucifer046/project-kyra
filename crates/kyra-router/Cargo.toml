@@ -1,0 +1,14 @@
+[package]
+name = "kyra-router"
+description = "Kyra's local router: lifecycle words and known PC commands, matched with no model."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kyra-policy.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

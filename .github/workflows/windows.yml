@@ -35,10 +35,10 @@ jobs:
         run: cargo test --workspace --locked
 
       - name: Build release
-        run: cargo build --release --locked -p kayra -p kayra-voice -p kayra-ui
+        run: cargo build --release --locked -p kyra -p kyra-voice -p kyra-ui
 
       - name: Version check
-        run: target\release\kayra.exe --version
+        run: target\release\kyra.exe --version
 
       - name: Package check (MSIX and zip, unsigned)
         shell: pwsh
@@ -47,9 +47,9 @@ jobs:
       - name: Upload binaries
         uses: actions/upload-artifact@v4
         with:
-          name: kayra-windows-x64
+          name: kyra-windows-x64
           path: |
-            target/release/kayra.exe
-            target/release/kayra-ui.exe
-            target/release/kayra-speech-spike.exe
+            target/release/kyra.exe
+            target/release/kyra-ui.exe
+            target/release/kyra-speech-spike.exe
             target/dist/*

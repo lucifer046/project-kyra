@@ -1,24 +1,24 @@
 <#
 .SYNOPSIS
-  Gives Kayra's development builds package identity on this PC (milestone 0 speech spike).
+  Gives Kyra's development builds package identity on this PC (milestone 0 speech spike).
 
 .DESCRIPTION
-  Builds a sparse "Kayra.Dev" package that points at target\debug (or target\release), signs
+  Builds a sparse "Kyra.Dev" package that points at target\debug (or target\release), signs
   it with a self-signed certificate, trusts that certificate on this PC and registers the
-  package. After this, kayra.exe and kayra-speech-spike.exe run from that folder have
+  package. After this, kyra.exe and kyra-speech-spike.exe run from that folder have
   package identity.
 
   What it changes on your PC, so you can decide before running it:
-    - creates a self-signed code-signing certificate "CN=KayraDev" in your user store
+    - creates a self-signed code-signing certificate "CN=KyraDev" in your user store
     - adds that certificate to Local Machine > Trusted People (needs an admin PowerShell)
-    - registers the Kayra.Dev package for your user
+    - registers the Kyra.Dev package for your user
   Undo everything with:  .\register.ps1 -Remove
 
   Needs the Windows SDK for MakeAppx.exe and SignTool.exe
   (winget install Microsoft.WindowsSDK.10.0.26100, or the "Windows SDK" in the VS Installer).
 
 .EXAMPLE
-  cargo build -p kayra -p kayra-voice
+  cargo build -p kyra -p kyra-voice
   powershell -ExecutionPolicy Bypass -File packaging\windows\dev-identity\register.ps1
 #>
 param(
@@ -29,14 +29,14 @@ $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repo = Resolve-Path (Join-Path $here "..\..\..")
 $out = Join-Path $repo "target\dev-identity"
-$subject = "CN=KayraDev"
+$subject = "CN=KyraDev"
 
 if ($Remove) {
-    Get-AppxPackage -Name "Kayra.Dev" | Remove-AppxPackage
+    Get-AppxPackage -Name "Kyra.Dev" | Remove-AppxPackage
     Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq $subject | Remove-Item
     Get-ChildItem Cert:\LocalMachine\TrustedPeople -ErrorAction SilentlyContinue |
         Where-Object Subject -eq $subject | Remove-Item -ErrorAction SilentlyContinue
-    Write-Host "Removed the Kayra.Dev package and certificate."
+    Write-Host "Removed the Kyra.Dev package and certificate."
     return
 }
 
@@ -53,9 +53,9 @@ function Find-SdkTool($name) {
 $makeappx = Find-SdkTool "makeappx.exe"
 $signtool = Find-SdkTool "signtool.exe"
 $exeDir = Join-Path $repo "target\$Profile"
-foreach ($exe in @("kayra.exe", "kayra-speech-spike.exe")) {
+foreach ($exe in @("kyra.exe", "kyra-speech-spike.exe")) {
     if (-not (Test-Path (Join-Path $exeDir $exe))) {
-        throw "Build first: cargo build -p kayra -p kayra-voice $(if ($Profile -eq 'release') { '--release' })"
+        throw "Build first: cargo build -p kyra -p kyra-voice $(if ($Profile -eq 'release') { '--release' })"
     }
 }
 
@@ -69,7 +69,7 @@ if (-not $cert) {
         -CertStoreLocation Cert:\CurrentUser\My -KeyUsage DigitalSignature `
         -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
 }
-$cer = "$out\KayraDev.cer"
+$cer = "$out\KyraDev.cer"
 Export-Certificate -Cert $cert -FilePath $cer | Out-Null
 try {
     Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
@@ -77,10 +77,10 @@ try {
     throw "Trusting the certificate needs an admin PowerShell. Run this script again as administrator."
 }
 
-$msix = "$out\Kayra.Dev.msix"
+$msix = "$out\Kyra.Dev.msix"
 & $makeappx pack /o /nv /d "$out\pkg" /p $msix | Out-Null
 & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $msix | Out-Null
 
-Get-AppxPackage -Name "Kayra.Dev" | Remove-AppxPackage
+Get-AppxPackage -Name "Kyra.Dev" | Remove-AppxPackage
 Add-AppxPackage -Path $msix -ExternalLocation $exeDir
-Write-Host "Registered Kayra.Dev for $exeDir. Run kayra.exe or kayra-speech-spike.exe from there to test with identity."
+Write-Host "Registered Kyra.Dev for $exeDir. Run kyra.exe or kyra-speech-spike.exe from there to test with identity."

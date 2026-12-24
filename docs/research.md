@@ -1,10 +1,10 @@
 # Research reports
 
-"Research solid-state batteries" or "run deep research on heat pumps for Indian homes": Kayra
+"Research solid-state batteries" or "run deep research on heat pumps for Indian homes": Kyra
 answers at once and keeps working in the background. When the report is ready it says so and
 opens it.
 
-- **Where:** `Documents\Kayra Reports\<date> <topic>.md` and `.html` (change it with
+- **Where:** `Documents\Kyra Reports\<date> <topic>.md` and `.html` (change it with
   `[research] folder`).
 - **How:** one Claude Code run with only the web tools (search and fetch), on Sonnet by default.
   Claude lists the questions, searches widely, reads the best sources, cross-checks claims and
@@ -22,7 +22,7 @@ opens it.
 [research]
 model = "sonnet"        # or "opus" for the hardest topics
 minutes = 20
-folder = ""             # empty: Documents\Kayra Reports
+folder = ""             # empty: Documents\Kyra Reports
 ```
 
 Claude can also start a report on its own (`start_research`) when you ask for research in

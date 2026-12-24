@@ -1,9 +1,9 @@
 name: Release
 
 # Runs when you push a version tag (git tag v2.0.0 && git push origin v2.0.0). Builds the
-# MSIX package, Kayra.appinstaller, the portable zip and SHA256SUMS, and publishes them as a
-# GitHub release. Installed Kayras pick the new version up on their next start.
-# Signing: set the KAYRA_SIGNING_PFX (base64 .pfx) and KAYRA_SIGNING_PASSWORD secrets
+# MSIX package, Kyra.appinstaller, the portable zip and SHA256SUMS, and publishes them as a
+# GitHub release. Installed Kyras pick the new version up on their next start.
+# Signing: set the KYRA_SIGNING_PFX (base64 .pfx) and KYRA_SIGNING_PASSWORD secrets
 # (packaging/windows/new-signing-cert.ps1); without them the package is self-signed per run,
 # which installs but can't update an earlier install. See docs/releasing.md.
 
@@ -37,7 +37,7 @@ jobs:
         shell: pwsh
         run: |
           $meta = cargo metadata --no-deps --format-version 1 | ConvertFrom-Json
-          $version = ($meta.packages | Where-Object name -eq "kayra").version
+          $version = ($meta.packages | Where-Object name -eq "kyra").version
           if ("v$version" -ne "${{ github.ref_name }}") {
             throw "Tag ${{ github.ref_name }} doesn't match the version in Cargo.toml (v$version)."
           }
@@ -45,29 +45,29 @@ jobs:
       - name: Signing certificate
         shell: pwsh
         env:
-          PFX_BASE64: ${{ secrets.KAYRA_SIGNING_PFX }}
+          PFX_BASE64: ${{ secrets.KYRA_SIGNING_PFX }}
         run: |
           if ($env:PFX_BASE64) {
-            $path = Join-Path $env:RUNNER_TEMP "kayra.pfx"
+            $path = Join-Path $env:RUNNER_TEMP "kyra.pfx"
             [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:PFX_BASE64))
-            "KAYRA_PFX=$path" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+            "KYRA_PFX=$path" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
           } else {
-            Write-Warning "No KAYRA_SIGNING_PFX secret: the package will be self-signed for this run only."
+            Write-Warning "No KYRA_SIGNING_PFX secret: the package will be self-signed for this run only."
           }
 
       - name: Build release files
         shell: pwsh
         env:
-          PFX_PASSWORD: ${{ secrets.KAYRA_SIGNING_PASSWORD }}
+          PFX_PASSWORD: ${{ secrets.KYRA_SIGNING_PASSWORD }}
         run: |
           $opts = @{}
-          if ($env:KAYRA_PFX) { $opts.PfxPath = $env:KAYRA_PFX; $opts.PfxPassword = $env:PFX_PASSWORD }
+          if ($env:KYRA_PFX) { $opts.PfxPath = $env:KYRA_PFX; $opts.PfxPassword = $env:PFX_PASSWORD }
           ./packaging/windows/release.ps1 @opts
 
       - name: Keep the files with this run
         uses: actions/upload-artifact@v4
         with:
-          name: kayra-release
+          name: kyra-release
           path: target/dist/*
 
       - name: Publish the GitHub release
@@ -80,4 +80,4 @@ jobs:
           $files = Get-ChildItem target/dist -File | ForEach-Object { $_.FullName }
           $extra = @()
           if ($tag -match "-") { $extra += "--prerelease" }
-          gh release create $tag @files --title "Kayra $tag" --generate-notes @extra
+          gh release create $tag @files --title "Kyra $tag" --generate-notes @extra

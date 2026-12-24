@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Development identity for Kayra: a sparse package ("package with external location").
+  Development identity for Kyra: a sparse package ("package with external location").
   It contains no program files; it points Windows at the folder where cargo builds the exes,
   so they run with package identity, which Windows speech recognition expects.
   Registered by register.ps1. The release MSIX (milestone 7) is a normal full package.
@@ -13,11 +13,11 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap uap10 rescap">
 
-  <Identity Name="Kayra.Dev" Publisher="CN=KayraDev" Version="2.0.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="Kyra.Dev" Publisher="CN=KyraDev" Version="2.0.0.0" ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>Kayra (development)</DisplayName>
-    <PublisherDisplayName>Kayra development build</PublisherDisplayName>
+    <DisplayName>Kyra (development)</DisplayName>
+    <PublisherDisplayName>Kyra development build</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
   </Properties>
@@ -39,17 +39,17 @@
   </Capabilities>
 
   <Applications>
-    <Application Id="Kayra" Executable="kayra.exe"
+    <Application Id="Kyra" Executable="kyra.exe"
                  uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
-      <uap:VisualElements DisplayName="Kayra" Description="Kayra voice and text assistant (development build)"
+      <uap:VisualElements DisplayName="Kyra" Description="Kyra voice and text assistant (development build)"
                           BackgroundColor="transparent"
                           Square150x150Logo="Assets\Square150x150Logo.png"
                           Square44x44Logo="Assets\Square44x44Logo.png"
                           AppListEntry="none" />
     </Application>
-    <Application Id="KayraSpeechSpike" Executable="kayra-speech-spike.exe"
+    <Application Id="KyraSpeechSpike" Executable="kyra-speech-spike.exe"
                  uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
-      <uap:VisualElements DisplayName="Kayra speech spike" Description="Milestone 0 speech test"
+      <uap:VisualElements DisplayName="Kyra speech spike" Description="Milestone 0 speech test"
                           BackgroundColor="transparent"
                           Square150x150Logo="Assets\Square150x150Logo.png"
                           Square44x44Logo="Assets\Square44x44Logo.png"

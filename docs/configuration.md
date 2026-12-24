@@ -1,30 +1,30 @@
 # Configuration
 
-Kayra reads two optional files. Both are plain TOML; every field is optional and anything you
-leave out keeps its default. A mistake in either file is reported once at start-up and Kayra
+Kyra reads two optional files. Both are plain TOML; every field is optional and anything you
+leave out keeps its default. A mistake in either file is reported once at start-up and Kyra
 carries on with defaults.
 
-## `%APPDATA%\Kayra\config.toml`
+## `%APPDATA%\Kyra\config.toml`
 
-Kayra writes this file with all defaults the first time it starts. The full set of fields:
+Kyra writes this file with all defaults the first time it starts. The full set of fields:
 
 ```toml
-assistant_name = "Kayra"      # rename the assistant; lifecycle words and the power rule follow
+assistant_name = "Kyra"      # rename the assistant; lifecycle words and the power rule follow
 confirm_seconds = 60          # how long a "should I go ahead?" stays answerable
-console = false               # installed Kayra: open a console for typed commands too (Alt+K is the command bar)
+console = false               # installed Kyra: open a console for typed commands too (Alt+K is the command bar)
 
 [hotkeys]
 push_to_talk = "Ctrl+Alt+K"   # talk without the wake word
-stop = "Ctrl+Period"          # stop Kayra talking, from any app
+stop = "Ctrl+Period"          # stop Kyra talking, from any app
 command_bar = "Alt+K"         # milestone 4
 dashboard = "Ctrl+Alt+Space"  # milestone 4
 
 [ui]
-orb = true                    # show the floating orb when Kayra starts
+orb = true                    # show the floating orb when Kyra starts
 
 [browser]
 enabled = true                # the Chrome bridge (docs/browser.md)
-port = 17893                  # must match PORTS in extension/kayra-bridge/background.js
+port = 17893                  # must match PORTS in extension/kyra-bridge/background.js
 extra_extension_ids = []      # only for your own fork of the extension
 timeout_seconds = 15          # how long to wait for Chrome to answer one command
 
@@ -39,14 +39,14 @@ messages = true               # mention new notifications
 habits = true                 # offer an app you usually open around now
 
 [updates]
-enabled = true                # check GitHub for a newer Kayra (docs/install.md)
+enabled = true                # check GitHub for a newer Kyra (docs/install.md)
 prerelease = false            # also take betas
-repo = "lucifer046/project-kayra"
+repo = "lucifer046/project-kyra"
 
 [research]
 model = "sonnet"              # research reports (docs/research.md)
 minutes = 20                  # a report stops after this long
-folder = ""                   # empty: Documents\Kayra Reports
+folder = ""                   # empty: Documents\Kyra Reports
 
 [brain]
 primary = "claude"            # claude | codex | freebuff | a [[brain.custom]] name
@@ -67,13 +67,17 @@ model = ""                    # empty: Codex's own default
 [voice]
 enabled = true
 language = ""                 # e.g. "en-IN" or "hi-IN"; empty: Windows' speech language
-wake_words = ["hey kayra", "kayra", "okay kayra", "hi kayra"]
-stop_words = ["stop", "kayra stop", "wait", "cancel", "stop talking", "be quiet"]
-wake_up_words = ["wake up", "kayra wake up", "wake up kayra", "hey kayra wake up"]
-wake_confidence = 0.45        # 0..1; raise it if Kayra wakes by mistake
-stop_confidence = 0.8         # 0..1; while Kayra talks, so its own voice doesn't stop it
+wake_words = ["hey kyra", "kyra", "okay kyra", "hi kyra"]
+# Misheard forms of the name: each one also works wherever a phrase says "kyra" (wake, stop,
+# wake up), and at the start of a sentence ("Kira, open notepad"). Remove one that wakes
+# Kyra by mistake; add one Windows keeps hearing instead.
+name_variants = ["kira", "keira", "kiera", "kyrah", "kiara", "keera", "kaira", "kayra", "kara", "cara"]
+stop_words = ["stop", "kyra stop", "wait", "cancel", "stop talking", "be quiet"]
+wake_up_words = ["wake up", "kyra wake up", "wake up kyra", "hey kyra wake up"]
+wake_confidence = 0.45        # 0..1; raise it if Kyra wakes by mistake
+stop_confidence = 0.8         # 0..1; while Kyra talks, so its own voice doesn't stop it
 end_silence_ms = 800          # pause that ends your sentence
-sentence_start_seconds = 6    # how long Kayra waits for you to start after the wake word
+sentence_start_seconds = 6    # how long Kyra waits for you to start after the wake word
 voice = ""                    # part of a Windows voice name, e.g. "Heera"; empty: default
 rate = 1.0                    # 0.5 to 2.0
 follow_up = true              # after a question, listen for the answer without the wake word
@@ -82,12 +86,12 @@ follow_up = true              # after a question, listen for the answer without 
 Key names for hotkeys follow the `global-hotkey` crate: `Ctrl`, `Alt`, `Shift`, `Super`, then a
 key such as `K`, `Period`, `Space`, `F5`.
 
-## `%APPDATA%\Kayra\routines.toml`
+## `%APPDATA%\Kyra\routines.toml`
 
-Your routines. Kayra writes it when you save one and reloads it when you edit it. The format,
+Your routines. Kyra writes it when you save one and reloads it when you edit it. The format,
 triggers and steps are in [routines.md](routines.md).
 
-## `%APPDATA%\Kayra\recipes.toml`
+## `%APPDATA%\Kyra\recipes.toml`
 
 Saved page recipes ([browser.md](browser.md#saved-recipes)). Claude writes it; you can edit or
 delete entries by hand:
@@ -109,10 +113,10 @@ op = "click"
 name = "Submit timesheet"
 ```
 
-## `%APPDATA%\Kayra\catalog.toml`
+## `%APPDATA%\Kyra\catalog.toml`
 
 Your own apps and websites, checked before the built-in list in
-[`crates/kayra-core/data/catalog.toml`](../crates/kayra-core/data/catalog.toml), so you can add
+[`crates/kyra-core/data/catalog.toml`](../crates/kyra-core/data/catalog.toml), so you can add
 or override names without rebuilding:
 
 ```toml
