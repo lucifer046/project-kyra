@@ -150,3 +150,40 @@ async fn timers_and_time_are_local() {
     );
     assert!(hands.entries().is_empty());
 }
+
+#[tokio::test]
+async fn brain_tool_calls_pass_the_gate() {
+    let hands = Arc::new(FakeHands::new());
+    let core = core_with(hands.clone());
+    let ok = core
+        .call_tool("open_app", &serde_json::json!({ "name": "Calculator" }))
+        .await
+        .unwrap();
+    assert_eq!(ok, "Opening calculator.");
+    let wait = core
+        .call_tool("power", &serde_json::json!({ "command": "shutdown" }))
+        .await
+        .unwrap();
+    assert!(wait.starts_with("Not done yet"), "{wait}");
+    assert_eq!(
+        hands.entries().len(),
+        1,
+        "shutdown must not run without the user's yes"
+    );
+    // The user's own yes runs it.
+    core.handle("yes", Source::Voice).await;
+    assert_eq!(
+        hands.entries().last().unwrap(),
+        "system.shutdown \"computer\""
+    );
+}
+
+#[tokio::test]
+async fn brain_cannot_call_unknown_tools() {
+    let core = core_with(Arc::new(FakeHands::new()));
+    assert!(
+        core.call_tool("run_shell", &serde_json::json!({ "command": "format c:" }))
+            .await
+            .is_err()
+    );
+}

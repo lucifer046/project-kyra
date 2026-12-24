@@ -25,9 +25,7 @@ pub struct AppEntry {
 /// The catalogue entry for a spoken name, if there is one.
 pub fn resolve_alias<'a>(name: &str, catalogue: &'a [AppEntry]) -> Option<&'a AppEntry> {
     let name = name.trim().to_lowercase();
-    catalogue
-        .iter()
-        .find(|a| a.names.contains(&name))
+    catalogue.iter().find(|a| a.names.contains(&name))
 }
 
 /// The best fuzzy match for `query` among `candidates`, with its index. Exact, prefix and

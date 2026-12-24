@@ -9,6 +9,7 @@ mod catalog;
 mod config;
 mod events;
 mod timers;
+pub mod tools;
 
 pub use catalog::Catalogue;
 pub use config::{Config, Hotkeys, Paths};
@@ -451,6 +452,29 @@ impl Core {
                 String::new()
             }
             Err(e) => e.spoken(),
+        }
+    }
+
+    /// Runs one tool call from the brain (or from any MCP client) through the safety gate.
+    /// Returns the text sent back to the brain. A CONFIRM action asks the user out loud and
+    /// tells the brain to wait; the user's own "yes" runs it.
+    pub async fn call_tool(&self, name: &str, args: &serde_json::Value) -> Result<String, String> {
+        match tools::to_action(name, args)? {
+            tools::ToolCall::Undo => Ok(self.undo().await),
+            tools::ToolCall::Action(action) => {
+                let verdict = classify(&action);
+                let text = self.gate_from(action, "brain").await;
+                match verdict.risk {
+                    Risk::Allow => Ok(text),
+                    Risk::Confirm => {
+                        self.emit(Event::Said(text.clone()));
+                        Ok(format!(
+                            "Not done yet: Kayra asked the user \"{text}\" and will act only if they say yes. Tell them briefly that you asked, then stop. Do not call this tool again."
+                        ))
+                    }
+                    Risk::Deny => Err(text),
+                }
+            }
         }
     }
 
