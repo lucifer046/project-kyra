@@ -7,7 +7,11 @@
 //! kayra doctor          check this PC for what Kayra needs
 //! kayra mcp             serve Kayra's tools over MCP (Claude Code starts this itself)
 //! kayra --version       print the version
+//! kayra --background    start Kayra without a console (Windows sign-in uses this)
 //! ```
+
+// Release packages: a windowed app, so nothing flashes up at sign-in.
+#![cfg_attr(all(windows, feature = "gui"), windows_subsystem = "windows")]
 
 mod doctor;
 #[cfg(windows)]
@@ -256,6 +260,26 @@ fn run_app() -> Result<()> {
         }
     };
 
+    // A portable install swaps in an update it downloaded earlier, then starts the new exe.
+    if let Ok(exe) = std::env::current_exe()
+        && let kayra_update::InstallKind::Portable(dir) = kayra_update::install_kind(&exe)
+    {
+        kayra_update::cleanup_old(&dir);
+        match kayra_update::apply_pending(&dir, &paths.data_dir.join("updates")) {
+            Ok(Some(version)) => {
+                tracing::info!(%version, "update applied; starting the new version");
+                #[cfg(windows)]
+                drop(_instance);
+                let _ = std::process::Command::new(&exe)
+                    .args(std::env::args().skip(1))
+                    .spawn();
+                return Ok(());
+            }
+            Ok(None) => {}
+            Err(e) => tracing::warn!(error = %e, "update not applied"),
+        }
+    }
+
     let brain = build_brain(&paths);
     let (core, config) = build_core_with(&paths, brain.clone())?;
     let rt = runtime()?;
@@ -279,6 +303,11 @@ fn run_app() -> Result<()> {
             ),
         }
     }
+    // Keep Kayra's copy of the Chrome extension current (an update may bring a new one).
+    if let Err(e) = kayra_core::extension::sync_extension(&paths.data_dir) {
+        tracing::info!(error = %e, "extension copy not refreshed");
+    }
+
     // Research reports run in the background with Claude Code's web tools.
     core.enable_background();
     core.set_researcher(
@@ -288,6 +317,20 @@ fn run_app() -> Result<()> {
         }),
         config.research.clone(),
     );
+
+    // Updates: a quiet check three minutes after start, then once a day.
+    if config.updates.enabled {
+        let c = core.clone();
+        rt.spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_secs(180)).await;
+            loop {
+                if let Some(news) = c.check_for_updates(true).await {
+                    c.announce(&news);
+                }
+                tokio::time::sleep(std::time::Duration::from_secs(24 * 3600)).await;
+            }
+        });
+    }
 
     // Routines: triggers are checked every few seconds; the file is reloaded when you edit it.
     if let Some(e) = core.load_routines(paths.routines_file()) {
@@ -318,7 +361,13 @@ fn run_app() -> Result<()> {
             config.voice.clone(),
             quit_flag.clone(),
         );
-        if config.console {
+        if config.console || cfg!(not(feature = "gui")) {
+            #[cfg(feature = "gui")]
+            {
+                use windows::Win32::System::Console::AllocConsole;
+                // SAFETY: gives this windowed process a console for typed commands.
+                let _ = unsafe { AllocConsole() };
+            }
             let q = quitter;
             spawn_console(core.clone(), rt.handle().clone(), move || q.quit());
         }
@@ -351,10 +400,25 @@ fn run_app() -> Result<()> {
     Ok(())
 }
 
+/// In a windowed (gui) build, subcommands print to the terminal that started them.
+#[cfg(all(windows, feature = "gui"))]
+fn attach_parent_console() {
+    use windows::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
+    // SAFETY: attaching to the parent's console, if it has one; failure just means no output.
+    let _ = unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
+}
+
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    #[cfg(all(windows, feature = "gui"))]
+    if !matches!(
+        args.first().map(String::as_str),
+        None | Some("--background" | "mcp")
+    ) {
+        attach_parent_console();
+    }
     match args.first().map(String::as_str) {
-        None => run_app(),
+        None | Some("--background") => run_app(),
         Some("--version" | "-V" | "version") => {
             println!("kayra {VERSION}");
             Ok(())
@@ -372,7 +436,7 @@ fn main() -> Result<()> {
         Some("mcp") => run_mcp(),
         Some("--help" | "-h" | "help") => {
             println!(
-                "kayra {VERSION}\n\nUsage:\n  kayra                 start Kayra\n  kayra run \"<text>\"    run one command and exit\n  kayra actions         show recent safety decisions\n  kayra doctor          check this PC\n  kayra mcp             serve Kayra's tools to Claude Code\n  kayra --version       print the version"
+                "kayra {VERSION}\n\nUsage:\n  kayra                 start Kayra\n  kayra run \"<text>\"    run one command and exit\n  kayra actions         show recent safety decisions\n  kayra doctor          check this PC\n  kayra mcp             serve Kayra's tools to Claude Code\n  kayra --version       print the version\n  kayra --background    start Kayra without a console"
             );
             Ok(())
         }

@@ -37,6 +37,43 @@ pub fn run() -> anyhow::Result<()> {
         Err(e) => line(false, "Database", &e.to_string()),
     }
 
+    // How this Kayra was installed, and whether a newer release exists.
+    {
+        let kind = std::env::current_exe()
+            .map(|exe| kayra_update::install_kind(&exe))
+            .unwrap_or(kayra_update::InstallKind::Dev);
+        let what = match kind {
+            kayra_update::InstallKind::Packaged => "installed package (Windows keeps it updated)",
+            kayra_update::InstallKind::Portable(_) => "portable folder (updates itself)",
+            kayra_update::InstallKind::Dev => "development build",
+        };
+        line(true, "Install", what);
+        #[cfg(windows)]
+        line(
+            true,
+            "Starts with Windows",
+            if kayra_hands::startup_enabled() {
+                "yes"
+            } else {
+                "no (say \"start with Windows\")"
+            },
+        );
+        let (config, _) = Config::load(&paths.config_file());
+        if config.updates.enabled
+            && let Some(current) = kayra_update::Version::parse(crate::VERSION)
+        {
+            match kayra_update::check(&config.updates, &current) {
+                Ok(Some(r)) => line(
+                    true,
+                    "Updates",
+                    &format!("Kayra {} is available", r.version),
+                ),
+                Ok(None) => line(true, "Updates", "this is the latest release"),
+                Err(e) => line(false, "Updates", &format!("couldn't check: {e}")),
+            }
+        }
+    }
+
     // The Chrome bridge port. Kayra itself listens there while it runs.
     {
         let (config, _) = Config::load(&paths.config_file());

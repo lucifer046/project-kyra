@@ -20,12 +20,18 @@ kayra-mcp.workspace = true
 kayra-link.workspace = true
 kayra-voice.workspace = true
 kayra-bridge.workspace = true
+kayra-update.workspace = true
 serde_json.workspace = true
 anyhow.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 tracing-appender.workspace = true
+
+[features]
+# Release packages (MSIX, portable zip) are built with --features gui: no console window at
+# sign-in. Subcommands still print to the terminal that started them.
+gui = []
 
 [target.'cfg(windows)'.dependencies]
 tray-icon.workspace = true
@@ -37,6 +43,7 @@ windows = { version = "0.62", features = [
     "Win32_Security",
     "Win32_System_Diagnostics_Debug",
     "Win32_UI_Shell",
+    "Win32_System_Console",
 ] }
 
 [build-dependencies]

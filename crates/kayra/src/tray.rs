@@ -150,8 +150,10 @@ pub fn open_ui(core: &Core, what: &str) {
         .and_then(|p| p.parent().map(|d| d.join("kayra-ui.exe")));
     match exe {
         Some(path) if path.exists() => {
+            use std::os::windows::process::CommandExt;
             if let Err(e) = std::process::Command::new(&path)
                 .args(["--show", what])
+                .creation_flags(0x0800_0000) // CREATE_NO_WINDOW: no console in debug builds
                 .spawn()
             {
                 tracing::warn!(error = %e, "kayra-ui did not start");
@@ -167,6 +169,7 @@ enum MenuAction {
     Dashboard,
     Listening,
     Sleep,
+    Startup,
     Logs,
     Quit,
 }
@@ -184,6 +187,12 @@ pub fn run(
     let listening = CheckMenuItem::new("Listening", true, true, None);
     let sleep = MenuItem::new("Go to sleep", true, None);
     let dashboard = MenuItem::new("Open dashboard", true, None);
+    let startup = CheckMenuItem::new(
+        "Start with Windows",
+        true,
+        kayra_hands::startup_enabled(),
+        None,
+    );
     let logs = MenuItem::new("Open log folder", true, None);
     let quit = MenuItem::new("Quit Kayra", true, None);
     let menu = Menu::new();
@@ -194,6 +203,7 @@ pub fn run(
         &listening,
         &sleep,
         &PredefinedMenuItem::separator(),
+        &startup,
         &logs,
         &quit,
     ])?;
@@ -209,6 +219,7 @@ pub fn run(
         (dashboard.id().clone(), MenuAction::Dashboard),
         (listening.id().clone(), MenuAction::Listening),
         (sleep.id().clone(), MenuAction::Sleep),
+        (startup.id().clone(), MenuAction::Startup),
         (logs.id().clone(), MenuAction::Logs),
         (quit.id().clone(), MenuAction::Quit),
     ];
@@ -236,6 +247,18 @@ pub fn run(
                     "wake up"
                 } else {
                     "go to sleep"
+                };
+                let c = menu_core.clone();
+                menu_rt.spawn(async move {
+                    c.handle(text, Source::Typed).await;
+                });
+            }
+            MenuAction::Startup => {
+                // The check mark has already flipped; this makes Windows agree with it.
+                let text = if kayra_hands::startup_enabled() {
+                    "dont start with windows"
+                } else {
+                    "start with windows"
                 };
                 let c = menu_core.clone();
                 menu_rt.spawn(async move {

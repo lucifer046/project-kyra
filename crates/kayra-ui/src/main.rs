@@ -12,6 +12,9 @@
 //! If a UI is already running, a second start just asks it (through the core) to show the
 //! requested surface and exits.
 
+// A windowed app in release builds: no console window behind the orb.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 // Used by the Windows app; on other platforms only its tests use it.
 #[cfg_attr(not(windows), allow(dead_code))]
 mod model;
