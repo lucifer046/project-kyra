@@ -2742,6 +2742,7 @@ dependencies = [
  "kayra-mcp",
  "kayra-router",
  "kayra-store",
+ "kayra-update",
  "kayra-voice",
  "serde_json",
  "tokio",
@@ -2793,6 +2794,7 @@ dependencies = [
  "kayra-router",
  "kayra-routines",
  "kayra-store",
+ "kayra-update",
  "kayra-voice",
  "pulldown-cmark",
  "serde",
@@ -2888,6 +2890,16 @@ dependencies = [
  "tokio",
  "toml",
  "windows",
+]
+
+[[package]]
+name = "kayra-update"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "tracing",
 ]
 
 [[package]]
@@ -4596,6 +4608,17 @@ name = "sha1"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "aacc4cc499359472b4abe1bf11d0b12e688af9a805fa5e3016f9a386dc2d0214"
+dependencies = [
+ "cfg-if",
+ "cpufeatures",
+ "digest",
+]
+
+[[package]]
+name = "sha2"
+version = "0.11.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
 dependencies = [
  "cfg-if",
  "cpufeatures",
