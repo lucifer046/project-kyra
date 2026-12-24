@@ -4,6 +4,7 @@
 //! are answered with no model and no network, in microseconds. Everything else is handed to
 //! the brain, which can still act on the PC only through Kayra's tools and the safety gate.
 
+mod browser;
 mod commands;
 mod lifecycle;
 mod normalize;
@@ -117,6 +118,13 @@ impl Router {
             "play",
             "next song",
             "previous song",
+            "list my tabs",
+            "switch to the youtube tab",
+            "close this tab",
+            "close all other tabs",
+            "reopen the tab i closed",
+            "mute this tab",
+            "browser status",
             "undo",
             "go to sleep",
             "wake up",

@@ -148,6 +148,11 @@ pub fn match_command(text: &str, assistant_alias: &str, sites: &[SiteEntry]) -> 
         return Some(Command::Undo);
     }
 
+    // ── Chrome tabs (before volume, so "mute this tab" mutes the tab, not the PC) ──
+    if let Some(command) = crate::browser::match_browser(t) {
+        return Some(command);
+    }
+
     // ── Wi-Fi (before power, since "turn off the wifi" starts like a power phrase) ──
     if has_any(t, &["wifi", "wi-fi", "wi fi", "wireless"]) {
         if has_any(t, &["off", "disable", "disconnect"]) {
@@ -561,7 +566,7 @@ pub fn match_command(text: &str, assistant_alias: &str, sites: &[SiteEntry]) -> 
             ));
         }
         if has_any(rest_clean, &["tab", "tabs"]) {
-            return None; // Browser tabs: Chrome bridge (milestone 5) or the brain.
+            return None; // Tab phrases the Chrome matcher left: the brain decides.
         }
         let name = strip_article(rest_clean);
         if !name.is_empty() {
@@ -721,7 +726,9 @@ mod tests {
     fn close_forms() {
         assert_eq!(action("close this window").key(), "window.close");
         assert_eq!(action("close all windows").key(), "window.close_all");
-        assert_eq!(m("close this tab"), None);
+        assert_eq!(action("close this tab").key(), "browser.tab_close");
+        assert_eq!(action("mute this tab").key(), "browser.tab_mute");
+        assert_eq!(action("mute").key(), "media.mute");
     }
 
     #[test]
