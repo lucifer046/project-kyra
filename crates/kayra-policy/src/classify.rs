@@ -195,6 +195,69 @@ fn is_click_on_text(action: &Action) -> bool {
         || action.key() == "browser.page_click"
 }
 
+/// Field names Kayra never types into, whoever asks.
+const SECRET_FIELDS: &[&str] = &[
+    "password",
+    "passcode",
+    "passwd",
+    "pin",
+    "otp",
+    "one time",
+    "verification code",
+    "security code",
+    "cvv",
+    "cvc",
+    "card number",
+    "credit card",
+    "debit card",
+    "upi",
+];
+
+/// Browser rules that depend on parameters (the fixed ones are in the lists above).
+fn classify_browser(action: &Action) -> Option<Verdict> {
+    match action.verb.as_str() {
+        "tab_open" | "tab_navigate" => {
+            let url = action
+                .target
+                .as_deref()
+                .unwrap_or("")
+                .trim()
+                .to_ascii_lowercase();
+            if !(url.starts_with("https://") || url.starts_with("http://")) {
+                return Some(Verdict::new(
+                    Risk::Deny,
+                    "only ordinary web addresses can be opened in Chrome",
+                ));
+            }
+            None
+        }
+        "tab_close" if action.get("all") == Some("true") => Some(Verdict::new(
+            Risk::Confirm,
+            "that closes every matching tab at once",
+        )),
+        "page_type" => {
+            let field = action.get("field").unwrap_or("").to_lowercase();
+            if SECRET_FIELDS.iter().any(|p| has_phrase(&field, p)) {
+                return Some(Verdict::new(
+                    Risk::Deny,
+                    "Kayra never types passwords, codes or card details",
+                ));
+            }
+            let searching = ["search", "find", "filter", "query"]
+                .iter()
+                .any(|w| field.contains(w));
+            if action.get("submit") == Some("true") && !searching {
+                return Some(Verdict::new(
+                    Risk::Confirm,
+                    "pressing Enter there may send or submit it",
+                ));
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
 /// The policy verdict for a structured action.
 pub fn classify(action: &Action) -> Verdict {
     let key = action.key();
@@ -262,6 +325,12 @@ pub fn classify(action: &Action) -> Verdict {
         }
     }
 
+    if action.domain == "browser"
+        && let Some(verdict) = classify_browser(action)
+    {
+        return verdict;
+    }
+
     if (action.domain == "file" || action.domain == "files") && action.get("bulk").is_some() {
         return Verdict::new(Risk::Confirm, "affects many files at once");
     }
@@ -282,6 +351,72 @@ mod tests {
 
     fn a(domain: &str, verb: &str) -> Action {
         Action::new(domain, verb)
+    }
+
+    #[test]
+    fn browser_rules() {
+        let b = |verb: &str| a("browser", verb);
+        assert_eq!(classify(&b("tab_switch").target("gmail")).risk, Risk::Allow);
+        assert_eq!(
+            classify(&b("tab_close").target("youtube")).risk,
+            Risk::Allow
+        );
+        assert_eq!(
+            classify(&b("tab_close").target("youtube").param("all", "true")).risk,
+            Risk::Confirm
+        );
+        assert_eq!(classify(&b("tabs_close_others")).risk, Risk::Confirm);
+        assert_eq!(
+            classify(&b("tab_open").target("https://example.com")).risk,
+            Risk::Allow
+        );
+        assert_eq!(
+            classify(&b("tab_navigate").target("javascript:alert(1)")).risk,
+            Risk::Deny
+        );
+        assert_eq!(
+            classify(&b("tab_open").target("file:///c:/")).risk,
+            Risk::Deny
+        );
+        assert_eq!(
+            classify(&b("page_type").param("field", "Password").param("text", "x")).risk,
+            Risk::Deny
+        );
+        assert_eq!(
+            classify(&b("page_type").param("field", "Card number")).risk,
+            Risk::Deny
+        );
+        assert_eq!(
+            classify(
+                &b("page_type")
+                    .param("field", "search")
+                    .param("submit", "true")
+            )
+            .risk,
+            Risk::Allow
+        );
+        assert_eq!(
+            classify(
+                &b("page_type")
+                    .param("field", "Type a message")
+                    .param("submit", "true")
+            )
+            .risk,
+            Risk::Confirm
+        );
+        assert_eq!(
+            classify(&b("page_type").param("field", "Type a message")).risk,
+            Risk::Allow
+        );
+        assert_eq!(
+            classify(&b("page_click").target("Send")).risk,
+            Risk::Confirm
+        );
+        assert_eq!(
+            classify(&b("page_click").target("Buy now")).risk,
+            Risk::Deny
+        );
+        assert_eq!(classify(&b("page_click").target("Inbox")).risk, Risk::Allow);
     }
 
     #[test]
