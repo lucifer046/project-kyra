@@ -4,6 +4,7 @@
 //! are answered with no model and no network, in microseconds. Everything else is handed to
 //! the brain, which can still act on the PC only through Kayra's tools and the safety gate.
 
+mod assistant;
 mod browser;
 mod commands;
 mod lifecycle;

@@ -1,0 +1,184 @@
+//! Kayra's own data: memory ("remember that...", "what do you remember about me", "forget
+//! ...") and backups ("back up my Kayra data", "restore my last backup"). These are the
+//! user's explicit words, so they're answered without the brain. The brain can do the same
+//! through its `remember`, `forget`, `backup_data` and `restore_backup` tools.
+
+use crate::commands::Command;
+use kayra_policy::Action;
+
+fn act(domain: &str, verb: &str) -> Option<Command> {
+    Some(Command::Action(Action::new(domain, verb)))
+}
+
+pub(crate) fn match_assistant(t: &str) -> Option<Command> {
+    // ── Memory ──
+    if matches!(
+        t,
+        "what do you remember"
+            | "what do you remember about me"
+            | "what do you know about me"
+            | "what have you remembered"
+            | "list what you remember"
+            | "show my memory"
+    ) {
+        return act("memory", "list");
+    }
+    if matches!(
+        t,
+        "forget everything"
+            | "forget everything you know"
+            | "forget everything about me"
+            | "forget everything you remember"
+            | "clear your memory"
+            | "erase your memory"
+    ) {
+        return act("memory", "forget_all");
+    }
+    for prefix in ["remember that", "please remember that", "remember"] {
+        if let Some(rest) = t.strip_prefix(&format!("{prefix} ")) {
+            let rest = rest.trim();
+            // "remember to call mum at 5" is a reminder, not a fact: the brain makes it a
+            // routine. "remember this" has nothing to keep.
+            if rest.starts_with("to ") || matches!(rest, "this" | "that" | "it") || rest.is_empty()
+            {
+                return None;
+            }
+            return Some(Command::Action(
+                Action::new("memory", "remember").param("text", rest),
+            ));
+        }
+    }
+    for prefix in ["forget that", "forget about", "forget"] {
+        if let Some(rest) = t.strip_prefix(&format!("{prefix} ")) {
+            let rest = rest.trim();
+            if rest.is_empty() || matches!(rest, "it" | "this" | "that") {
+                return None;
+            }
+            return Some(Command::Action(
+                Action::new("memory", "forget").param("words", rest),
+            ));
+        }
+    }
+
+    // ── Research reports ──
+    for (prefix, depth) in [
+        ("run deep research on", "deep"),
+        ("do deep research on", "deep"),
+        ("deep research on", "deep"),
+        ("deep research", "deep"),
+        ("do research on", "quick"),
+        ("research about", "quick"),
+        ("research on", "quick"),
+        ("research", "quick"),
+    ] {
+        if let Some(topic) = t.strip_prefix(&format!("{prefix} ")) {
+            let topic = topic.trim();
+            if topic.len() < 3 {
+                return None;
+            }
+            return Some(Command::Action(
+                Action::new("research", "start")
+                    .target(topic)
+                    .param("depth", depth),
+            ));
+        }
+    }
+
+    // ── Backups ──
+    if matches!(
+        t,
+        "back up my kayra data"
+            | "backup my kayra data"
+            | "back up my data"
+            | "backup my data"
+            | "make a backup"
+            | "back up kayra"
+            | "backup kayra"
+            | "create a backup"
+    ) {
+        return act("backup", "create");
+    }
+    if matches!(
+        t,
+        "restore my last backup"
+            | "restore the last backup"
+            | "restore my latest backup"
+            | "restore the latest backup"
+            | "restore my backup"
+            | "restore from backup"
+    ) {
+        return Some(Command::Action(
+            Action::new("backup", "restore").target("latest"),
+        ));
+    }
+    if matches!(
+        t,
+        "list my backups" | "what backups do i have" | "show my backups"
+    ) {
+        return act("backup", "list");
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn action(t: &str) -> Action {
+        match match_assistant(t) {
+            Some(Command::Action(a)) => a,
+            other => panic!("{t:?} -> {other:?}"),
+        }
+    }
+
+    #[test]
+    fn memory_phrases() {
+        let a = action("remember that my sisters name is asha");
+        assert_eq!(
+            (a.key().as_str(), a.get("text")),
+            ("memory.remember", Some("my sisters name is asha"))
+        );
+        assert_eq!(
+            action("remember i like tea").get("text"),
+            Some("i like tea")
+        );
+        assert_eq!(match_assistant("remember to call mum at 5"), None);
+        assert_eq!(match_assistant("remember this"), None);
+        assert_eq!(action("what do you remember about me").key(), "memory.list");
+        assert_eq!(
+            action("forget that i like tea").get("words"),
+            Some("i like tea")
+        );
+        assert_eq!(action("forget everything").key(), "memory.forget_all");
+        assert_eq!(match_assistant("forget it"), None);
+    }
+
+    #[test]
+    fn research_phrases() {
+        let a = action("run deep research on solid state batteries");
+        assert_eq!(
+            (a.key().as_str(), a.target.as_deref(), a.get("depth")),
+            (
+                "research.start",
+                Some("solid state batteries"),
+                Some("deep")
+            )
+        );
+        assert_eq!(
+            action("research the best budget laptops").get("depth"),
+            Some("quick")
+        );
+        assert_eq!(match_assistant("research"), None);
+    }
+
+    #[test]
+    fn backup_phrases() {
+        assert_eq!(action("back up my kayra data").key(), "backup.create");
+        let a = action("restore my last backup");
+        assert_eq!(
+            (a.key().as_str(), a.target.as_deref()),
+            ("backup.restore", Some("latest"))
+        );
+        assert_eq!(action("list my backups").key(), "backup.list");
+    }
+}

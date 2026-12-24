@@ -152,6 +152,10 @@ pub fn match_command(text: &str, assistant_alias: &str, sites: &[SiteEntry]) -> 
     if let Some(command) = crate::browser::match_browser(t) {
         return Some(command);
     }
+    // ── Kayra's memory and backups ──
+    if let Some(command) = crate::assistant::match_assistant(t) {
+        return Some(command);
+    }
 
     // ── Wi-Fi (before power, since "turn off the wifi" starts like a power phrase) ──
     if has_any(t, &["wifi", "wi-fi", "wi fi", "wireless"]) {

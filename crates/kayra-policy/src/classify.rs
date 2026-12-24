@@ -70,6 +70,7 @@ const CONFIRM_ACTIONS: &[&str] = &[
     "browser.profile_clear",
     "browser.video_subscribe",
     "learning.forget_all",
+    "memory.forget_all",
     "backup.restore",
 ];
 
@@ -331,6 +332,18 @@ pub fn classify(action: &Action) -> Verdict {
         return verdict;
     }
 
+    // Kayra opens the reports it wrote, and nothing else this way.
+    if key == "file.open_report" {
+        let path = action.target.as_deref().unwrap_or("").to_lowercase();
+        if !(path.ends_with(".html") || path.ends_with(".md")) || path.contains("..") {
+            return Verdict::new(
+                Risk::Deny,
+                "only Kayra's own reports can be opened this way",
+            );
+        }
+        return Verdict::allow();
+    }
+
     if (action.domain == "file" || action.domain == "files") && action.get("bulk").is_some() {
         return Verdict::new(Risk::Confirm, "affects many files at once");
     }
@@ -351,6 +364,17 @@ mod tests {
 
     fn a(domain: &str, verb: &str) -> Action {
         Action::new(domain, verb)
+    }
+
+    #[test]
+    fn reports_only() {
+        let open = |p: &str| classify(&a("file", "open_report").target(p)).risk;
+        assert_eq!(
+            open(r"C:\Users\me\Documents\Kayra Reports\x.html"),
+            Risk::Allow
+        );
+        assert_eq!(open(r"C:\Windows\system32\calc.exe"), Risk::Deny);
+        assert_eq!(open(r"C:\x\..\evil.html"), Risk::Deny);
     }
 
     #[test]
