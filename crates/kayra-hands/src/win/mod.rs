@@ -20,9 +20,9 @@ pub struct WinHands {
 }
 
 impl WinHands {
-    pub fn new() -> Self {
+    pub fn new(catalogue: Vec<crate::AppEntry>) -> Self {
         Self {
-            apps: apps::AppIndex::default(),
+            apps: apps::AppIndex::new(catalogue),
         }
     }
 }

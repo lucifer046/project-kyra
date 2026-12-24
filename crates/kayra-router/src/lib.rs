@@ -8,7 +8,7 @@ mod commands;
 mod lifecycle;
 mod normalize;
 
-pub use commands::Command;
+pub use commands::{Command, SiteEntry};
 pub use lifecycle::Lifecycle;
 pub use normalize::{clean, strip_fillers};
 
@@ -34,18 +34,21 @@ pub enum Route {
 #[derive(Debug, Clone)]
 pub struct Router {
     alias: String,
+    sites: Vec<SiteEntry>,
 }
 
 impl Default for Router {
     fn default() -> Self {
-        Self::new("kayra")
+        Self::new("kayra", Vec::new())
     }
 }
 
 impl Router {
-    pub fn new(alias: &str) -> Self {
+    /// `alias` is the assistant's name; `sites` come from the catalogue file.
+    pub fn new(alias: &str, sites: Vec<SiteEntry>) -> Self {
         Self {
             alias: alias.trim().to_lowercase(),
+            sites,
         }
     }
 
@@ -74,7 +77,7 @@ impl Router {
         if let Some(lc) = lifecycle::match_lifecycle(&core) {
             return Route::Lifecycle(lc);
         }
-        match commands::match_command(&core, &self.alias) {
+        match commands::match_command(&core, &self.alias, &self.sites) {
             Some(Command::Action(a)) => Route::Action(a),
             Some(Command::Undo) => Route::Undo,
             Some(Command::Clarify(q)) => Route::Clarify(q),
@@ -159,7 +162,7 @@ mod tests {
 
     #[test]
     fn renamed_assistant() {
-        let r = Router::new("Vega");
+        let r = Router::new("Vega", Vec::new());
         assert_eq!(
             r.route("vega go to sleep"),
             Route::Lifecycle(Lifecycle::Sleep)

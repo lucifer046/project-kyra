@@ -732,6 +732,7 @@ name = "kayra-router"
 version = "2.0.0-alpha.1"
 dependencies = [
  "kayra-policy",
+ "serde",
 ]
 
 [[package]]

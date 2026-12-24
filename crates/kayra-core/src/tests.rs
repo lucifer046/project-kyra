@@ -5,6 +5,7 @@ use kayra_hands::FakeHands;
 fn core_with(hands: Arc<FakeHands>) -> Core {
     Core::new(
         &Config::default(),
+        &Catalogue::built_in(),
         hands,
         Arc::new(NoBrain),
         Store::in_memory().unwrap(),

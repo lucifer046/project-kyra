@@ -1,169 +1,33 @@
-//! App names: a table of common Windows apps and fuzzy matching for everything else.
+//! App names: catalogue lookup and fuzzy matching for everything else.
 
 use nucleo_matcher::pattern::{CaseMatching, Normalization, Pattern};
 use nucleo_matcher::{Config, Matcher, Utf32Str};
+use serde::Deserialize;
 
-/// A spoken app name and how to start and recognise it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AppAlias {
-    /// Display name used in spoken replies.
-    pub display: &'static str,
+/// One app from the catalogue (`crates/kayra-core/data/catalog.toml`, plus the user's own
+/// `%APPDATA%\Kayra\catalog.toml`). Data, not code: add apps there, not here.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct AppEntry {
+    /// Spoken names, lowercase.
+    pub names: Vec<String>,
+    /// Name used in spoken replies.
+    pub display: String,
     /// What to hand to ShellExecute: an exe on PATH/App Paths, or a URI like ms-settings:.
-    pub launch: &'static str,
+    pub launch: String,
     /// Process image names (lowercase) whose windows belong to this app, for closing.
-    pub processes: &'static [&'static str],
-    /// Window-title words for apps hosted by ApplicationFrameHost (Store apps).
-    pub title: Option<&'static str>,
+    #[serde(default)]
+    pub processes: Vec<String>,
+    /// Window-title text for Store apps hosted by ApplicationFrameHost.
+    #[serde(default)]
+    pub title: Option<String>,
 }
 
-const fn app(
-    display: &'static str,
-    launch: &'static str,
-    processes: &'static [&'static str],
-    title: Option<&'static str>,
-) -> AppAlias {
-    AppAlias {
-        display,
-        launch,
-        processes,
-        title,
-    }
-}
-
-const ALIASES: &[(&[&str], AppAlias)] = &[
-    (
-        &["notepad"],
-        app("Notepad", "notepad.exe", &["notepad.exe"], None),
-    ),
-    (
-        &["calculator", "calc"],
-        app(
-            "Calculator",
-            "calc.exe",
-            &["calculatorapp.exe", "calculator.exe"],
-            Some("Calculator"),
-        ),
-    ),
-    (
-        &["paint", "ms paint", "mspaint"],
-        app("Paint", "mspaint.exe", &["mspaint.exe"], None),
-    ),
-    (
-        &["file explorer", "explorer", "files", "my files", "this pc"],
-        app("File Explorer", "explorer.exe", &[], Some("File Explorer")),
-    ),
-    (
-        &["task manager"],
-        app("Task Manager", "taskmgr.exe", &["taskmgr.exe"], None),
-    ),
-    (
-        &["settings", "windows settings", "pc settings"],
-        app(
-            "Settings",
-            "ms-settings:",
-            &["systemsettings.exe"],
-            Some("Settings"),
-        ),
-    ),
-    (
-        &["control panel"],
-        app("Control Panel", "control.exe", &[], Some("Control Panel")),
-    ),
-    (
-        &["command prompt", "cmd"],
-        app("Command Prompt", "cmd.exe", &["cmd.exe"], None),
-    ),
-    (
-        &["terminal", "windows terminal"],
-        app("Terminal", "wt.exe", &["windowsterminal.exe"], None),
-    ),
-    (
-        &["powershell"],
-        app("PowerShell", "powershell.exe", &["powershell.exe"], None),
-    ),
-    (
-        &["chrome", "google chrome", "browser"],
-        app("Chrome", "chrome.exe", &["chrome.exe"], None),
-    ),
-    (
-        &["edge", "microsoft edge"],
-        app("Edge", "msedge.exe", &["msedge.exe"], None),
-    ),
-    (
-        &["firefox", "mozilla firefox"],
-        app("Firefox", "firefox.exe", &["firefox.exe"], None),
-    ),
-    (
-        &["vs code", "vscode", "visual studio code", "code"],
-        app("VS Code", "code", &["code.exe"], None),
-    ),
-    (
-        &["word", "microsoft word", "ms word"],
-        app("Word", "winword.exe", &["winword.exe"], None),
-    ),
-    (
-        &["excel", "microsoft excel", "ms excel"],
-        app("Excel", "excel.exe", &["excel.exe"], None),
-    ),
-    (
-        &["powerpoint", "microsoft powerpoint", "ppt"],
-        app("PowerPoint", "powerpnt.exe", &["powerpnt.exe"], None),
-    ),
-    (
-        &["outlook"],
-        app("Outlook", "outlook.exe", &["outlook.exe", "olk.exe"], None),
-    ),
-    (
-        &["spotify"],
-        app("Spotify", "spotify:", &["spotify.exe"], None),
-    ),
-    (
-        &["camera"],
-        app("Camera", "microsoft.windows.camera:", &[], Some("Camera")),
-    ),
-    (
-        &["microsoft store", "store"],
-        app(
-            "Microsoft Store",
-            "ms-windows-store:",
-            &[],
-            Some("Microsoft Store"),
-        ),
-    ),
-    (
-        &["clock", "alarms", "alarm"],
-        app("Clock", "ms-clock:", &[], Some("Clock")),
-    ),
-    (
-        &["photos"],
-        app("Photos", "ms-photos:", &["photos.exe"], Some("Photos")),
-    ),
-    (
-        &["snipping tool"],
-        app(
-            "Snipping Tool",
-            "ms-screenclip:",
-            &["snippingtool.exe"],
-            Some("Snipping Tool"),
-        ),
-    ),
-    (
-        &["discord"],
-        app("Discord", "discord:", &["discord.exe"], None),
-    ),
-    (
-        &["telegram"],
-        app("Telegram", "tg:", &["telegram.exe"], None),
-    ),
-];
-
-/// The built-in entry for a spoken name, if there is one.
-pub fn resolve_alias(name: &str) -> Option<AppAlias> {
+/// The catalogue entry for a spoken name, if there is one.
+pub fn resolve_alias<'a>(name: &str, catalogue: &'a [AppEntry]) -> Option<&'a AppEntry> {
     let name = name.trim().to_lowercase();
-    ALIASES
+    catalogue
         .iter()
-        .find(|(names, _)| names.contains(&name.as_str()))
-        .map(|(_, a)| *a)
+        .find(|a| a.names.contains(&name))
 }
 
 /// The best fuzzy match for `query` among `candidates`, with its index. Exact, prefix and
@@ -225,9 +89,18 @@ mod tests {
 
     #[test]
     fn aliases() {
-        assert_eq!(resolve_alias("Calculator").unwrap().launch, "calc.exe");
-        assert_eq!(resolve_alias("vs code").unwrap().display, "VS Code");
-        assert!(resolve_alias("something else").is_none());
+        let catalogue = vec![AppEntry {
+            names: vec!["calculator".into(), "calc".into()],
+            display: "Calculator".into(),
+            launch: "calc.exe".into(),
+            processes: vec![],
+            title: Some("Calculator".into()),
+        }];
+        assert_eq!(
+            resolve_alias("Calc", &catalogue).unwrap().launch,
+            "calc.exe"
+        );
+        assert!(resolve_alias("something else", &catalogue).is_none());
     }
 
     #[test]

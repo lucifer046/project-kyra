@@ -4,7 +4,7 @@
 
 use super::util::{pcwstr, wide};
 use super::windows_ctl::{AppWindow, app_windows, post_close, short_title};
-use crate::apps::{best_match, resolve_alias};
+use crate::apps::{AppEntry, best_match, resolve_alias};
 use crate::{Outcome, UndoOp};
 use kayra_policy::ActionResult;
 use std::path::{Path, PathBuf};
@@ -47,9 +47,9 @@ struct Shortcut {
     path: PathBuf,
 }
 
-/// Start menu shortcuts, scanned once and kept.
-#[derive(Default)]
+/// The app catalogue plus Start menu shortcuts (scanned once, on first use).
 pub struct AppIndex {
+    catalogue: Vec<AppEntry>,
     shortcuts: Mutex<Option<Vec<Shortcut>>>,
 }
 
@@ -100,6 +100,13 @@ fn scan(dir: &Path, out: &mut Vec<Shortcut>, depth: u32) {
 }
 
 impl AppIndex {
+    pub fn new(catalogue: Vec<AppEntry>) -> Self {
+        Self {
+            catalogue,
+            shortcuts: Mutex::new(None),
+        }
+    }
+
     fn find_shortcut(&self, query: &str) -> Option<Shortcut> {
         let mut guard = self.shortcuts.lock().ok()?;
         let list = guard.get_or_insert_with(|| {
@@ -118,8 +125,8 @@ impl AppIndex {
         if name.is_empty() {
             return ActionResult::failed("Which app should I open?").into();
         }
-        if let Some(alias) = resolve_alias(name) {
-            if shell_open(alias.launch) {
+        if let Some(alias) = resolve_alias(name, &self.catalogue) {
+            if shell_open(&alias.launch) {
                 return ActionResult::ok(format!("Opening {}.", alias.display)).into();
             }
         }
@@ -137,16 +144,17 @@ impl AppIndex {
 
     fn windows_for(&self, name: &str) -> Vec<AppWindow> {
         let all = app_windows();
-        if let Some(alias) = resolve_alias(name) {
+        if let Some(alias) = resolve_alias(name, &self.catalogue) {
+            let title = alias.title.as_deref();
             let by_alias: Vec<AppWindow> = all
                 .iter()
                 .filter(|w| {
-                    alias.processes.contains(&w.process.as_str())
-                        || alias.title.is_some_and(|t| {
+                    alias.processes.contains(&w.process)
+                        || title.is_some_and(|t| {
                             w.process == "applicationframehost.exe" && w.title.contains(t)
                         })
                         || (alias.processes.is_empty()
-                            && alias.title.is_some_and(|t| w.title.ends_with(t)))
+                            && title.is_some_and(|t| w.title.ends_with(t)))
                 })
                 .cloned()
                 .collect();
@@ -185,8 +193,8 @@ impl AppIndex {
         if closed == 0 {
             return ActionResult::failed(format!("{name} didn't accept the close.")).into();
         }
-        let display = resolve_alias(name)
-            .map(|a| a.display.to_owned())
+        let display = resolve_alias(name, &self.catalogue)
+            .map(|a| a.display.clone())
             .unwrap_or_else(|| short_title(&first.title));
         let reopen_path = first
             .path

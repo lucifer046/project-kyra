@@ -14,32 +14,13 @@ pub enum Command {
     QuitKayra,
 }
 
-/// Websites that "open X" treats as sites rather than apps.
-const SITES: &[(&str, &str)] = &[
-    ("youtube", "https://www.youtube.com"),
-    ("google", "https://www.google.com"),
-    ("gmail", "https://mail.google.com"),
-    ("github", "https://github.com"),
-    ("whatsapp", "https://web.whatsapp.com"),
-    ("whatsapp web", "https://web.whatsapp.com"),
-    ("google calendar", "https://calendar.google.com"),
-    ("calendar", "https://calendar.google.com"),
-    ("google meet", "https://meet.google.com"),
-    ("google drive", "https://drive.google.com"),
-    ("drive", "https://drive.google.com"),
-    ("chatgpt", "https://chatgpt.com"),
-    ("claude", "https://claude.ai"),
-    ("linkedin", "https://www.linkedin.com"),
-    ("instagram", "https://www.instagram.com"),
-    ("twitter", "https://x.com"),
-    ("x", "https://x.com"),
-    ("reddit", "https://www.reddit.com"),
-    ("netflix", "https://www.netflix.com"),
-    ("amazon", "https://www.amazon.in"),
-    ("wikipedia", "https://www.wikipedia.org"),
-    ("stack overflow", "https://stackoverflow.com"),
-    ("kaggle", "https://www.kaggle.com"),
-];
+/// A website from the catalogue (`crates/kayra-core/data/catalog.toml`). Data, not code.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+pub struct SiteEntry {
+    /// Spoken names, lowercase.
+    pub names: Vec<String>,
+    pub url: String,
+}
 
 const CURRENT_WINDOW: &[&str] = &[
     "window",
@@ -66,14 +47,14 @@ fn after<'a>(text: &'a str, prefixes: &[&str]) -> Option<&'a str> {
         .find_map(|p| text.strip_prefix(&format!("{p} ")).map(str::trim))
 }
 
-fn site_url(name: &str) -> Option<String> {
+fn site_url(name: &str, sites: &[SiteEntry]) -> Option<String> {
     let name = strip_article(name);
     let name = name
         .strip_suffix(" website")
         .or_else(|| name.strip_suffix(" site"))
         .unwrap_or(name);
-    if let Some((_, url)) = SITES.iter().find(|(n, _)| *n == name) {
-        return Some((*url).to_owned());
+    if let Some(site) = sites.iter().find(|s| s.names.iter().any(|n| n == name)) {
+        return Some(site.url.clone());
     }
     // Something that looks like a domain: one word, a dot, a 2+ letter ending.
     if !name.contains(' ') {
@@ -144,7 +125,7 @@ fn has_any(text: &str, needles: &[&str]) -> bool {
 }
 
 /// Matches one cleaned, filler-free utterance against the known commands.
-pub fn match_command(text: &str, assistant_alias: &str) -> Option<Command> {
+pub fn match_command(text: &str, assistant_alias: &str, sites: &[SiteEntry]) -> Option<Command> {
     let t = text.trim();
     if t.is_empty() {
         return None;
@@ -606,7 +587,7 @@ pub fn match_command(text: &str, assistant_alias: &str) -> Option<Command> {
         if rest.is_empty() {
             return None;
         }
-        if let Some(url) = site_url(rest) {
+        if let Some(url) = site_url(rest, sites) {
             return Some(Command::Action(
                 Action::new("browser", "open_site")
                     .target(url)
@@ -637,8 +618,19 @@ pub fn match_command(text: &str, assistant_alias: &str) -> Option<Command> {
 mod tests {
     use super::*;
 
+    fn sites() -> Vec<SiteEntry> {
+        vec![SiteEntry {
+            names: vec!["youtube".into()],
+            url: "https://www.youtube.com".into(),
+        }]
+    }
+
+    fn m(text: &str) -> Option<Command> {
+        match_command(text, "kayra", &sites())
+    }
+
     fn action(text: &str) -> Action {
-        match match_command(text, "kayra") {
+        match m(text) {
             Some(Command::Action(a)) => a,
             other => panic!("{text:?} gave {other:?}"),
         }
@@ -711,18 +703,9 @@ mod tests {
         let a = action("shut down my computer");
         assert_eq!(a.key(), "system.shutdown");
         assert_eq!(a.get("power_target"), Some("computer"));
-        assert_eq!(
-            match_command("shut down the engine", "kayra"),
-            Some(Command::QuitKayra)
-        );
-        assert!(matches!(
-            match_command("restart", "kayra"),
-            Some(Command::Clarify(_))
-        ));
-        assert!(matches!(
-            match_command("shutdown the car", "kayra"),
-            Some(Command::Clarify(_))
-        ));
+        assert_eq!(m("shut down the engine"), Some(Command::QuitKayra));
+        assert!(matches!(m("restart"), Some(Command::Clarify(_))));
+        assert!(matches!(m("shutdown the car"), Some(Command::Clarify(_))));
         assert_eq!(action("restart the pc").key(), "system.restart");
         assert_eq!(action("put the computer to sleep").key(), "system.sleep");
         assert_eq!(action("sign out").key(), "system.sign_out");
@@ -738,7 +721,7 @@ mod tests {
     fn close_forms() {
         assert_eq!(action("close this window").key(), "window.close");
         assert_eq!(action("close all windows").key(), "window.close_all");
-        assert_eq!(match_command("close this tab", "kayra"), None);
+        assert_eq!(m("close this tab"), None);
     }
 
     #[test]
@@ -751,24 +734,18 @@ mod tests {
             action("open the youtube website").target.as_deref(),
             Some("https://www.youtube.com")
         );
-        assert_eq!(match_command("go to the kitchen", "kayra"), None);
+        assert_eq!(m("go to the kitchen"), None);
     }
 
     #[test]
     fn unknown_is_none() {
-        assert_eq!(
-            match_command("tell me a fun fact about space", "kayra"),
-            None
-        );
-        assert_eq!(
-            match_command("what is the capital of france", "kayra"),
-            None
-        );
+        assert_eq!(m("tell me a fun fact about space"), None);
+        assert_eq!(m("what is the capital of france"), None);
     }
 
     #[test]
     fn undo() {
-        assert_eq!(match_command("undo", "kayra"), Some(Command::Undo));
-        assert_eq!(match_command("undo that", "kayra"), Some(Command::Undo));
+        assert_eq!(m("undo"), Some(Command::Undo));
+        assert_eq!(m("undo that"), Some(Command::Undo));
     }
 }

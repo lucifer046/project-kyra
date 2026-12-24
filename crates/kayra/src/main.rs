@@ -13,21 +13,22 @@ mod doctor;
 mod tray;
 
 use anyhow::Result;
-use kayra_core::{Config, Core, Event, Paths, Source};
+use kayra_core::{Catalogue, Config, Core, Event, Paths, Source};
 use kayra_store::Store;
 use std::io::{BufRead, Write};
 use std::sync::Arc;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-fn hands() -> Arc<dyn kayra_hands::Hands> {
+fn hands(catalogue: &Catalogue) -> Arc<dyn kayra_hands::Hands> {
     #[cfg(windows)]
     {
-        Arc::from(kayra_hands::native())
+        Arc::from(kayra_hands::native(catalogue.app.clone()))
     }
     #[cfg(not(windows))]
     {
         // Development on another OS: every action is recorded, nothing touches the machine.
+        let _ = catalogue;
         Arc::new(kayra_hands::FakeHands::new())
     }
 }
@@ -55,7 +56,20 @@ fn build_core(paths: &Paths) -> Result<(Arc<Core>, Config)> {
         let _ = config.save(&paths.config_file());
     }
     let store = Store::open(&paths.database())?;
-    let core = Core::new(&config, hands(), Arc::new(kayra_brain::NoBrain), store);
+    let (catalogue, catalogue_error) = Catalogue::load(paths);
+    if let Some(e) = catalogue_error {
+        eprintln!(
+            "Your catalog.toml has a mistake, so Kayra is using the built-in apps and sites only: {e}"
+        );
+        tracing::warn!(error = %e, "catalogue");
+    }
+    let core = Core::new(
+        &config,
+        &catalogue,
+        hands(&catalogue),
+        Arc::new(kayra_brain::NoBrain),
+        store,
+    );
     Ok((Arc::new(core), config))
 }
 

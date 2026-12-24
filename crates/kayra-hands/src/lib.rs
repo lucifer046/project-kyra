@@ -12,7 +12,7 @@ mod fake;
 #[cfg(windows)]
 mod win;
 
-pub use apps::{AppAlias, best_match, resolve_alias};
+pub use apps::{AppEntry, best_match, resolve_alias};
 pub use fake::FakeHands;
 
 use kayra_policy::{Action, ActionResult};
@@ -107,8 +107,8 @@ pub trait Hands: Send + Sync {
     fn undo(&self, op: &UndoOp) -> ActionResult;
 }
 
-/// The real Windows hands.
+/// The real Windows hands, using `catalogue` for known app names.
 #[cfg(windows)]
-pub fn native() -> Box<dyn Hands> {
-    Box::new(win::WinHands::new())
+pub fn native(catalogue: Vec<AppEntry>) -> Box<dyn Hands> {
+    Box::new(win::WinHands::new(catalogue))
 }

@@ -5,10 +5,12 @@
 //! Anything the router doesn't know goes to the brain. The core emits [`Event`]s on a
 //! broadcast bus; the tray, the console, the UI and (from milestone 3) the voice read them.
 
+mod catalog;
 mod config;
 mod events;
 mod timers;
 
+pub use catalog::Catalogue;
 pub use config::{Config, Hotkeys, Paths};
 pub use events::{Event, State};
 pub use timers::{Timers, spoken_duration};
@@ -99,13 +101,14 @@ fn confirmation_prompt(action: &Action, reason: &str) -> String {
 impl Core {
     pub fn new(
         config: &Config,
+        catalogue: &Catalogue,
         hands: Arc<dyn Hands>,
         brain: Arc<dyn Brain>,
         store: Store,
     ) -> Self {
         let (bus, _) = broadcast::channel(256);
         Self {
-            router: Router::new(&config.assistant_name),
+            router: Router::new(&config.assistant_name, catalogue.site.clone()),
             hands,
             brain,
             store: Mutex::new(store),

@@ -1,0 +1,254 @@
+# Kayra's built-in catalogue of apps and websites.
+#
+# This is data, not code: the router and the hands read it at start-up. To add or change an
+# entry on your PC without rebuilding, create %APPDATA%\Kayra\catalog.toml with the same
+# shape. Your entries are checked first, so they override these.
+#
+# Anything not listed here still works: apps are found by fuzzy-matching the Start menu, and
+# anything the router doesn't understand goes to Claude, which can call open_app/open_website.
+#
+# [[app]]
+#   names     = spoken names, lowercase
+#   display   = name used in replies
+#   launch    = what Windows opens: an exe on PATH/App Paths, or a URI like ms-settings:
+#   processes = exe names (lowercase) whose windows belong to this app, used to close it
+#   title     = window title text, for Store apps hosted by ApplicationFrameHost
+# [[site]]
+#   names = spoken names, lowercase
+#   url   = https address
+
+[[app]]
+names = ["notepad"]
+display = "Notepad"
+launch = "notepad.exe"
+processes = ["notepad.exe"]
+
+[[app]]
+names = ["calculator", "calc"]
+display = "Calculator"
+launch = "calc.exe"
+processes = ["calculatorapp.exe", "calculator.exe"]
+title = "Calculator"
+
+[[app]]
+names = ["paint", "ms paint", "mspaint"]
+display = "Paint"
+launch = "mspaint.exe"
+processes = ["mspaint.exe"]
+
+[[app]]
+names = ["file explorer", "explorer", "files", "my files", "this pc"]
+display = "File Explorer"
+launch = "explorer.exe"
+title = "File Explorer"
+
+[[app]]
+names = ["task manager"]
+display = "Task Manager"
+launch = "taskmgr.exe"
+processes = ["taskmgr.exe"]
+
+[[app]]
+names = ["settings", "windows settings", "pc settings"]
+display = "Settings"
+launch = "ms-settings:"
+processes = ["systemsettings.exe"]
+title = "Settings"
+
+[[app]]
+names = ["control panel"]
+display = "Control Panel"
+launch = "control.exe"
+title = "Control Panel"
+
+[[app]]
+names = ["command prompt", "cmd"]
+display = "Command Prompt"
+launch = "cmd.exe"
+processes = ["cmd.exe"]
+
+[[app]]
+names = ["terminal", "windows terminal"]
+display = "Terminal"
+launch = "wt.exe"
+processes = ["windowsterminal.exe"]
+
+[[app]]
+names = ["powershell"]
+display = "PowerShell"
+launch = "powershell.exe"
+processes = ["powershell.exe"]
+
+[[app]]
+names = ["chrome", "google chrome", "browser"]
+display = "Chrome"
+launch = "chrome.exe"
+processes = ["chrome.exe"]
+
+[[app]]
+names = ["edge", "microsoft edge"]
+display = "Edge"
+launch = "msedge.exe"
+processes = ["msedge.exe"]
+
+[[app]]
+names = ["firefox", "mozilla firefox"]
+display = "Firefox"
+launch = "firefox.exe"
+processes = ["firefox.exe"]
+
+[[app]]
+names = ["vs code", "vscode", "visual studio code", "code"]
+display = "VS Code"
+launch = "code"
+processes = ["code.exe"]
+
+[[app]]
+names = ["word", "microsoft word", "ms word"]
+display = "Word"
+launch = "winword.exe"
+processes = ["winword.exe"]
+
+[[app]]
+names = ["excel", "microsoft excel", "ms excel"]
+display = "Excel"
+launch = "excel.exe"
+processes = ["excel.exe"]
+
+[[app]]
+names = ["powerpoint", "microsoft powerpoint", "ppt"]
+display = "PowerPoint"
+launch = "powerpnt.exe"
+processes = ["powerpnt.exe"]
+
+[[app]]
+names = ["outlook"]
+display = "Outlook"
+launch = "outlook.exe"
+processes = ["outlook.exe", "olk.exe"]
+
+[[app]]
+names = ["spotify"]
+display = "Spotify"
+launch = "spotify:"
+processes = ["spotify.exe"]
+
+[[app]]
+names = ["camera"]
+display = "Camera"
+launch = "microsoft.windows.camera:"
+title = "Camera"
+
+[[app]]
+names = ["microsoft store", "store"]
+display = "Microsoft Store"
+launch = "ms-windows-store:"
+title = "Microsoft Store"
+
+[[app]]
+names = ["clock", "alarms", "alarm"]
+display = "Clock"
+launch = "ms-clock:"
+title = "Clock"
+
+[[app]]
+names = ["photos"]
+display = "Photos"
+launch = "ms-photos:"
+processes = ["photos.exe"]
+title = "Photos"
+
+[[app]]
+names = ["snipping tool"]
+display = "Snipping Tool"
+launch = "ms-screenclip:"
+processes = ["snippingtool.exe"]
+title = "Snipping Tool"
+
+[[app]]
+names = ["discord"]
+display = "Discord"
+launch = "discord:"
+processes = ["discord.exe"]
+
+[[app]]
+names = ["telegram"]
+display = "Telegram"
+launch = "tg:"
+processes = ["telegram.exe"]
+
+[[site]]
+names = ["youtube"]
+url = "https://www.youtube.com"
+
+[[site]]
+names = ["google"]
+url = "https://www.google.com"
+
+[[site]]
+names = ["gmail"]
+url = "https://mail.google.com"
+
+[[site]]
+names = ["github"]
+url = "https://github.com"
+
+[[site]]
+names = ["whatsapp", "whatsapp web"]
+url = "https://web.whatsapp.com"
+
+[[site]]
+names = ["google calendar", "calendar"]
+url = "https://calendar.google.com"
+
+[[site]]
+names = ["google meet"]
+url = "https://meet.google.com"
+
+[[site]]
+names = ["google drive", "drive"]
+url = "https://drive.google.com"
+
+[[site]]
+names = ["chatgpt"]
+url = "https://chatgpt.com"
+
+[[site]]
+names = ["claude"]
+url = "https://claude.ai"
+
+[[site]]
+names = ["linkedin"]
+url = "https://www.linkedin.com"
+
+[[site]]
+names = ["instagram"]
+url = "https://www.instagram.com"
+
+[[site]]
+names = ["twitter", "x"]
+url = "https://x.com"
+
+[[site]]
+names = ["reddit"]
+url = "https://www.reddit.com"
+
+[[site]]
+names = ["netflix"]
+url = "https://www.netflix.com"
+
+[[site]]
+names = ["amazon"]
+url = "https://www.amazon.in"
+
+[[site]]
+names = ["wikipedia"]
+url = "https://www.wikipedia.org"
+
+[[site]]
+names = ["stack overflow"]
+url = "https://stackoverflow.com"
+
+[[site]]
+names = ["kaggle"]
+url = "https://www.kaggle.com"
