@@ -22,7 +22,10 @@ pub struct AuditRing {
 
 impl AuditRing {
     pub fn new(capacity: usize) -> Self {
-        Self { capacity: capacity.max(1), entries: VecDeque::with_capacity(capacity.max(1)) }
+        Self {
+            capacity: capacity.max(1),
+            entries: VecDeque::with_capacity(capacity.max(1)),
+        }
     }
 
     pub fn push(&mut self, entry: AuditEntry) {

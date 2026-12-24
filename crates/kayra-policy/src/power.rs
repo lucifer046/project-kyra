@@ -25,13 +25,28 @@ impl PowerTarget {
 
 /// Words that unambiguously name the machine. "system" is deliberately absent.
 const COMPUTER_WORDS: &[&str] = &[
-    "computer", "pc", "laptop", "desktop", "machine", "windows", "notebook", "workstation",
+    "computer",
+    "pc",
+    "laptop",
+    "desktop",
+    "machine",
+    "windows",
+    "notebook",
+    "workstation",
     "device",
 ];
 
 /// Words that name Kayra. A power request naming one of these must never touch the machine.
 const KAYRA_WORDS: &[&str] = &[
-    "kayra", "engine", "assistant", "yourself", "you", "program", "app", "application", "bot",
+    "kayra",
+    "engine",
+    "assistant",
+    "yourself",
+    "you",
+    "program",
+    "app",
+    "application",
+    "bot",
 ];
 
 /// Whole-word resolution. Naming both is ambiguous too ("shut down Kayra and the computer").
@@ -63,23 +78,38 @@ mod tests {
 
     #[test]
     fn engine_car_is_not_the_computer() {
-        assert_eq!(resolve_power_target("shutdown the engine car", "kayra"), PowerTarget::Kayra);
+        assert_eq!(
+            resolve_power_target("shutdown the engine car", "kayra"),
+            PowerTarget::Kayra
+        );
     }
 
     #[test]
     fn computer_is_named() {
-        assert_eq!(resolve_power_target("shut down my computer", "kayra"), PowerTarget::Computer);
-        assert_eq!(resolve_power_target("restart the PC", "kayra"), PowerTarget::Computer);
+        assert_eq!(
+            resolve_power_target("shut down my computer", "kayra"),
+            PowerTarget::Computer
+        );
+        assert_eq!(
+            resolve_power_target("restart the PC", "kayra"),
+            PowerTarget::Computer
+        );
     }
 
     #[test]
     fn whole_words_only() {
-        assert_eq!(resolve_power_target("shut down the pcap capture", "kayra"), PowerTarget::Ambiguous);
+        assert_eq!(
+            resolve_power_target("shut down the pcap capture", "kayra"),
+            PowerTarget::Ambiguous
+        );
     }
 
     #[test]
     fn both_or_neither_is_ambiguous() {
-        assert_eq!(resolve_power_target("shut down", "kayra"), PowerTarget::Ambiguous);
+        assert_eq!(
+            resolve_power_target("shut down", "kayra"),
+            PowerTarget::Ambiguous
+        );
         assert_eq!(
             resolve_power_target("shut down kayra and the computer", "kayra"),
             PowerTarget::Ambiguous
@@ -88,6 +118,9 @@ mod tests {
 
     #[test]
     fn alias_counts_as_kayra() {
-        assert_eq!(resolve_power_target("shut down vega", "Vega"), PowerTarget::Kayra);
+        assert_eq!(
+            resolve_power_target("shut down vega", "Vega"),
+            PowerTarget::Kayra
+        );
     }
 }

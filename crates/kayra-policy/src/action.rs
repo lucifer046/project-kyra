@@ -56,7 +56,11 @@ impl Action {
     /// Stable identity of this exact action. A confirmation is bound to it, so a "yes" to
     /// "delete the build folder" can never run "delete Documents".
     pub fn fingerprint(&self) -> String {
-        let params: Vec<String> = self.params.iter().map(|(k, v)| format!("{k}={v}")).collect();
+        let params: Vec<String> = self
+            .params
+            .iter()
+            .map(|(k, v)| format!("{k}={v}"))
+            .collect();
         format!(
             "{}|{}|{}",
             self.key(),
@@ -100,22 +104,40 @@ pub struct ActionResult {
 
 impl ActionResult {
     pub fn ok(message: impl Into<String>) -> Self {
-        Self { status: Status::Ok, message: message.into() }
+        Self {
+            status: Status::Ok,
+            message: message.into(),
+        }
     }
     pub fn failed(message: impl Into<String>) -> Self {
-        Self { status: Status::Failed, message: message.into() }
+        Self {
+            status: Status::Failed,
+            message: message.into(),
+        }
     }
     pub fn not_found(message: impl Into<String>) -> Self {
-        Self { status: Status::NotFound, message: message.into() }
+        Self {
+            status: Status::NotFound,
+            message: message.into(),
+        }
     }
     pub fn ambiguous(message: impl Into<String>) -> Self {
-        Self { status: Status::Ambiguous, message: message.into() }
+        Self {
+            status: Status::Ambiguous,
+            message: message.into(),
+        }
     }
     pub fn blocked(message: impl Into<String>) -> Self {
-        Self { status: Status::Blocked, message: message.into() }
+        Self {
+            status: Status::Blocked,
+            message: message.into(),
+        }
     }
     pub fn unsupported(message: impl Into<String>) -> Self {
-        Self { status: Status::Unsupported, message: message.into() }
+        Self {
+            status: Status::Unsupported,
+            message: message.into(),
+        }
     }
     pub fn is_ok(&self) -> bool {
         self.status == Status::Ok

@@ -34,7 +34,12 @@ impl Confirmations {
         self.request_at(action, prompt, Instant::now())
     }
 
-    pub fn request_at(&mut self, action: Action, prompt: impl Into<String>, now: Instant) -> String {
+    pub fn request_at(
+        &mut self,
+        action: Action,
+        prompt: impl Into<String>,
+        now: Instant,
+    ) -> String {
         let prompt = prompt.into();
         self.pending = Some(Pending {
             fingerprint: action.fingerprint(),
@@ -85,12 +90,43 @@ pub enum ConfirmReply {
 }
 
 const AFFIRMATIVE: &[&str] = &[
-    "yes", "yeah", "yep", "yup", "sure", "ok", "okay", "do it", "go ahead", "proceed", "confirm",
-    "confirmed", "affirmative", "please do", "yes please", "yes do it", "haan", "ha", "हाँ", "हां",
+    "yes",
+    "yeah",
+    "yep",
+    "yup",
+    "sure",
+    "ok",
+    "okay",
+    "do it",
+    "go ahead",
+    "proceed",
+    "confirm",
+    "confirmed",
+    "affirmative",
+    "please do",
+    "yes please",
+    "yes do it",
+    "haan",
+    "ha",
+    "हाँ",
+    "हां",
 ];
 const NEGATIVE: &[&str] = &[
-    "no", "nope", "nah", "cancel", "stop that", "dont", "do not", "never mind", "nevermind",
-    "forget it", "abort", "negative", "no thanks", "nahi", "नहीं",
+    "no",
+    "nope",
+    "nah",
+    "cancel",
+    "stop that",
+    "dont",
+    "do not",
+    "never mind",
+    "nevermind",
+    "forget it",
+    "abort",
+    "negative",
+    "no thanks",
+    "nahi",
+    "नहीं",
 ];
 
 /// Exact match on the cleaned utterance, never a substring test: "yes, and also open chrome"

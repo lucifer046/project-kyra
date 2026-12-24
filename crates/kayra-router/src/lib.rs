@@ -44,7 +44,9 @@ impl Default for Router {
 
 impl Router {
     pub fn new(alias: &str) -> Self {
-        Self { alias: alias.trim().to_lowercase() }
+        Self {
+            alias: alias.trim().to_lowercase(),
+        }
     }
 
     pub fn route(&self, text: &str) -> Route {
@@ -84,15 +86,46 @@ impl Router {
     /// Live suggestions for a typed prefix, for the command bar (milestone 4) and the console.
     pub fn suggestions(prefix: &str) -> Vec<&'static str> {
         const EXAMPLES: &[&str] = &[
-            "open notepad", "close notepad", "open youtube", "set volume to 30%", "volume up",
-            "volume down", "mute", "unmute", "set brightness to 50%", "brightness up",
-            "brightness down", "snap left", "snap right", "minimize", "maximize", "show desktop",
-            "take a screenshot", "set a timer for 1 minute", "cancel the timer", "battery status",
-            "what time is it", "system info", "lock my computer", "turn off wifi", "turn on wifi",
-            "play", "next song", "previous song", "undo", "go to sleep", "wake up", "exit",
+            "open notepad",
+            "close notepad",
+            "open youtube",
+            "set volume to 30%",
+            "volume up",
+            "volume down",
+            "mute",
+            "unmute",
+            "set brightness to 50%",
+            "brightness up",
+            "brightness down",
+            "snap left",
+            "snap right",
+            "minimize",
+            "maximize",
+            "show desktop",
+            "take a screenshot",
+            "set a timer for 1 minute",
+            "cancel the timer",
+            "battery status",
+            "what time is it",
+            "system info",
+            "lock my computer",
+            "turn off wifi",
+            "turn on wifi",
+            "play",
+            "next song",
+            "previous song",
+            "undo",
+            "go to sleep",
+            "wake up",
+            "exit",
         ];
         let p = clean(prefix);
-        EXAMPLES.iter().copied().filter(|e| e.contains(p.as_str())).take(8).collect()
+        EXAMPLES
+            .iter()
+            .copied()
+            .filter(|e| e.contains(p.as_str()))
+            .take(8)
+            .collect()
     }
 }
 
@@ -103,19 +136,34 @@ mod tests {
     #[test]
     fn full_sentences() {
         let r = Router::default();
-        assert_eq!(r.route("Kayra, could you open Notepad for me?"), Route::Action(Action::new("app", "open").target("notepad")));
-        assert_eq!(r.route("Hey Kayra, go to sleep."), Route::Lifecycle(Lifecycle::Sleep));
+        assert_eq!(
+            r.route("Kayra, could you open Notepad for me?"),
+            Route::Action(Action::new("app", "open").target("notepad"))
+        );
+        assert_eq!(
+            r.route("Hey Kayra, go to sleep."),
+            Route::Lifecycle(Lifecycle::Sleep)
+        );
         assert_eq!(r.route("Stop!"), Route::Lifecycle(Lifecycle::Interrupt));
         assert_eq!(r.route("  "), Route::Empty);
         assert_eq!(r.route("Hey Kayra"), Route::Empty);
-        assert_eq!(r.route("Tell me a fun fact about space."), Route::Brain("tell me a fun fact about space".into()));
-        assert_eq!(r.route("Set volume to 30%."), Route::Action(Action::new("media", "set_volume").param("level", "30")));
+        assert_eq!(
+            r.route("Tell me a fun fact about space."),
+            Route::Brain("tell me a fun fact about space".into())
+        );
+        assert_eq!(
+            r.route("Set volume to 30%."),
+            Route::Action(Action::new("media", "set_volume").param("level", "30"))
+        );
     }
 
     #[test]
     fn renamed_assistant() {
         let r = Router::new("Vega");
-        assert_eq!(r.route("vega go to sleep"), Route::Lifecycle(Lifecycle::Sleep));
+        assert_eq!(
+            r.route("vega go to sleep"),
+            Route::Lifecycle(Lifecycle::Sleep)
+        );
         assert_eq!(r.route("shut down vega"), Route::Lifecycle(Lifecycle::Quit));
     }
 

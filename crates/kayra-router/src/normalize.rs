@@ -25,12 +25,39 @@ pub fn clean(text: &str) -> String {
 }
 
 const LEADING_FILLERS: &[&str] = &[
-    "hey kayra", "ok kayra", "okay kayra", "hi kayra", "kayra", "hey", "okay", "ok", "so",
-    "please", "can you", "could you", "would you", "will you", "i want you to", "i need you to",
-    "i want to", "lets", "let us", "go ahead and", "just", "now",
+    "hey kayra",
+    "ok kayra",
+    "okay kayra",
+    "hi kayra",
+    "kayra",
+    "hey",
+    "okay",
+    "ok",
+    "so",
+    "please",
+    "can you",
+    "could you",
+    "would you",
+    "will you",
+    "i want you to",
+    "i need you to",
+    "i want to",
+    "lets",
+    "let us",
+    "go ahead and",
+    "just",
+    "now",
 ];
 
-const TRAILING_FILLERS: &[&str] = &["please", "for me", "now", "kayra", "right now", "thanks", "thank you"];
+const TRAILING_FILLERS: &[&str] = &[
+    "please",
+    "for me",
+    "now",
+    "kayra",
+    "right now",
+    "thanks",
+    "thank you",
+];
 
 /// Strips politeness and the wake word from both ends: "Kayra, could you please open
 /// notepad for me" -> "open notepad".
@@ -80,18 +107,40 @@ pub fn parse_number(words: &[&str]) -> Option<(u32, usize)> {
     }
     let unit = |w: &str| -> Option<u32> {
         Some(match w {
-            "zero" => 0, "a" | "an" | "one" => 1, "two" => 2, "three" => 3, "four" => 4,
-            "five" => 5, "six" => 6, "seven" => 7, "eight" => 8, "nine" => 9, "ten" => 10,
-            "eleven" => 11, "twelve" => 12, "thirteen" => 13, "fourteen" => 14, "fifteen" => 15,
-            "sixteen" => 16, "seventeen" => 17, "eighteen" => 18, "nineteen" => 19,
+            "zero" => 0,
+            "a" | "an" | "one" => 1,
+            "two" => 2,
+            "three" => 3,
+            "four" => 4,
+            "five" => 5,
+            "six" => 6,
+            "seven" => 7,
+            "eight" => 8,
+            "nine" => 9,
+            "ten" => 10,
+            "eleven" => 11,
+            "twelve" => 12,
+            "thirteen" => 13,
+            "fourteen" => 14,
+            "fifteen" => 15,
+            "sixteen" => 16,
+            "seventeen" => 17,
+            "eighteen" => 18,
+            "nineteen" => 19,
             "half" => 0,
             _ => return None,
         })
     };
     let tens = |w: &str| -> Option<u32> {
         Some(match w {
-            "twenty" => 20, "thirty" => 30, "forty" => 40, "fifty" => 50, "sixty" => 60,
-            "seventy" => 70, "eighty" => 80, "ninety" => 90,
+            "twenty" => 20,
+            "thirty" => 30,
+            "forty" => 40,
+            "fifty" => 50,
+            "sixty" => 60,
+            "seventy" => 70,
+            "eighty" => 80,
+            "ninety" => 90,
             _ => return None,
         })
     };
@@ -99,7 +148,11 @@ pub fn parse_number(words: &[&str]) -> Option<(u32, usize)> {
         return Some((100, if first == "hundred" { 1 } else { 2 }));
     }
     if let Some(t) = tens(first) {
-        if let Some(u) = words.get(1).and_then(|w| unit(w)).filter(|u| (1..10).contains(u)) {
+        if let Some(u) = words
+            .get(1)
+            .and_then(|w| unit(w))
+            .filter(|u| (1..10).contains(u))
+        {
             return Some((t + u, 2));
         }
         return Some((t, 1));
@@ -123,7 +176,10 @@ mod tests {
 
     #[test]
     fn fillers() {
-        assert_eq!(strip_fillers("kayra could you please open notepad for me"), "open notepad");
+        assert_eq!(
+            strip_fillers("kayra could you please open notepad for me"),
+            "open notepad"
+        );
         assert_eq!(strip_fillers("hey kayra"), "");
     }
 

@@ -1,0 +1,65 @@
+use crate::{Hands, Outcome, UndoOp};
+use kayra_policy::{Action, ActionResult};
+use std::sync::Mutex;
+
+/// Records every action and undo, and simulates volume so undo can be tested. Used by the
+/// core's tests and by non-Windows builds.
+#[derive(Debug, Default)]
+pub struct FakeHands {
+    pub log: Mutex<Vec<String>>,
+    volume: Mutex<u32>,
+}
+
+impl FakeHands {
+    pub fn new() -> Self {
+        Self {
+            log: Mutex::new(Vec::new()),
+            volume: Mutex::new(50),
+        }
+    }
+
+    pub fn volume(&self) -> u32 {
+        *self.volume.lock().expect("fake volume")
+    }
+
+    pub fn entries(&self) -> Vec<String> {
+        self.log.lock().expect("fake log").clone()
+    }
+}
+
+impl Hands for FakeHands {
+    fn execute(&self, action: &Action) -> Outcome {
+        self.log.lock().expect("fake log").push(action.to_string());
+        match action.key().as_str() {
+            "media.set_volume" => {
+                let new: u32 = action
+                    .get("level")
+                    .and_then(|l| l.parse().ok())
+                    .unwrap_or(0);
+                let mut v = self.volume.lock().expect("fake volume");
+                let old = *v;
+                *v = new;
+                Outcome::undoable(
+                    ActionResult::ok(format!("Volume set to {new} percent.")),
+                    UndoOp::SetVolume { level: old },
+                )
+            }
+            "app.open" => Outcome::done(ActionResult::ok(format!(
+                "Opening {}.",
+                action.target.as_deref().unwrap_or("it")
+            ))),
+            _ => Outcome::done(ActionResult::ok("Done.")),
+        }
+    }
+
+    fn undo(&self, op: &UndoOp) -> ActionResult {
+        self.log
+            .lock()
+            .expect("fake log")
+            .push(format!("undo {op:?}"));
+        if let UndoOp::SetVolume { level } = op {
+            *self.volume.lock().expect("fake volume") = *level;
+        }
+        ActionResult::ok(format!("Done, {}.", op.describe()))
+    }
+}

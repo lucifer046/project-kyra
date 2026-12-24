@@ -9,28 +9,95 @@ use crate::classify::{Risk, Verdict};
 const SHELL_METACHARS: &[&str] = &["&", "|", ";", "`", "$(", ">", "<", "\n", "\r"];
 
 const DENY_EXECUTABLES: &[&str] = &[
-    "format", "diskpart", "fdisk", "mkfs", "dd", "cipher", "vssadmin", "wbadmin", "bcdedit",
-    "reg", "regedit", "sc", "netsh", "bcdboot", "attrib", "takeown", "icacls", "cacls",
-    "schtasks", "at", "wmic", "rundll32", "mshta", "regsvr32", "certutil", "powershell", "pwsh",
-    "cmd", "wscript", "cscript", "bash", "sh", "wsl",
+    "format",
+    "diskpart",
+    "fdisk",
+    "mkfs",
+    "dd",
+    "cipher",
+    "vssadmin",
+    "wbadmin",
+    "bcdedit",
+    "reg",
+    "regedit",
+    "sc",
+    "netsh",
+    "bcdboot",
+    "attrib",
+    "takeown",
+    "icacls",
+    "cacls",
+    "schtasks",
+    "at",
+    "wmic",
+    "rundll32",
+    "mshta",
+    "regsvr32",
+    "certutil",
+    "powershell",
+    "pwsh",
+    "cmd",
+    "wscript",
+    "cscript",
+    "bash",
+    "sh",
+    "wsl",
 ];
 
 const PROCESS_KILLERS: &[&str] = &["taskkill", "tskill", "pskill", "killall", "pkill", "kill"];
 
 const DELETE_EXECUTABLES: &[&str] = &["del", "erase", "rd", "rmdir", "rm", "remove-item", "ri"];
-const RECURSIVE_FLAGS: &[&str] = &["/s", "/q", "-r", "-rf", "-fr", "-recurse", "--recursive", "-force"];
+const RECURSIVE_FLAGS: &[&str] = &[
+    "/s",
+    "/q",
+    "-r",
+    "-rf",
+    "-fr",
+    "-recurse",
+    "--recursive",
+    "-force",
+];
 
 const ALLOW_EXECUTABLES: &[&str] = &[
-    "echo", "whoami", "hostname", "date", "time", "ver", "cd", "ipconfig", "ping", "tracert",
-    "nslookup", "systeminfo", "tasklist", "git", "python", "pip", "node", "npm", "where", "dir",
+    "echo",
+    "whoami",
+    "hostname",
+    "date",
+    "time",
+    "ver",
+    "cd",
+    "ipconfig",
+    "ping",
+    "tracert",
+    "nslookup",
+    "systeminfo",
+    "tasklist",
+    "git",
+    "python",
+    "pip",
+    "node",
+    "npm",
+    "where",
+    "dir",
     "type",
 ];
 
-const INTERPRETERS: &[&str] = &["python", "python3", "node", "pip", "pip3", "npm", "perl", "ruby", "lua"];
+const INTERPRETERS: &[&str] = &[
+    "python", "python3", "node", "pip", "pip3", "npm", "perl", "ruby", "lua",
+];
 const INLINE_CODE_FLAGS: &[&str] = &["-c", "-e", "-m", "--eval", "-p", "--print", "-x", "--exec"];
 const GIT_READ_ONLY: &[&str] = &[
-    "status", "log", "diff", "show", "branch", "remote", "--version", "blame", "shortlog",
-    "describe", "tag",
+    "status",
+    "log",
+    "diff",
+    "show",
+    "branch",
+    "remote",
+    "--version",
+    "blame",
+    "shortlog",
+    "describe",
+    "tag",
 ];
 
 /// Inside these trees nothing is ever a legitimate delete target.
@@ -49,8 +116,15 @@ const PROTECTED_TREES: &[&str] = &[
 const PROTECTED_EXACT: &[&str] = &["c:", "c:\\users"];
 
 const PROTECTED_ENV: &[&str] = &[
-    "%systemroot%", "%windir%", "%programfiles%", "%programdata%", "%userprofile%",
-    "$env:systemroot", "$env:windir", "$env:userprofile", "~",
+    "%systemroot%",
+    "%windir%",
+    "%programfiles%",
+    "%programdata%",
+    "%userprofile%",
+    "$env:systemroot",
+    "$env:windir",
+    "$env:userprofile",
+    "~",
 ];
 
 /// Splits like a Windows command line: whitespace separates, double quotes group.
@@ -100,7 +174,12 @@ fn stem(executable: &str) -> String {
 
 /// Collapses `.` and `..`, normalises separators and case. Returns "" for a drive root.
 fn normalise(path: &str) -> String {
-    let lowered = path.trim().trim_matches('"').trim_matches('\'').replace('/', "\\").to_lowercase();
+    let lowered = path
+        .trim()
+        .trim_matches('"')
+        .trim_matches('\'')
+        .replace('/', "\\")
+        .to_lowercase();
     let mut parts: Vec<&str> = Vec::new();
     for part in lowered.split('\\') {
         match part {
@@ -165,7 +244,10 @@ pub fn classify_shell(command: &str) -> Verdict {
     }
     // 1. Shell syntax (chaining, piping, redirection) defeats every later check.
     if SHELL_METACHARS.iter().any(|m| text.contains(m)) {
-        return Verdict::new(Risk::Deny, "chained or redirected shell syntax is not permitted");
+        return Verdict::new(
+            Risk::Deny,
+            "chained or redirected shell syntax is not permitted",
+        );
     }
     let Some(argv) = split_args(text) else {
         return Verdict::new(Risk::Deny, "the command could not be parsed safely");
@@ -179,18 +261,31 @@ pub fn classify_shell(command: &str) -> Verdict {
 
     // 2. Programs with no legitimate voice-driven use, including nested interpreters.
     if DENY_EXECUTABLES.contains(&stem.as_str()) || stem.starts_with("mkfs.") {
-        return Verdict::new(Risk::Deny, format!("'{stem}' can damage the system and is not allowed this way"));
+        return Verdict::new(
+            Risk::Deny,
+            format!("'{stem}' can damage the system and is not allowed this way"),
+        );
     }
     // 3. Closing programs has a target-resolved handler; name-wide sweeps kill the wrong windows.
     if PROCESS_KILLERS.contains(&stem.as_str()) {
-        return Verdict::new(Risk::Deny, "closing programs by name can kill unrelated windows; ask me to close the specific app instead");
+        return Verdict::new(
+            Risk::Deny,
+            "closing programs by name can kill unrelated windows; ask me to close the specific app instead",
+        );
     }
     // 4. Deletes, judged by scope.
     if DELETE_EXECUTABLES.contains(&stem.as_str()) {
-        let recursive = lowered.iter().any(|a| RECURSIVE_FLAGS.contains(&a.as_str()));
+        let recursive = lowered
+            .iter()
+            .any(|a| RECURSIVE_FLAGS.contains(&a.as_str()));
         let targets: Vec<&String> = args
             .iter()
-            .filter(|a| !a.starts_with('-') && !(a.starts_with('/') && a.len() <= 5 && a[1..].chars().all(|c| c.is_ascii_alphabetic())))
+            .filter(|a| {
+                !a.starts_with('-')
+                    && !(a.starts_with('/')
+                        && a.len() <= 5
+                        && a[1..].chars().all(|c| c.is_ascii_alphabetic()))
+            })
             .collect();
         for t in &targets {
             if is_protected_path(t) {
@@ -201,10 +296,16 @@ pub fn classify_shell(command: &str) -> Verdict {
             }
         }
         if targets.is_empty() {
-            return Verdict::new(Risk::Deny, "a delete with no explicit target is not permitted");
+            return Verdict::new(
+                Risk::Deny,
+                "a delete with no explicit target is not permitted",
+            );
         }
         if recursive {
-            return Verdict::new(Risk::Confirm, "this deletes a folder and everything inside it");
+            return Verdict::new(
+                Risk::Confirm,
+                "this deletes a folder and everything inside it",
+            );
         }
         return Verdict::new(Risk::Confirm, "this deletes files");
     }
@@ -218,17 +319,34 @@ pub fn classify_shell(command: &str) -> Verdict {
         return Verdict::new(Risk::Deny, "raw disk access is not permitted");
     }
     // 7. Read-only utilities run directly; interpreters and git only in their read-only forms.
-    if INTERPRETERS.contains(&stem.as_str()) && lowered.iter().any(|a| INLINE_CODE_FLAGS.contains(&a.as_str())) {
-        return Verdict::new(Risk::Confirm, format!("'{stem}' with inline code can do anything"));
+    if INTERPRETERS.contains(&stem.as_str())
+        && lowered
+            .iter()
+            .any(|a| INLINE_CODE_FLAGS.contains(&a.as_str()))
+    {
+        return Verdict::new(
+            Risk::Confirm,
+            format!("'{stem}' with inline code can do anything"),
+        );
     }
-    if stem == "git" && lowered.first().is_none_or(|a| !GIT_READ_ONLY.contains(&a.as_str())) {
-        return Verdict::new(Risk::Confirm, "that git command can change or discard your work");
+    if stem == "git"
+        && lowered
+            .first()
+            .is_none_or(|a| !GIT_READ_ONLY.contains(&a.as_str()))
+    {
+        return Verdict::new(
+            Risk::Confirm,
+            "that git command can change or discard your work",
+        );
     }
     if ALLOW_EXECUTABLES.contains(&stem.as_str()) {
         return Verdict::allow();
     }
     // 8. Unknown: confirm rather than guess.
-    Verdict::new(Risk::Confirm, format!("I don't recognise '{stem}', so I'd rather check first"))
+    Verdict::new(
+        Risk::Confirm,
+        format!("I don't recognise '{stem}', so I'd rather check first"),
+    )
 }
 
 #[cfg(test)]

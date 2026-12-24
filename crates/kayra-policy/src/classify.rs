@@ -29,7 +29,10 @@ pub struct Verdict {
 
 impl Verdict {
     pub(crate) fn new(risk: Risk, reason: impl Into<String>) -> Self {
-        Self { risk, reason: reason.into() }
+        Self {
+            risk,
+            reason: reason.into(),
+        }
     }
     pub(crate) fn allow() -> Self {
         Self::new(Risk::Allow, "")
@@ -83,22 +86,78 @@ const POWER_VERBS: &[&str] = &["shutdown", "restart", "sign_out", "sleep"];
 
 /// Buttons that destroy, spend or send. A click on one is confirmed.
 const RISKY_CLICK_WORDS: &[&str] = &[
-    "delete", "remove", "uninstall", "erase", "format", "wipe", "reset", "discard", "clear all",
-    "empty trash", "permanently", "send", "pay", "purchase", "buy", "order", "checkout",
-    "transfer", "confirm", "submit", "publish", "post", "sign out", "log out", "logout",
-    "shut down", "shutdown", "restart", "reboot", "factory", "overwrite", "replace all",
-    "revoke", "unsubscribe", "block", "ban", "kick",
+    "delete",
+    "remove",
+    "uninstall",
+    "erase",
+    "format",
+    "wipe",
+    "reset",
+    "discard",
+    "clear all",
+    "empty trash",
+    "permanently",
+    "send",
+    "pay",
+    "purchase",
+    "buy",
+    "order",
+    "checkout",
+    "transfer",
+    "confirm",
+    "submit",
+    "publish",
+    "post",
+    "sign out",
+    "log out",
+    "logout",
+    "shut down",
+    "shutdown",
+    "restart",
+    "reboot",
+    "factory",
+    "overwrite",
+    "replace all",
+    "revoke",
+    "unsubscribe",
+    "block",
+    "ban",
+    "kick",
 ];
 
 /// Decision D1 (2026-11-11): shopping is search and open only. Cart, checkout and pay
 /// controls are refused outright, not confirmed.
 const SHOPPING_STOP: &[&str] = &[
-    "add to cart", "add to bag", "add to basket", "add to trolley", "add to my cart",
-    "add this to cart", "add it to cart", "add item to cart", "buy now", "buy it now",
-    "buy this", "buy it", "proceed to checkout", "proceed to buy", "proceed to pay",
-    "checkout", "check out", "place order", "place your order", "place the order",
-    "place an order", "order now", "pay now", "make payment", "make a payment",
-    "go to cart", "go to my cart", "view cart", "view my cart", "one-click buy",
+    "add to cart",
+    "add to bag",
+    "add to basket",
+    "add to trolley",
+    "add to my cart",
+    "add this to cart",
+    "add it to cart",
+    "add item to cart",
+    "buy now",
+    "buy it now",
+    "buy this",
+    "buy it",
+    "proceed to checkout",
+    "proceed to buy",
+    "proceed to pay",
+    "checkout",
+    "check out",
+    "place order",
+    "place your order",
+    "place the order",
+    "place an order",
+    "order now",
+    "pay now",
+    "make payment",
+    "make a payment",
+    "go to cart",
+    "go to my cart",
+    "view cart",
+    "view my cart",
+    "one-click buy",
     "one click buy",
 ];
 
@@ -112,8 +171,14 @@ pub(crate) fn has_phrase(text: &str, phrase: &str) -> bool {
     while let Some(pos) = text[start..].find(phrase) {
         let begin = start + pos;
         let end = begin + phrase.len();
-        let before_ok = text[..begin].chars().next_back().is_none_or(|c| !c.is_alphanumeric());
-        let after_ok = text[end..].chars().next().is_none_or(|c| !c.is_alphanumeric());
+        let before_ok = text[..begin]
+            .chars()
+            .next_back()
+            .is_none_or(|c| !c.is_alphanumeric());
+        let after_ok = text[end..]
+            .chars()
+            .next()
+            .is_none_or(|c| !c.is_alphanumeric());
         if before_ok && after_ok {
             return true;
         }
@@ -126,7 +191,8 @@ pub(crate) fn has_phrase(text: &str, phrase: &str) -> bool {
 }
 
 fn is_click_on_text(action: &Action) -> bool {
-    (action.domain == "mouse" && action.verb.ends_with("_text")) || action.key() == "browser.page_click"
+    (action.domain == "mouse" && action.verb.ends_with("_text"))
+        || action.key() == "browser.page_click"
 }
 
 /// The policy verdict for a structured action.
@@ -139,7 +205,10 @@ pub fn classify(action: &Action) -> Verdict {
 
     // Shell: the verdict depends on the command, not on the fact that it is shell.
     if action.domain == "shell" {
-        let command = action.get("command").or(action.target.as_deref()).unwrap_or("");
+        let command = action
+            .get("command")
+            .or(action.target.as_deref())
+            .unwrap_or("");
         return classify_shell(command);
     }
 
@@ -151,21 +220,32 @@ pub fn classify(action: &Action) -> Verdict {
         if target != "computer" {
             return Verdict::new(
                 Risk::Deny,
-                format!("a power action needs the computer named explicitly; this one resolved to {target}"),
+                format!(
+                    "a power action needs the computer named explicitly; this one resolved to {target}"
+                ),
             );
         }
     }
 
     if CONFIRM_ACTIONS.contains(&key.as_str()) {
-        return Verdict::new(Risk::Confirm, format!("{key} is irreversible or affects the whole session"));
+        return Verdict::new(
+            Risk::Confirm,
+            format!("{key} is irreversible or affects the whole session"),
+        );
     }
 
     // Brightness near 0 can leave the display unreadable. The Python version asked for every
     // absolute brightness change; the rebuild asks only where the risk is (10% or lower).
     if key == "screen.brightness_set" {
-        let level = action.get("level").and_then(|l| l.parse::<i64>().ok()).unwrap_or(0);
+        let level = action
+            .get("level")
+            .and_then(|l| l.parse::<i64>().ok())
+            .unwrap_or(0);
         if level <= 10 {
-            return Verdict::new(Risk::Confirm, "a brightness this low can make the screen unreadable");
+            return Verdict::new(
+                Risk::Confirm,
+                "a brightness this low can make the screen unreadable",
+            );
         }
     }
 
@@ -175,7 +255,10 @@ pub fn classify(action: &Action) -> Verdict {
             return Verdict::new(Risk::Deny, SHOPPING_REFUSAL);
         }
         if RISKY_CLICK_WORDS.iter().any(|p| has_phrase(label, p)) {
-            return Verdict::new(Risk::Confirm, "that button sounds like it deletes, sends or pays for something");
+            return Verdict::new(
+                Risk::Confirm,
+                "that button sounds like it deletes, sends or pays for something",
+            );
         }
     }
 
@@ -184,7 +267,9 @@ pub fn classify(action: &Action) -> Verdict {
     }
 
     // Guessing is fine for opening a tab and unacceptable for anything that closes or deletes.
-    if action.confidence < 0.5 && ["close", "delete", "kill", "quit"].contains(&action.verb.as_str()) {
+    if action.confidence < 0.5
+        && ["close", "delete", "kill", "quit"].contains(&action.verb.as_str())
+    {
         return Verdict::new(Risk::Confirm, "the target was not confidently identified");
     }
 
@@ -201,9 +286,18 @@ mod tests {
 
     #[test]
     fn ordinary_control_is_allowed() {
-        assert_eq!(classify(&a("app", "open").target("notepad")).risk, Risk::Allow);
-        assert_eq!(classify(&a("media", "set_volume").param("level", "30")).risk, Risk::Allow);
-        assert_eq!(classify(&a("window", "snap").param("side", "left")).risk, Risk::Allow);
+        assert_eq!(
+            classify(&a("app", "open").target("notepad")).risk,
+            Risk::Allow
+        );
+        assert_eq!(
+            classify(&a("media", "set_volume").param("level", "30")).risk,
+            Risk::Allow
+        );
+        assert_eq!(
+            classify(&a("window", "snap").param("side", "left")).risk,
+            Risk::Allow
+        );
         assert_eq!(classify(&a("system", "lock")).risk, Risk::Allow);
     }
 
@@ -225,25 +319,52 @@ mod tests {
 
     #[test]
     fn risky_and_shopping_clicks() {
-        assert_eq!(classify(&a("mouse", "click_text").target("Delete account")).risk, Risk::Confirm);
-        assert_eq!(classify(&a("browser", "page_click").target("Add to Cart")).risk, Risk::Deny);
-        assert_eq!(classify(&a("mouse", "click_text").target("Settings")).risk, Risk::Allow);
+        assert_eq!(
+            classify(&a("mouse", "click_text").target("Delete account")).risk,
+            Risk::Confirm
+        );
+        assert_eq!(
+            classify(&a("browser", "page_click").target("Add to Cart")).risk,
+            Risk::Deny
+        );
+        assert_eq!(
+            classify(&a("mouse", "click_text").target("Settings")).risk,
+            Risk::Allow
+        );
         // Word boundaries: "postcard" is not "post".
-        assert_eq!(classify(&a("mouse", "click_text").target("Postcards")).risk, Risk::Allow);
+        assert_eq!(
+            classify(&a("mouse", "click_text").target("Postcards")).risk,
+            Risk::Allow
+        );
     }
 
     #[test]
     fn low_confidence_close_asks() {
-        assert_eq!(classify(&a("app", "close").target("chrome").confidence(0.3)).risk, Risk::Confirm);
-        assert_eq!(classify(&a("app", "open").target("chrome").confidence(0.3)).risk, Risk::Allow);
+        assert_eq!(
+            classify(&a("app", "close").target("chrome").confidence(0.3)).risk,
+            Risk::Confirm
+        );
+        assert_eq!(
+            classify(&a("app", "open").target("chrome").confidence(0.3)).risk,
+            Risk::Allow
+        );
     }
 
     #[test]
     fn only_very_low_brightness_asks() {
-        assert_eq!(classify(&a("screen", "brightness_set").param("level", "50")).risk, Risk::Allow);
-        assert_eq!(classify(&a("screen", "brightness_set").param("level", "5")).risk, Risk::Confirm);
+        assert_eq!(
+            classify(&a("screen", "brightness_set").param("level", "50")).risk,
+            Risk::Allow
+        );
+        assert_eq!(
+            classify(&a("screen", "brightness_set").param("level", "5")).risk,
+            Risk::Confirm
+        );
         assert_eq!(classify(&a("screen", "brightness_set")).risk, Risk::Confirm);
-        assert_eq!(classify(&a("screen", "brightness_step").param("delta", "10")).risk, Risk::Allow);
+        assert_eq!(
+            classify(&a("screen", "brightness_step").param("delta", "10")).risk,
+            Risk::Allow
+        );
     }
 
     #[test]

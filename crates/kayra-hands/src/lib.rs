@@ -1,0 +1,114 @@
+//! Kayra's hands: everything that touches the PC.
+//!
+//! [`Hands`] is the one interface the core uses. On Windows, [`native()`] returns the real
+//! implementation on Win32, Core Audio, WMI, WinRT radios and GDI. [`FakeHands`] records
+//! actions and is used by the core's tests on any platform.
+//!
+//! Hands never decide whether something is allowed; the safety gate in `kayra-policy` has
+//! already done that by the time an action arrives here.
+
+mod apps;
+mod fake;
+#[cfg(windows)]
+mod win;
+
+pub use apps::{AppAlias, best_match, resolve_alias};
+pub use fake::FakeHands;
+
+use kayra_policy::{Action, ActionResult};
+use serde::{Deserialize, Serialize};
+
+/// How to put an action back. Serializable so the undo log survives a restart.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum UndoOp {
+    /// Master volume as a 0..=100 level.
+    SetVolume {
+        level: u32,
+    },
+    SetMute {
+        muted: bool,
+    },
+    SetBrightness {
+        level: u32,
+    },
+    /// A window's earlier placement (position, size, minimised/maximised).
+    RestoreWindow {
+        hwnd: isize,
+        placement: WindowPlacement,
+    },
+    /// Reopen an app that Kayra closed.
+    Reopen {
+        name: String,
+        path: Option<String>,
+    },
+    /// Cancel a shutdown or restart during its grace period.
+    AbortShutdown,
+    SetWifi {
+        on: bool,
+    },
+}
+
+impl UndoOp {
+    /// A short spoken description: "Volume is back to 45 percent."
+    pub fn describe(&self) -> String {
+        match self {
+            UndoOp::SetVolume { level } => format!("volume back to {level} percent"),
+            UndoOp::SetMute { muted: true } => "sound muted again".into(),
+            UndoOp::SetMute { muted: false } => "sound unmuted again".into(),
+            UndoOp::SetBrightness { level } => format!("brightness back to {level} percent"),
+            UndoOp::RestoreWindow { .. } => "the window back where it was".into(),
+            UndoOp::Reopen { name, .. } => format!("{name} reopened"),
+            UndoOp::AbortShutdown => "the shutdown cancelled".into(),
+            UndoOp::SetWifi { on: true } => "Wi-Fi back on".into(),
+            UndoOp::SetWifi { on: false } => "Wi-Fi back off".into(),
+        }
+    }
+}
+
+/// A window's placement, independent of the windows crate so it can be stored.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WindowPlacement {
+    pub show_cmd: u32,
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+}
+
+/// What an executor hands back: the spoken result and, when the action can be put back, how.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Outcome {
+    pub result: ActionResult,
+    pub undo: Option<UndoOp>,
+}
+
+impl Outcome {
+    pub fn done(result: ActionResult) -> Self {
+        Self { result, undo: None }
+    }
+    pub fn undoable(result: ActionResult, undo: UndoOp) -> Self {
+        Self {
+            result,
+            undo: Some(undo),
+        }
+    }
+}
+
+impl From<ActionResult> for Outcome {
+    fn from(result: ActionResult) -> Self {
+        Outcome::done(result)
+    }
+}
+
+/// Everything that touches the PC goes through this trait. Calls may block (COM, WMI), so
+/// the core runs them on a blocking thread.
+pub trait Hands: Send + Sync {
+    fn execute(&self, action: &Action) -> Outcome;
+    fn undo(&self, op: &UndoOp) -> ActionResult;
+}
+
+/// The real Windows hands.
+#[cfg(windows)]
+pub fn native() -> Box<dyn Hands> {
+    Box::new(win::WinHands::new())
+}
