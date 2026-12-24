@@ -17,10 +17,6 @@ use kayra_core::{Config, Core, Event, Paths, Source};
 use kayra_store::Store;
 use std::io::{BufRead, Write};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
-
-/// Counts lines printed by the printer, so the console knows whether to redraw the prompt.
-static SAID: AtomicUsize = AtomicUsize::new(0);
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -78,7 +74,6 @@ fn spawn_printer(core: &Core, rt: &tokio::runtime::Runtime) {
         while let Ok(event) = events.recv().await {
             match event {
                 Event::Said(text) => {
-                    SAID.fetch_add(1, Ordering::SeqCst);
                     println!("Kayra: {text}");
                     print!("> ");
                     let _ = std::io::stdout().flush();
@@ -148,9 +143,8 @@ fn spawn_console(
                     let _ = std::io::stdout().flush();
                     continue;
                 }
-                let before = SAID.load(Ordering::SeqCst);
                 let reply = handle.block_on(core.handle(&line, Source::Typed));
-                if reply.say.is_empty() && SAID.load(Ordering::SeqCst) == before {
+                if !reply.spoke {
                     print!("> ");
                     let _ = std::io::stdout().flush();
                 }

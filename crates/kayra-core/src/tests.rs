@@ -112,6 +112,7 @@ async fn unknown_goes_to_the_brain() {
         .handle("tell me a fun fact about space", Source::Typed)
         .await;
     assert_eq!(reply.say, "", "brain sentences arrive as events");
+    assert!(reply.spoke);
     let mut saw_sentence = false;
     while let Ok(e) = events.try_recv() {
         if matches!(e, Event::Said(_)) {

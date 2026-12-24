@@ -40,13 +40,16 @@ pub struct Reply {
     pub say: String,
     /// Kayra should exit after saying it.
     pub quit: bool,
+    /// Something was said during this turn (for example a brain answer, sentence by
+    /// sentence), even if `say` is empty.
+    pub spoke: bool,
 }
 
 impl Reply {
     fn say(text: impl Into<String>) -> Self {
         Self {
             say: text.into(),
-            quit: false,
+            ..Self::default()
         }
     }
     fn silent() -> Self {
@@ -70,6 +73,7 @@ pub struct Core {
     inner: Mutex<Inner>,
     timers: Timers,
     bus: broadcast::Sender<Event>,
+    said: std::sync::atomic::AtomicUsize,
 }
 
 /// The question asked before a CONFIRM action runs.
@@ -116,6 +120,7 @@ impl Core {
             }),
             timers: Timers::default(),
             bus,
+            said: std::sync::atomic::AtomicUsize::new(0),
         }
     }
 
@@ -144,6 +149,9 @@ impl Core {
     }
 
     fn emit(&self, event: Event) {
+        if matches!(event, Event::Said(_)) {
+            self.said.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
         let _ = self.bus.send(event);
     }
 
@@ -154,10 +162,12 @@ impl Core {
             return Reply::silent();
         }
         self.emit(Event::Heard(text.to_owned()));
-        let reply = self.handle_inner(text, source).await;
+        let before = self.said.load(std::sync::atomic::Ordering::SeqCst);
+        let mut reply = self.handle_inner(text, source).await;
         if !reply.say.is_empty() {
             self.emit(Event::Said(reply.say.clone()));
         }
+        reply.spoke = self.said.load(std::sync::atomic::Ordering::SeqCst) != before;
         if reply.quit {
             self.emit(Event::Quit);
         }
@@ -178,6 +188,7 @@ impl Core {
                         Some(a) if a.key() == "kayra.quit" => Reply {
                             say: "Goodbye.".into(),
                             quit: true,
+                            spoke: false,
                         },
                         Some(a) => Reply::say(self.run(a, "confirmed").await),
                         None => Reply::say("That question has expired. Ask me again."),
