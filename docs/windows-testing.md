@@ -99,9 +99,29 @@ Build it too: `cargo build --release -p kayra -p kayra-ui`, so `kayra-ui.exe` si
 - [ ] Opening the dashboard adds less than 70 MB (Task Manager).
 - [ ] Text is readable and focus is visible using only the keyboard.
 
+## Milestone 5: Chrome
+
+Load `extension\kayra-bridge` once (`docs/browser.md`), then start Kayra.
+
+- [ ] "browser status" says Chrome is connected with version 1.16.1 within 30 seconds of
+      starting Kayra (or at once after clicking the extension's toolbar icon).
+- [ ] With three or more tabs open: "list my tabs", "switch to the YouTube tab", "go to the
+      second tab", "the last tab" each do what they say, and Chrome comes to the front.
+- [ ] "close the YouTube tab" closes it; with two YouTube tabs it asks which. "close all
+      YouTube tabs" asks first; "no" leaves them. "reopen the tab I closed" brings one back.
+- [ ] "close all other tabs" asks, then keeps the current tab and pinned tabs.
+- [ ] "mute this tab" mutes the tab, not your PC; "pin this tab" pins it.
+- [ ] Ask Claude "summarize this page" on an article, and "click on Sent" in Gmail.
+- [ ] Ask Claude to click a "Delete" or "Send" button: Kayra asks first. "Add to cart" on a
+      shop is refused.
+- [ ] `kayra actions` shows browser.page_read without the page's text.
+- [ ] Close Chrome: "list my tabs" says Chrome isn't connected, and Kayra keeps working.
+- [ ] `kayra doctor` shows the Chrome bridge port line.
+
 ## What was only compile-checked in the cloud
 
 Everything that calls Windows: the tray and hotkeys, every action in `kayra-hands`, the
-speech spike, the voice engines, the whole of kayra-ui and `register.ps1`. The brain was tested with a fake `claude` script, not the
+speech spike, the voice engines, the whole of kayra-ui and `register.ps1`. The Chrome bridge
+was tested with real sockets and a fake extension on Linux, not with Chrome. The brain was tested with a fake `claude` script, not the
 real CLI. If one fails, `kayra actions` and the log in
 `%LOCALAPPDATA%\Kayra\logs` say what Windows answered.

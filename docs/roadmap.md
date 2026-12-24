@@ -6,7 +6,7 @@ and unit tested where the code is platform-independent; it still needs your Wind
 (PC control, automations, core, brain) come first.
 
 Decisions (2026-12-24): Claude is the main brain (Codex and Freebuff can be added in config); Windows voices only; `main` switches to Rust
-after milestone 5; no hand gestures.
+after milestone 5 and your Windows tests; no hand gestures.
 
 ## Done
 
@@ -24,7 +24,7 @@ after milestone 5; no hand gestures.
 | Audit and undo logs in SQLite | `kayra-store` |
 | Brain: Claude Code headless, streaming sentences, interrupt, idle close, spoken errors | `kayra-brain` |
 | Pluggable brains from config: Codex adapter, Freebuff adapter (waits for headless mode), custom CLI, fallback chain | `kayra-brain` |
-| Tool catalogue for Claude (19 tools), every call through the gate | `kayra-core/src/tools.rs` |
+| Tool catalogue for Claude (22 tools), every call through the gate | `kayra-core/src/tools.rs` |
 | Kayra as an MCP server, bridged to the running core | `kayra-mcp` |
 | Speech spike and dev identity packaging | `kayra-voice`, `packaging/windows/dev-identity` |
 | Voice: offline wake word, Windows dictation, Windows voices, stop words (barge-in), Ctrl+. stop, push-to-talk, sleep/wake by voice, follow-up answers without the wake word | `kayra-voice`, `crates/kayra/src/voice.rs` |
@@ -32,6 +32,10 @@ after milestone 5; no hand gestures.
 | Every phrase list, threshold and voice choice in config | `[voice]`, see `docs/configuration.md` |
 | Slint UI: orb (click to talk, drag), command bar (Alt+K, live matches), dashboard (Home, Conversation, Actions with undo, Routines placeholder, Settings with About) | `kayra-ui` |
 | Local link for the UI and MCP: commands, status, actions, read-only info, event stream | `kayra-link`, `kayra-core/src/link.rs` |
+| Chrome bridge server in Rust, extension unchanged: same port, origin check, request/reply | `kayra-bridge` |
+| Chrome for Claude: `browser_tabs`, `browser_page`, `browser_lookup` tools (tabs, read, click, type, scroll, site search, history, bookmarks) | `kayra-bridge/src/actions.rs`, `kayra-core/src/tools.rs` |
+| Fast tab commands: list, switch, close (by name or position), close others, reopen, mute, pin, refresh, bridge status and update | `kayra-router/src/browser.rs` |
+| Browser safety: risky clicks and bulk closes ask, shopping and secret fields refused, http(s) only, page text kept out of the audit log | `kayra-policy`, `kayra-core` |
 
 ## Next (major)
 
@@ -40,7 +44,6 @@ after milestone 5; no hand gestures.
 | Routines and triggers ("when the download finishes, shut down", time, battery, app closed) | 6 | Stored as TOML; Claude can create them through a tool |
 | Clipboard actions ("summarise what I copied") | 2 | Tool that reads the clipboard for Claude, with the user's ask |
 | Screen reading with UI Automation and Windows OCR ("click Submit") | 6 | Screenshot to Claude only after a yes |
-| Chrome bridge server in Rust (extension unchanged) | 5 | Protocol notes in `docs/legacy/` |
 
 ## Pending (not started on purpose)
 
@@ -48,6 +51,12 @@ after milestone 5; no hand gestures.
 - Backups and restore of memory, names, recipes, settings.
 - Deep research (6 stages, Markdown + HTML report) on a Sonnet web brain.
 - Page agent and saved recipes in Chrome.
+- More Chrome abilities the extension already has, as general tools for Claude: Gmail and
+  WhatsApp flows, Google Meet controls and screen sharing, tab groups, downloads, video
+  controls, form filling from saved details, translate, page screenshots, saved tab sets.
+- Starting Chrome when it's closed, and "open it in my Work profile".
+- Undo for closed tabs (today: "reopen the tab I closed").
+- Chrome connection shown in the orb and dashboard.
 - Proactive suggestions and presence.
 - Desktop notifications inbox.
 - Dictation into any app ("start dictation").

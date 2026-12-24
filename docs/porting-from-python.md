@@ -13,7 +13,8 @@ Use the Python file as the behaviour reference when porting; the update notes in
 | `automation/windows.py`, `automation/common.py` (PC control) | `crates/kayra-hands/src/win` | Core set ported |
 | `automation/targets.py` (app names) | `crates/kayra-core/data/catalog.toml` + Start menu fuzzy match | Ported as data |
 | `automation/workflows.py` (automations, modes) | Routines (milestone 6) | Pending |
-| `automation/web_macros.py`, `browser_bridge.py`, `page_agent.py` | Chrome bridge server (milestone 5) | Pending |
+| `automation/browser_bridge.py` | `crates/kayra-bridge` (server, actions) | Done |
+| `automation/web_macros.py`, `page_agent.py` | Claude with the `browser_*` tools; per-site macros and the page agent | Pending |
 | `services/deep_research.py` | Web brain (milestone 6) | Pending |
 | `services/proactive_agent.py`, `intelligence/proactive_presence.py` | Milestone 6 | Pending |
 | `input/speech_to_text.py`, `stt_backend.py` | `crates/kayra-voice` traits | Spike only |

@@ -21,6 +21,7 @@ decision, made with Kayra's tools. Safety is the part that stays hard-coded on p
  └─────────────┘                └──────────────┘
 
  Processes: kayra.exe (core, tray, voice) ◀── kayra-link (127.0.0.1) ──▶ kayra-ui.exe, kayra mcp
+            kayra.exe (kayra-bridge)    ◀── ws://127.0.0.1:17893/kayra ──── Chrome + Kayra Bridge extension
 ```
 
 ## Crates
@@ -38,8 +39,10 @@ decision, made with Kayra's tools. Safety is the part that stays hard-coded on p
 | `crates/kayra-link` | The local link between processes: protocol and a small client | Milestone 4 |
 | `crates/kayra-ui` | `kayra-ui.exe`: orb, command bar, dashboard on Slint | Milestone 4 |
 | `crates/kayra-voice` | Voice traits, the listening loop, Windows speech engines, the speech spike | Milestone 3 |
+| `crates/kayra-bridge` | Chrome bridge: WebSocket server for the Kayra Bridge extension, browser actions | Milestone 5 |
 
-Coming with later milestones: the Chrome bridge server (5). Each arrives as its own crate under `crates/`. See `roadmap.md`.
+Later work (routines, screen reading, more Chrome abilities) is listed in `roadmap.md`. A new
+concern arrives as its own crate under `crates/`.
 
 ## How a question reaches Claude and comes back as an action
 

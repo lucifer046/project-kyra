@@ -5,10 +5,11 @@
 | [architecture.md](architecture.md) | You need the big picture: crates, data flow, safety rules, file locations |
 | [roadmap.md](roadmap.md) | You want to know what's done, next and pending |
 | [configuration.md](configuration.md) | You want to change hotkeys, brains, voice, apps or websites |
+| [browser.md](browser.md) | You're setting up Kayra in Chrome, or want to know what it can do there |
 | [windows-testing.md](windows-testing.md) | You're testing a milestone on a Windows PC |
 | [porting-from-python.md](porting-from-python.md) | You're porting a feature from the Python version |
 | [history/](history/) | You need to know why a behaviour exists (Python update notes V1–V22) |
-| [legacy/](legacy/) | You're porting the Chrome bridge (old protocol notes) |
+| [legacy/](legacy/) | You're porting more Chrome abilities from Python (old bridge notes) |
 
 Each crate also has its own `README.md` under `crates/<name>/`, and every module starts with a
 doc comment explaining its job. `AGENTS.md` at the repo root has the rules for changing code.

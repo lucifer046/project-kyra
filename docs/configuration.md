@@ -22,6 +22,12 @@ dashboard = "Ctrl+Alt+Space"  # milestone 4
 [ui]
 orb = true                    # show the floating orb when Kayra starts
 
+[browser]
+enabled = true                # the Chrome bridge (docs/browser.md)
+port = 17893                  # must match PORTS in extension/kayra-bridge/background.js
+extra_extension_ids = []      # only for your own fork of the extension
+timeout_seconds = 15          # how long to wait for Chrome to answer one command
+
 [brain]
 primary = "claude"            # claude | codex | freebuff | a [[brain.custom]] name
 fallbacks = []                # e.g. ["codex"]: used when the one before is missing or at its limit

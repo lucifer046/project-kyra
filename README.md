@@ -8,7 +8,7 @@ plan. No Python, no local AI models.
 > version, including Linux and Omarchy support, is kept on the
 > [`python-legacy`](../../tree/python-legacy) branch and the `python-final-v22` tag.
 
-## What works today (milestones 0 to 4)
+## What works today (milestones 0 to 5)
 
 Type a command at Kayra's prompt. Known commands run locally; anything else goes to Claude
 Code (install it and sign in once), which can act on your PC through Kayra's tools:
@@ -25,12 +25,15 @@ Code (install it and sign in once), which can act on your PC through Kayra's too
 | `shut down my computer` | Asks first; `no` cancels, `undo` stops it within 20 seconds |
 | `undo` | Puts back the last volume, brightness, window or Wi-Fi change |
 | `go to sleep`, `wake up`, `stop listening`, `exit` | Kayra's own lifecycle |
+| `list my tabs`, `switch to the YouTube tab`, `close all other tabs` | Works in your own Chrome ([setup](docs/browser.md)) |
 
 | Anything else ("open calculator and type 12 plus 5", "tell me a fun fact") | Claude answers or uses Kayra's tools; risky steps still ask you |
 
 Say "Hey Kayra", pause, then your sentence; "stop" or Ctrl+. silences it, Ctrl+Alt+K talks
 without the wake word. The orb shows what Kayra is doing (click it to talk), Alt+K opens
-the command bar and Ctrl+Alt+Space the dashboard. The Chrome bridge comes next. See [docs/roadmap.md](docs/roadmap.md).
+the command bar and Ctrl+Alt+Space the dashboard. With the Kayra Bridge extension loaded,
+Claude can also read pages, click, type and search in your Chrome ([docs/browser.md](docs/browser.md)).
+See [docs/roadmap.md](docs/roadmap.md).
 
 Settings, brains (Claude, Codex, Freebuff) and voice are in `%APPDATA%\Kayra\config.toml`
 ([docs/configuration.md](docs/configuration.md)). Your own apps and websites go in `%APPDATA%\Kayra\catalog.toml` (same shape as
@@ -53,7 +56,7 @@ See [docs/windows-testing.md](docs/windows-testing.md) for the full checklist,
 
 ```
 crates/       Rust code, one folder per crate
-extension/    Kayra Bridge Chrome extension (unchanged from V22)
+extension/    Kayra Bridge Chrome extension (unchanged from V22; Kayra talks to it, docs/browser.md)
 docs/         Architecture, Windows test checklist, update history, legacy notes
 packaging/    Windows packaging (development identity now, MSIX installer later)
 .github/      Windows build workflow
