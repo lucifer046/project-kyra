@@ -31,7 +31,7 @@ Code (install it and sign in once), which can act on your PC through Kayra's too
 Say "Hey Kayra", pause, then your sentence; "stop" or Ctrl+. silences it, Ctrl+Alt+K talks
 without the wake word. The new UI and the Chrome bridge come next. See [docs/roadmap.md](docs/roadmap.md).
 
-Settings, brains (Claude, Codex, Freebuff) and voice are in `%APPDATA%\\Kayra\\config.toml`
+Settings, brains (Claude, Codex, Freebuff) and voice are in `%APPDATA%\Kayra\config.toml`
 ([docs/configuration.md](docs/configuration.md)). Your own apps and websites go in `%APPDATA%\Kayra\catalog.toml` (same shape as
 [the built-in list](crates/kayra-core/data/catalog.toml)).
 
