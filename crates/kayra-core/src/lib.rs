@@ -1,0 +1,502 @@
+//! Kayra's core.
+//!
+//! [`Core::handle`] is the whole request path: router first, then the safety gate, then the
+//! hands, with every decision audited and every reversible action added to the undo log.
+//! Anything the router doesn't know goes to the brain. The core emits [`Event`]s on a
+//! broadcast bus; the tray, the console, the UI and (from milestone 3) the voice read them.
+
+mod config;
+mod events;
+mod timers;
+
+pub use config::{Config, Hotkeys, Paths};
+pub use events::{Event, State};
+pub use timers::{Timers, spoken_duration};
+
+use kayra_brain::{Brain, BrainEvent, TurnRequest};
+use kayra_hands::{Hands, Outcome, UndoOp};
+use kayra_policy::{
+    Action, ActionResult, AuditEntry, AuditRing, ConfirmReply, Confirmations, Risk, Status,
+    classify, read_confirmation_reply,
+};
+use kayra_router::{Lifecycle, Route, Router};
+use kayra_store::{AuditRow, Store};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
+use tokio::sync::broadcast;
+
+/// Where an utterance came from. Voice input is ignored while asleep (except "wake up");
+/// typed input is always explicit and always runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    Voice,
+    Typed,
+}
+
+/// What the core answers to one utterance.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Reply {
+    /// Spoken (or printed) answer. Empty means say nothing.
+    pub say: String,
+    /// Kayra should exit after saying it.
+    pub quit: bool,
+}
+
+impl Reply {
+    fn say(text: impl Into<String>) -> Self {
+        Self {
+            say: text.into(),
+            quit: false,
+        }
+    }
+    fn silent() -> Self {
+        Self::default()
+    }
+}
+
+struct Inner {
+    state: State,
+    listening: bool,
+    confirmations: Confirmations,
+    audit: AuditRing,
+    history: Vec<(String, String)>,
+}
+
+pub struct Core {
+    router: Router,
+    hands: Arc<dyn Hands>,
+    brain: Arc<dyn Brain>,
+    store: Mutex<Store>,
+    inner: Mutex<Inner>,
+    timers: Timers,
+    bus: broadcast::Sender<Event>,
+}
+
+/// The question asked before a CONFIRM action runs.
+fn confirmation_prompt(action: &Action, reason: &str) -> String {
+    match action.key().as_str() {
+        "system.shutdown" => "This will shut down your computer. Should I go ahead?".into(),
+        "system.restart" => "This will restart your computer. Should I go ahead?".into(),
+        "system.sign_out" => "This will sign you out of Windows. Should I go ahead?".into(),
+        "system.sleep" => "This will put your computer to sleep. Should I go ahead?".into(),
+        "system.wifi_off" => {
+            "Turning off Wi-Fi will cut your internet connection. Should I go ahead?".into()
+        }
+        "window.close_all" => "This asks every open window to close. Should I go ahead?".into(),
+        "screen.brightness_set" => format!(
+            "Brightness at {} percent may make the screen hard to read. Should I go ahead?",
+            action.get("level").unwrap_or("0")
+        ),
+        "kayra.quit" => "Close Kayra completely? Say yes to confirm.".into(),
+        _ => format!("Just checking, because {reason}. Should I go ahead?"),
+    }
+}
+
+impl Core {
+    pub fn new(
+        config: &Config,
+        hands: Arc<dyn Hands>,
+        brain: Arc<dyn Brain>,
+        store: Store,
+    ) -> Self {
+        let (bus, _) = broadcast::channel(256);
+        Self {
+            router: Router::new(&config.assistant_name),
+            hands,
+            brain,
+            store: Mutex::new(store),
+            inner: Mutex::new(Inner {
+                state: State::Idle,
+                listening: true,
+                confirmations: Confirmations::new(Duration::from_secs(
+                    config.confirm_seconds.max(5),
+                )),
+                audit: AuditRing::new(256),
+                history: Vec::new(),
+            }),
+            timers: Timers::default(),
+            bus,
+        }
+    }
+
+    pub fn subscribe(&self) -> broadcast::Receiver<Event> {
+        self.bus.subscribe()
+    }
+
+    pub fn state(&self) -> State {
+        self.inner.lock().expect("core").state
+    }
+
+    pub fn listening(&self) -> bool {
+        self.inner.lock().expect("core").listening
+    }
+
+    fn set_state(&self, state: State) {
+        let changed = {
+            let mut inner = self.inner.lock().expect("core");
+            let changed = inner.state != state;
+            inner.state = state;
+            changed
+        };
+        if changed {
+            let _ = self.bus.send(Event::State(state));
+        }
+    }
+
+    fn emit(&self, event: Event) {
+        let _ = self.bus.send(event);
+    }
+
+    /// The whole request path for one utterance.
+    pub async fn handle(&self, text: &str, source: Source) -> Reply {
+        let text = text.trim();
+        if text.is_empty() {
+            return Reply::silent();
+        }
+        self.emit(Event::Heard(text.to_owned()));
+        let reply = self.handle_inner(text, source).await;
+        if !reply.say.is_empty() {
+            self.emit(Event::Said(reply.say.clone()));
+        }
+        if reply.quit {
+            self.emit(Event::Quit);
+        }
+        reply
+    }
+
+    async fn handle_inner(&self, text: &str, source: Source) -> Reply {
+        // 1. A pending confirmation gets first look, so "yes"/"no" can't be read as commands.
+        let pending = {
+            let mut inner = self.inner.lock().expect("core");
+            inner.confirmations.peek().cloned()
+        };
+        if let Some(action) = pending {
+            match read_confirmation_reply(text) {
+                Some(ConfirmReply::Yes) => {
+                    let action = self.inner.lock().expect("core").confirmations.consume();
+                    return match action {
+                        Some(a) if a.key() == "kayra.quit" => Reply {
+                            say: "Goodbye.".into(),
+                            quit: true,
+                        },
+                        Some(a) => Reply::say(self.run(a, "confirmed").await),
+                        None => Reply::say("That question has expired. Ask me again."),
+                    };
+                }
+                Some(ConfirmReply::No) => {
+                    self.inner.lock().expect("core").confirmations.cancel();
+                    self.audit(
+                        &action,
+                        Risk::Confirm,
+                        "declined by you",
+                        "Cancelled",
+                        "Okay, I won't.",
+                    );
+                    return Reply::say("Okay, I won't.");
+                }
+                None => {
+                    // A new command replaces the question rather than leaving it hanging.
+                    self.inner.lock().expect("core").confirmations.cancel();
+                }
+            }
+        }
+
+        let route = self.router.route(text);
+        let asleep = self.state() == State::Asleep;
+        if asleep && source == Source::Voice {
+            return match route {
+                Route::Lifecycle(Lifecycle::Wake) => self.lifecycle(Lifecycle::Wake),
+                Route::Lifecycle(Lifecycle::Quit) => self.lifecycle(Lifecycle::Quit),
+                _ => Reply::silent(),
+            };
+        }
+
+        match route {
+            Route::Empty => Reply::silent(),
+            Route::Lifecycle(lc) => self.lifecycle(lc),
+            Route::Undo => Reply::say(self.undo().await),
+            Route::Clarify(question) => Reply::say(question),
+            Route::Action(action) => Reply::say(self.gate(action).await),
+            Route::Brain(question) => Reply::say(self.ask_brain(question).await),
+        }
+    }
+
+    fn lifecycle(&self, lc: Lifecycle) -> Reply {
+        match lc {
+            Lifecycle::Interrupt => {
+                self.brain.interrupt();
+                self.emit(Event::StopSpeaking);
+                if self.state() != State::Asleep {
+                    self.set_state(State::Idle);
+                }
+                Reply::silent()
+            }
+            Lifecycle::PauseListening => {
+                self.inner.lock().expect("core").listening = false;
+                self.emit(Event::MicrophoneOpen(false));
+                Reply::say("Microphone off. Say or type start listening when you want me back.")
+            }
+            Lifecycle::ResumeListening => {
+                self.inner.lock().expect("core").listening = true;
+                self.emit(Event::MicrophoneOpen(true));
+                Reply::say("I'm listening.")
+            }
+            Lifecycle::Sleep => {
+                self.set_state(State::Asleep);
+                Reply::say("Going to sleep. Say wake up when you need me.")
+            }
+            Lifecycle::Wake => {
+                let was_asleep = self.state() == State::Asleep;
+                self.set_state(State::Idle);
+                Reply::say(if was_asleep {
+                    "I'm awake."
+                } else {
+                    "I'm here."
+                })
+            }
+            Lifecycle::Quit => {
+                let prompt = confirmation_prompt(&Action::new("kayra", "quit"), "");
+                Reply::say(
+                    self.inner
+                        .lock()
+                        .expect("core")
+                        .confirmations
+                        .request(Action::new("kayra", "quit"), prompt),
+                )
+            }
+        }
+    }
+
+    /// The safety gate. Every action from the router (and, from milestone 2, from the brain's
+    /// tool calls) goes through here.
+    pub async fn gate(&self, action: Action) -> String {
+        self.gate_from(action, "router").await
+    }
+
+    pub async fn gate_from(&self, action: Action, source: &str) -> String {
+        let verdict = classify(&action);
+        match verdict.risk {
+            Risk::Deny => {
+                let said = format!("I won't do that: {}.", verdict.reason);
+                self.audit_from(
+                    source,
+                    &action,
+                    Risk::Deny,
+                    &verdict.reason,
+                    "Blocked",
+                    &said,
+                );
+                said
+            }
+            Risk::Confirm => {
+                let prompt = confirmation_prompt(&action, &verdict.reason);
+                self.audit_from(
+                    source,
+                    &action,
+                    Risk::Confirm,
+                    &verdict.reason,
+                    "Asked",
+                    &prompt,
+                );
+                self.inner
+                    .lock()
+                    .expect("core")
+                    .confirmations
+                    .request(action, prompt)
+            }
+            Risk::Allow => self.run(action, source).await,
+        }
+    }
+
+    /// Runs an action that the gate allowed (or that you confirmed).
+    async fn run(&self, action: Action, source: &str) -> String {
+        self.set_state(State::Thinking);
+        let outcome = match action.key().as_str() {
+            "timer.set" => {
+                let secs: u64 = action
+                    .get("seconds")
+                    .and_then(|s| s.parse().ok())
+                    .unwrap_or(60);
+                Outcome::done(ActionResult::ok(self.timers.start(secs, self.bus.clone())))
+            }
+            "timer.cancel" => Outcome::done(ActionResult::ok(self.timers.cancel())),
+            "timer.status" => Outcome::done(ActionResult::ok(self.timers.status())),
+            "info.time" => Outcome::done(ActionResult::ok(
+                chrono::Local::now().format("It's %-I:%M %p.").to_string(),
+            )),
+            "info.date" => Outcome::done(ActionResult::ok(
+                chrono::Local::now()
+                    .format("Today is %A, %-d %B %Y.")
+                    .to_string(),
+            )),
+            _ => {
+                let hands = self.hands.clone();
+                let a = action.clone();
+                tokio::task::spawn_blocking(move || hands.execute(&a))
+                    .await
+                    .unwrap_or_else(|_| {
+                        Outcome::done(ActionResult::failed("Something went wrong doing that."))
+                    })
+            }
+        };
+        if let Some(op) = &outcome.undo {
+            if let Ok(json) = serde_json::to_string(op) {
+                if let Err(e) = self
+                    .store
+                    .lock()
+                    .expect("store")
+                    .push_undo(&action.key(), &json)
+                {
+                    tracing::warn!(error = %e, "undo log write failed");
+                }
+            }
+        }
+        let status = format!("{:?}", outcome.result.status);
+        let risk = if source == "confirmed" {
+            Risk::Confirm
+        } else {
+            Risk::Allow
+        };
+        self.audit_from(source, &action, risk, "", &status, &outcome.result.message);
+        if self.state() != State::Asleep {
+            self.set_state(State::Idle);
+        }
+        outcome.result.message
+    }
+
+    async fn undo(&self) -> String {
+        let last = self.store.lock().expect("store").last_undo();
+        let row = match last {
+            Ok(Some(row)) => row,
+            Ok(None) => return "There's nothing to undo.".into(),
+            Err(e) => {
+                tracing::warn!(error = %e, "undo log read failed");
+                return "I couldn't read what to undo.".into();
+            }
+        };
+        let Ok(op) = serde_json::from_str::<UndoOp>(&row.op_json) else {
+            let _ = self.store.lock().expect("store").mark_undone(row.id);
+            return "I can't undo that one.".into();
+        };
+        let hands = self.hands.clone();
+        let op_for_hands = op.clone();
+        let result = tokio::task::spawn_blocking(move || hands.undo(&op_for_hands))
+            .await
+            .unwrap_or_else(|_| ActionResult::failed("Something went wrong undoing that."));
+        let _ = self.store.lock().expect("store").mark_undone(row.id);
+        let action = Action::new("kayra", "undo").target(row.action);
+        self.audit(
+            &action,
+            Risk::Allow,
+            "",
+            &format!("{:?}", result.status),
+            &result.message,
+        );
+        result.message
+    }
+
+    async fn ask_brain(&self, question: String) -> String {
+        self.set_state(State::Thinking);
+        let history = self.inner.lock().expect("core").history.clone();
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let request = TurnRequest {
+            text: question.clone(),
+            history,
+        };
+        let brain = self.brain.clone();
+        let turn = tokio::spawn(async move { brain.turn(request, tx).await });
+        let mut answer = Vec::new();
+        while let Some(event) = rx.recv().await {
+            match event {
+                BrainEvent::Sentence(s) => {
+                    self.emit(Event::Said(s.clone()));
+                    answer.push(s);
+                }
+                BrainEvent::ToolUse { name, input } => {
+                    tracing::info!(tool = %name, %input, "brain tool call")
+                }
+                BrainEvent::Done => break,
+            }
+        }
+        let result = turn
+            .await
+            .unwrap_or_else(|e| Err(kayra_brain::BrainError::Crashed(e.to_string())));
+        if self.state() != State::Asleep {
+            self.set_state(State::Idle);
+        }
+        match result {
+            Ok(()) => {
+                let text = answer.join(" ");
+                let mut inner = self.inner.lock().expect("core");
+                inner.history.push((question, text));
+                let len = inner.history.len();
+                if len > 6 {
+                    inner.history.drain(..len - 6);
+                }
+                // Sentences were already emitted one by one; the reply repeats nothing.
+                String::new()
+            }
+            Err(e) => e.spoken(),
+        }
+    }
+
+    fn audit(&self, action: &Action, risk: Risk, reason: &str, outcome: &str, message: &str) {
+        self.audit_from("router", action, risk, reason, outcome, message);
+    }
+
+    fn audit_from(
+        &self,
+        source: &str,
+        action: &Action,
+        risk: Risk,
+        reason: &str,
+        outcome: &str,
+        message: &str,
+    ) {
+        tracing::info!(source, action = %action, risk = risk.as_str(), reason, outcome, "decision");
+        let entry = AuditEntry {
+            at: SystemTime::now(),
+            source: source.to_owned(),
+            action: action.to_string(),
+            risk: risk.as_str().to_owned(),
+            reason: reason.to_owned(),
+            outcome: outcome.to_owned(),
+        };
+        self.inner.lock().expect("core").audit.push(entry);
+        let row = AuditRow {
+            at_unix: 0,
+            source: source.to_owned(),
+            action: action.to_string(),
+            risk: risk.as_str().to_owned(),
+            reason: reason.to_owned(),
+            outcome: outcome.to_owned(),
+            message: message.to_owned(),
+        };
+        if let Err(e) = self.store.lock().expect("store").record_audit(&row) {
+            tracing::warn!(error = %e, "audit write failed");
+        }
+        self.emit(Event::Action {
+            key: action.key(),
+            risk: risk.as_str().to_owned(),
+            outcome: outcome.to_owned(),
+        });
+    }
+
+    /// Recent decisions, newest first, for `kayra actions` and the Actions screen.
+    pub fn recent_actions(&self, limit: u32) -> Vec<AuditRow> {
+        self.store
+            .lock()
+            .expect("store")
+            .recent_audit(limit)
+            .unwrap_or_default()
+    }
+
+    /// True if the last result was a failure the user should hear about. Kept for callers
+    /// that want to colour console output.
+    pub fn is_failure(result: &ActionResult) -> bool {
+        !matches!(result.status, Status::Ok)
+    }
+}
+
+#[cfg(test)]
+mod tests;
