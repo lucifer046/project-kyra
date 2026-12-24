@@ -78,6 +78,17 @@ impl Hands for WinHands {
         }
     }
 
+    fn sense(&self, needs: &kayra_routines::Needs) -> kayra_routines::Snapshot {
+        let mut snap = crate::sense_portable(needs);
+        if needs.battery {
+            snap.battery = info::battery_level();
+        }
+        if needs.wifi {
+            snap.wifi = radio::wifi_network();
+        }
+        snap
+    }
+
     fn undo(&self, op: &UndoOp) -> ActionResult {
         let result = match op {
             UndoOp::SetVolume { level } => audio::set_volume(i64::from(*level)).result,

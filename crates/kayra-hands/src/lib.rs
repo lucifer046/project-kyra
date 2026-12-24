@@ -105,6 +105,27 @@ impl From<ActionResult> for Outcome {
 pub trait Hands: Send + Sync {
     fn execute(&self, action: &Action) -> Outcome;
     fn undo(&self, op: &UndoOp) -> ActionResult;
+
+    /// Reads the parts of the PC that routines' triggers need (processes, downloads,
+    /// battery, Wi-Fi). Only what `needs` asks for is read. The default reads processes and
+    /// the Downloads folder, which work on any OS; the Windows hands add battery and Wi-Fi.
+    fn sense(&self, needs: &kayra_routines::Needs) -> kayra_routines::Snapshot {
+        sense_portable(needs)
+    }
+}
+
+/// Processes and downloads, the parts of [`Hands::sense`] that need no Windows API.
+pub fn sense_portable(needs: &kayra_routines::Needs) -> kayra_routines::Snapshot {
+    use kayra_routines::probe;
+    kayra_routines::Snapshot {
+        processes: needs.processes.then(probe::process_names).flatten(),
+        downloading: needs
+            .downloads
+            .then(|| probe::downloads_dir().and_then(|d| probe::downloading(&d)))
+            .flatten(),
+        battery: None,
+        wifi: None,
+    }
 }
 
 /// The real Windows hands, using `catalogue` for known app names.

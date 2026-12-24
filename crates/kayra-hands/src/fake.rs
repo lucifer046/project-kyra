@@ -8,6 +8,8 @@ use std::sync::Mutex;
 pub struct FakeHands {
     pub log: Mutex<Vec<String>>,
     volume: Mutex<u32>,
+    /// What [`Hands::sense`] reports, set by tests of routines.
+    pub snapshot: Mutex<kayra_routines::Snapshot>,
 }
 
 impl FakeHands {
@@ -15,6 +17,7 @@ impl FakeHands {
         Self {
             log: Mutex::new(Vec::new()),
             volume: Mutex::new(50),
+            snapshot: Mutex::new(kayra_routines::Snapshot::default()),
         }
     }
 
@@ -50,6 +53,10 @@ impl Hands for FakeHands {
             ))),
             _ => Outcome::done(ActionResult::ok("Done.")),
         }
+    }
+
+    fn sense(&self, _needs: &kayra_routines::Needs) -> kayra_routines::Snapshot {
+        self.snapshot.lock().expect("fake snapshot").clone()
     }
 
     fn undo(&self, op: &UndoOp) -> ActionResult {

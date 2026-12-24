@@ -35,6 +35,17 @@ pub fn battery() -> ActionResult {
     ActionResult::ok(text)
 }
 
+/// (percent, charging) for routines' battery triggers; `None` without a battery.
+pub fn battery_level() -> Option<(u8, bool)> {
+    let mut status = SYSTEM_POWER_STATUS::default();
+    // SAFETY: fills a struct we own.
+    unsafe { GetSystemPowerStatus(&mut status) }.ok()?;
+    if status.BatteryFlag & 128 != 0 || status.BatteryLifePercent > 100 {
+        return None;
+    }
+    Some((status.BatteryLifePercent, status.ACLineStatus == 1))
+}
+
 pub fn system() -> ActionResult {
     use sysinfo::System;
     let Ok(mut sys) = System::new() else {

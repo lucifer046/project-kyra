@@ -37,3 +37,29 @@ pub fn set_wifi(on: bool) -> Outcome {
         }
     }
 }
+
+/// The Wi-Fi network the PC is on, for routines' Wi-Fi triggers: `Some(None)` when not on
+/// Wi-Fi, `None` when it can't be read. Uses `netsh wlan show interfaces`, which needs no
+/// location permission for the SSID on an interface the user is connected to.
+pub fn wifi_network() -> Option<Option<String>> {
+    use std::os::windows::process::CommandExt;
+    let out = std::process::Command::new("netsh")
+        .args(["wlan", "show", "interfaces"])
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return Some(None); // no wireless service or adapter
+    }
+    Some(parse_ssid(&String::from_utf8_lossy(&out.stdout)))
+}
+
+/// The value of the "SSID" line (not "BSSID") of netsh's output.
+pub(crate) fn parse_ssid(text: &str) -> Option<String> {
+    text.lines().find_map(|line| {
+        let (key, value) = line.split_once(':')?;
+        (key.trim() == "SSID")
+            .then(|| value.trim().to_owned())
+            .filter(|v| !v.is_empty())
+    })
+}
