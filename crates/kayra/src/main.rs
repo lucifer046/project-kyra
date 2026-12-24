@@ -262,6 +262,20 @@ fn run_app() -> Result<()> {
     if let Err(e) = rt.block_on(kayra_core::link::serve(core.clone(), &paths.data_dir)) {
         tracing::warn!(error = %e, "tool endpoint did not start; the brain can talk but not act");
     }
+    // The Chrome bridge: the Kayra Bridge extension connects to it on its own.
+    if config.browser.enabled {
+        match rt.block_on(kayra_bridge::Bridge::start(&config.browser)) {
+            Ok(bridge) => {
+                tracing::info!(port = ?bridge.port(), "Chrome bridge listening");
+                core.attach_browser(bridge);
+            }
+            Err(e) => tracing::warn!(
+                error = %e,
+                port = config.browser.port,
+                "Chrome bridge did not start; is another Kayra running?"
+            ),
+        }
+    }
     // Once a minute: brains close idle processes (Claude after 10 minutes) and re-probe.
     let idle_brain = brain.clone();
     rt.spawn(async move {

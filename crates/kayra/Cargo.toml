@@ -19,6 +19,7 @@ kayra-router.workspace = true
 kayra-mcp.workspace = true
 kayra-link.workspace = true
 kayra-voice.workspace = true
+kayra-bridge.workspace = true
 serde_json.workspace = true
 anyhow.workspace = true
 tokio.workspace = true

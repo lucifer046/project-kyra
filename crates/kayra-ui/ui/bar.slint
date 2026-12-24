@@ -15,7 +15,7 @@ export component CommandBar inherits Window {
     in property <bool> connected: true;
     callback query(string);
     callback run(string);
-    callback close();
+    callback dismiss();
 
     public function focus-input() {
         input.focus();
@@ -33,7 +33,7 @@ export component CommandBar inherits Window {
         FocusScope {
             key-pressed(event) => {
                 if event.text == Key.Escape {
-                    root.close();
+                    root.dismiss();
                     return accept;
                 }
                 return reject;

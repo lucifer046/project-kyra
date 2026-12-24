@@ -403,7 +403,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             let _ = tx.send(Req::Command(text.to_string()));
         });
         let weak = bar.as_weak();
-        bar.on_close(move || {
+        bar.on_dismiss(move || {
             if let Some(b) = weak.upgrade() {
                 let _ = b.hide();
                 b.set_reply("".into());

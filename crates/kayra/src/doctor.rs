@@ -37,6 +37,39 @@ pub fn run() -> anyhow::Result<()> {
         Err(e) => line(false, "Database", &e.to_string()),
     }
 
+    // The Chrome bridge port. Kayra itself listens there while it runs.
+    {
+        let (config, _) = Config::load(&paths.config_file());
+        let port = config.browser.port;
+        let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+        let busy =
+            std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(300))
+                .is_ok();
+        if !config.browser.enabled {
+            line(
+                true,
+                "Chrome bridge",
+                "turned off in config.toml ([browser] enabled = false)",
+            );
+        } else if busy {
+            line(
+                true,
+                "Chrome bridge",
+                &format!(
+                    "port {port} is in use (fine if Kayra is running; otherwise another program has it)"
+                ),
+            );
+        } else {
+            line(
+                true,
+                "Chrome bridge",
+                &format!(
+                    "port {port} is free; Kayra listens there when it runs. Load extension\\kayra-bridge in chrome://extensions once (see docs/browser.md)"
+                ),
+            );
+        }
+    }
+
     // Claude Code is the brain from milestone 2. Checked now so you can install it early.
     let claude = Command::new(if cfg!(windows) {
         "claude.cmd"
@@ -103,7 +136,11 @@ pub fn run() -> anyhow::Result<()> {
         });
         println!();
         match outcome {
-            (Ok(Ok(())), said) => line(true, "Brain", &format!("Claude answered: {said}")),
+            (Ok(Ok(())), said) => line(
+                true,
+                "Brain",
+                &format!("{} answered: {said}", config.brain.primary),
+            ),
             (Ok(Err(e)), _) => line(
                 false,
                 "Brain",
