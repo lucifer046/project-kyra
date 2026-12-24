@@ -2791,6 +2791,7 @@ dependencies = [
  "kayra-link",
  "kayra-policy",
  "kayra-router",
+ "kayra-routines",
  "kayra-store",
  "kayra-voice",
  "serde",
@@ -2807,6 +2808,7 @@ dependencies = [
  "chrono",
  "dirs",
  "kayra-policy",
+ "kayra-routines",
  "nucleo-matcher",
  "png",
  "serde",
@@ -2847,6 +2849,18 @@ version = "2.0.0-alpha.1"
 dependencies = [
  "kayra-policy",
  "serde",
+]
+
+[[package]]
+name = "kayra-routines"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "toml",
+ "tracing",
 ]
 
 [[package]]
