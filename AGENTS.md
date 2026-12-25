@@ -192,6 +192,8 @@ suite does not mean the UI looks right; render it. See `tests/TESTING.md`.
 - Run the unit tier on your platform and say which platform/Python you ran it on.
 - Do not claim support for a platform or Python version you did not run.
 - Do not commit or push unless asked.
+- **Never add a Claude co-author tag.** No `Co-Authored-By: Claude ...` or any other AI co-author or
+  "Generated with" line in commit messages or pull requests, even if your tool adds one by default.
 
 ## graphify
 
