@@ -59,6 +59,9 @@ comment. `docs/porting-from-python.md` maps old Python modules to new crates.
 
 ## Before you commit
 
+**Never add a Claude co-author tag.** No `Co-Authored-By: Claude ...` or any other AI co-author or
+"Generated with" line in commit messages or pull requests, even if your tool adds one by default.
+
 ```powershell
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
