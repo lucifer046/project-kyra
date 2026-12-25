@@ -1,5 +1,9 @@
 # Kayra - Desktop Assistant
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+![Python 3.10–3.14](https://img.shields.io/badge/python-3.10%E2%80%933.14-blue.svg)
+![Platforms: Windows and Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey.svg)
+
 Kayra is a personal desktop assistant for Windows and Linux. You speak or type; it works out what
 you meant, and then either answers you, searches the live web, writes a research report, or
 takes hold of your machine and does the thing.
@@ -15,8 +19,10 @@ small LLM, and speaks back with an offline neural voice. You can interrupt it mi
                                                         speech out (Kokoro ONNX)
 ```
 
-**Everything here works offline** except live web search and the cloud model path. Point it at
-a local LLM server and it never touches the network.
+**What stays on your machine:** Kayra's voice is always generated offline, and with a local LLM
+server the thinking is local too. Three things use the internet: voice *input* (Chrome and Edge
+send microphone audio to their own speech services), live web search and research, and the cloud
+models if you add a key. See [Privacy and your data](#privacy-and-your-data).
 
 ---
 
@@ -36,6 +42,9 @@ a local LLM server and it never touches the network.
 - [Testing](#testing)
 - [Project layout](#project-layout)
 - [Known limitations](#known-limitations)
+- [Privacy and your data](#privacy-and-your-data)
+- [Contributing](#contributing)
+- [License](#license)
 
 ---
 
@@ -45,7 +54,7 @@ a local LLM server and it never touches the network.
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | **Talk**                  | Conversation with memory, from a cloud or a local model                                                                             |
 | **Search**                | Live DuckDuckGo retrieval, answered by the model with fresh context                                                                 |
-| **Research**              | A 6-stage autonomous agent that writes a full markdown report into`Reports/`                                                      |
+| **Research**              | A 6-stage autonomous agent that writes a full markdown report into `Reports/`                                                      |
 | **Control your PC**       | Open and close apps and sites, windows, media keys, hotkeys, clipboard, screenshots, timers, volume, brightness, Wi-Fi, system info |
 | **Listen while it talks** | Say "stop" and it stops mid-sentence                                                                                                |
 | **Speak first**           | An optional proactive agent that occasionally offers something useful, on a strict budget                                           |
@@ -58,7 +67,7 @@ a local LLM server and it never touches the network.
 
 **Language & runtime**
 
-- Python 3.11 (3.10 minimum) in a project-local `.venv`
+- Python 3.10 – 3.14 in a project-local `.venv`
 
 **Speech in**
 
@@ -78,12 +87,17 @@ a local LLM server and it never touches the network.
 - `openai` client against **Groq** and **Gemini** (the fallbacks), or any local
   OpenAI-compatible server (LM Studio / Ollama)
 
-**Automation**
+**Automation on Windows**
 
 - `pywin32` for window enumeration, focus and `WM_CLOSE`
 - `pyautogui`, `keyboard`, `pynput` for input injection
 - `AppOpener` for application launching, `pyperclip` for the clipboard
 - `psutil` for process and telemetry work, `send2trash` for safe deletion
+
+**Automation on Linux**
+
+- Hyprland over its IPC socket, plus standard Wayland tools (`wtype`, `wpctl`, `grim`, `nmcli`, ...)
+- **Kayra Bridge**, a Chrome extension for tabs, Gmail, Calendar, WhatsApp and Google Meet
 
 **Retrieval**
 
@@ -94,7 +108,7 @@ a local LLM server and it never touches the network.
 - **PySide6** (Qt 6) - a native dashboard with a tray icon and an ambient panel
 - `rich` for the terminal front end
 
-**Vision (standalone)**
+**Hand gestures**
 
 - `mediapipe` + `opencv-python` for hand gesture control
 
@@ -142,25 +156,21 @@ Developers and AI agents: start at [`AGENTS.md`](AGENTS.md) and [`docs/`](docs/R
 
 ## Installation
 
-### 1. Get the speech model
+### 1. Get the code
 
-Kayra will not synthesize speech without it. Download from
-[kokoro-onnx releases](https://github.com/thewh1teagle/kokoro-onnx/releases) and drop the files
-into `models/`:
-
-```
-models/
-  kokoro-v1.0.int8.onnx     ← preferred: quantized, much faster
-  voices-v1.0.bin
+```bash
+git clone https://github.com/lucifer046/kayra.git
+cd kayra
 ```
 
-The full-precision pair (`kokoro.onnx` + `voices.bin`) also works - Kayra will use it and warn
-that the quantized one is faster.
+The repository includes a working Kokoro speech model, so there is nothing else to download by
+hand. It is the quantized one, which is the slowest. Setup offers a much faster file
+(`kokoro-v1.0.fp16.onnx`, 177 MB); say yes to it. To add it yourself, take it from the
+[kokoro-onnx releases](https://github.com/thewh1teagle/kokoro-onnx/releases) and put it in `models/`.
 
 ### 2. Run setup
 
 ```bash
-cd project-kayra
 python setup.py
 ```
 
@@ -190,7 +200,7 @@ Kayra:
   ✓ Kayra package                importable
     Local LLM                    available
   ✓ Cloud keys                   cloud key SET
-  ✓ Speech model                 full precision
+  ✓ Speech model                 float graph (fast)
   ✓ Speech device                GPU ready (CUDAExecutionProvider verified)
   ✓ Audio output                 ready
   ✓ Speech-input browser         Microsoft Edge
@@ -289,7 +299,7 @@ python -m kayra       # from inside the virtual environment
 On start you will see which interpreter and which ONNX Runtime are in play:
 
 ```
-  ·  Python  3.11.9  D:\...\project-kayra\.venv\Scripts\python.exe
+  ·  Python  3.11.9  D:\...\kayra\.venv\Scripts\python.exe
   ·  ONNX Runtime  onnxruntime-gpu 1.26.0
 ```
 
@@ -461,7 +471,7 @@ Three ways to turn it on:
 **The camera and gesture control are separate switches.** Turning the camera on shows the
 preview and starts nothing that can move your pointer. Turning gesture control on starts the
 camera for you if it is off; turning the camera off stops gesture control with it. Nothing is
-recorded and nothing leaves your machine.
+recorded, and no camera image leaves your machine.
 
 Three settings are worth knowing about, all in Settings under **Hand gesture control**:
 *gesture sensitivity* (how readily a pose is recognised), *cursor smoothing* (steadier when your
@@ -491,31 +501,31 @@ Kayra never claims a device it is not on. Settings shows the mode you chose **an
 the provider the live session is actually using - because those two disagree exactly when
 something is wrong, and that is when you need to see it.
 
-### Read this before enabling GPU
+### Which model file you have matters more
 
-**On an RTX 4060 Laptop with the full-precision model, CUDA is not faster.** Measured:
+Real-time factor, measured on an RTX 4060 Laptop (lower is faster; 1.0 means one second of work
+per second of speech):
 
-|                  | CPU             | CUDA     |
-| ---------------- | --------------- | -------- |
-| Real-time factor | **0.888** | 0.934    |
-| Process RAM      | +404 MB         | +1021 MB |
-| VRAM             | 0               | +181 MiB |
+| Model file | CPU | NVIDIA GPU | Extra VRAM |
+| --- | --- | --- | --- |
+| `kokoro-v1.0.fp16.onnx` (recommended) | **0.22** | **0.04** | +637 MiB |
+| `kokoro-v1.0.onnx` (full precision) | 0.22 | 0.03 | +1151 MiB |
+| `kokoro-v1.0.int8.onnx` (same as the bundled `kokoro.onnx`) | 1.06 | 0.95 | +381 MiB |
 
-ONNX Runtime adds *547 Memcpy nodes* to the graph because the CUDA provider does not implement
-every operator Kokoro uses, so it shuttles data between host and device throughout. GPU mode is
-correct, supported and honestly reported - it is just not a speed-up for this model. **CPU is a
-perfectly good choice**, and it is the default outcome when no GPU runtime is present.
+The quantized file is the **slow** one, and a GPU barely helps it. With the half-precision file the
+CPU is already about 5x faster than real time, and an NVIDIA GPU about 25x. Kayra picks the best
+file it finds in `models/`, in the order of the table.
 
-If you do want it, `setup.py` handles the whole thing: `onnxruntime-gpu`, the pinned CUDA 12.8
-and cuDNN 9 wheels (~1.4 GB), and a real session probe to prove it works. No CUDA Toolkit.
+For the GPU, `setup.py` handles the whole thing: `onnxruntime-gpu`, the pinned CUDA 12.8 and
+cuDNN 9 wheels (~1.4 GB), and a real session probe to prove it works. No CUDA Toolkit.
 
 ### On a machine without an NVIDIA GPU
 
 **Kayra's only GPU acceleration path is CUDA.** An AMD, Intel or GPU-less machine runs speech
-on the processor, and that is a supported, correct outcome rather than a degraded one — see the
-measurements above, where CUDA is not faster anyway.
+on the processor, which is fully supported and, with the half-precision model, comfortably faster
+than real time.
 
-`setup.py` reads the graphics hardware from the registry before it decides anything, so:
+`setup.py` reads the graphics hardware from the operating system before it decides anything, so:
 
 - **no `nvidia-*` package of any kind is installed** on a machine with no NVIDIA GPU;
 - `nvidia-smi` is never even launched there;
@@ -680,8 +690,8 @@ audio device changed underneath her.
 ### No sound
 
 - Check the Windows output device, and that nothing holds it in exclusive mode.
-- Is the model present? `models/` needs either `kokoro-v1.0.int8.onnx` + `voices-v1.0.bin` or
-  `kokoro.onnx` + `voices.bin`. Setup reports this as **Speech model: MISSING**.
+- Is the model present? `models/` needs one Kokoro `.onnx` file and one voices file
+  (`voices.bin` or `voices-v1.0.bin`). Setup reports this as **Speech model: MISSING**.
 - Kayra degrades to muted rather than refusing to start, and says so at boot.
 
 ---
@@ -756,8 +766,9 @@ PySide6 is missing or failed to load. Kayra falls back to the console and prints
 
 ```
 data/kayra.lock              single-instance lock
-data/conversation.json       long-term memory (+ .backup)
+data/conversation.json       long-term memory (+ conversation_backup.json)
 data/habits.json             learned routines - counters only, never transcripts
+data/profile.json            your details for form filling, if you gave any
 data/browser_support.json    which browsers verified as able to transcribe
 logs/                        runtime logs
 Reports/                     deep-research output
@@ -777,7 +788,7 @@ what a healthy run prints, what each failure symptom means, and a manual UI chec
 .venv\Scripts\python.exe tests\run_all.py
 ```
 
-22 suites, **3990 checks, ~3 minutes**. Nothing in this tier needs a GPU, a camera, a
+30 suites, **about 6,000 checks, ~1 minute** (two of them run on Windows only). Nothing in this tier needs a GPU, a camera, a
 microphone, a browser, a network connection or an API key — and nothing in it can write your
 `.env`, your conversation history or your habit store. That is enforced by a guard that fails
 the run if any of them changed, not by convention.
@@ -825,20 +836,24 @@ them — `tests/TESTING.md` §22 is the checklist.
 ## Project layout
 
 ```
-project-kayra/
+kayra/
+├── LICENSE                 MIT
 ├── run.py                  launcher - finds .venv, re-execs, locks, starts
 ├── setup.py                environment provisioning and verification
 ├── main.py                 compatibility shim
 ├── requirements.txt
 ├── .env.example            every setting, annotated
-├── models/                 Kokoro ONNX weights (you supply these)
+├── models/                 Kokoro speech model (a working one is included)
 ├── data/  logs/  Reports/  runtime state and output
 ├── docs/
 │   ├── KAYRA_SYSTEM_ARCHITECTURE.md    how and why every subsystem works
 │   └── KAYRA_UI_ARCHITECTURE.md        the desktop interface
+├── extension/              Kayra Bridge (Chrome), Omarchy bar widget, share picker
+├── updates/                one report per version
 ├── tests/
 └── src/kayra/
     ├── app.py              orchestrator: boot, listen/route loop, lifecycle
+    ├── platforms/          Windows / Linux / Hyprland differences
     ├── core/               paths, config, runtime state, local voice control
     ├── intelligence/       LLM routing + intent classifier, emotion engine
     ├── input/              speech-to-text, browser selection, hand gestures
@@ -861,10 +876,12 @@ Stated plainly. Several are deliberate trade-offs rather than defects.
 
 - **Window management on Linux needs Hyprland.** Other Linux sessions get apps, media and
   system control but not focus/close/workspaces. macOS has no automation backend.
-- **Background browser tabs are invisible.** Windows exposes one handle per browser window and
+- **On Windows, background browser tabs are invisible.** Windows exposes one handle per browser window and
   its title reflects only the active tab, so "close YouTube" cannot find a YouTube tab that is
   not in front. Kayra reports that rather than closing something else.
-- **GPU speech is not faster** for this model. See [Speech device](#speech-device-cpu-or-gpu).
+- **The bundled speech model is the slow one.** Let setup fetch the faster file. See
+  [Speech device](#speech-device-cpu-or-gpu).
+- **The Chrome extension is used on Linux only**, and works reliably in one Chrome profile at a time.
 - **DirectML and ROCm are recognised but untested.** Only CUDA is used for speech.
 - **Standby does not release the microphone**, because "wake up" is a spoken command. Use "stop
   listening" if you want it genuinely closed.
@@ -876,3 +893,47 @@ Stated plainly. Several are deliberate trade-offs rather than defects.
   policy and its confirmation prompts.
 - **The proactive agent offers, it does not act.** It can tell you a routine is due; it will not
   run it for you.
+
+Known bugs, with their causes, are listed in [`docs/roadmap/BUGS.md`](docs/roadmap/BUGS.md).
+
+---
+
+## Privacy and your data
+
+Kayra has no server and no account of its own. Its own data stays in the project folder;
+screenshots and files you ask it to create go to your normal folders.
+
+| What | Where |
+| --- | --- |
+| Conversations you asked it to remember, learned routines, your form details | `data/` (plain text) |
+| API keys saved in Settings | the system keyring (Windows Credential Manager on Windows), or `.env` if there is none |
+| Logs, research reports, backups | `logs/`, `Reports/`, `backups/` (backups never contain API keys) |
+
+All of these are ignored by git. What does leave your machine:
+
+- **Your voice**, to the speech service of the browser used for listening (Google for Chrome,
+  Microsoft for Edge). Type instead if you do not want that.
+- **Your requests and their context**, to Claude, Groq or Gemini, only if you add a key for one and
+  no local model is used.
+- **What you say in another language**, to Google Translate, when Kayra translates it to English.
+- **Search queries and page visits**, when you ask for something from the web.
+
+---
+
+## Contributing
+
+Bug reports and pull requests are welcome on
+[GitHub](https://github.com/lucifer046/kayra/issues). Start with [`AGENTS.md`](AGENTS.md), which has
+the project's rules, and [`docs/development/DEVELOPMENT.md`](docs/development/DEVELOPMENT.md). Run
+`tests/run_all.py` before opening a pull request.
+
+---
+
+## License
+
+Kayra is open source under the [MIT License](LICENSE), © 2026 Divya Prakash.
+
+That covers Kayra's own code. Third-party parts keep their own licenses: the bundled Kokoro-82M
+speech model is Apache-2.0, and some packages `setup.py` installs are copyleft, including PySide6
+and `pynput` (LGPL) and the phonemizer used by `kokoro-onnx` (GPL). Check those terms if you plan to
+redistribute Kayra together with its dependencies.

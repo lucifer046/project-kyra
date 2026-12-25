@@ -74,8 +74,8 @@ Kayra does not install a desktop entry. To add one for Walker/the Omarchy menu, 
 [Desktop Entry]
 Type=Application
 Name=Kayra
-Exec=python3 /path/to/project-kayra/run.py
-Path=/path/to/project-kayra
+Exec=python3 /path/to/kayra/run.py
+Path=/path/to/kayra
 Terminal=false
 StartupWMClass=kayra
 Categories=Utility;

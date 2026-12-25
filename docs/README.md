@@ -18,6 +18,7 @@
 | [`platforms/LINUX_AUTOMATION.md`](platforms/LINUX_AUTOMATION.md) | Linux users/devs | everything Kayra can do by voice on Linux, how, safety rules, changelog |
 | [`platforms/CHROME_BRIDGE.md`](platforms/CHROME_BRIDGE.md) | Chrome users | the Kayra Bridge extension: setup, Gmail/Meet/tabs, security |
 | [`roadmap/BROWSER_CONTROL_PLAN.md`](roadmap/BROWSER_CONTROL_PLAN.md) | next implementer | PLANNED full browser control: every feature, acceptance criteria, tests, decisions |
+| [`roadmap/BUGS.md`](roadmap/BUGS.md) | contributors | open and fixed bugs, with causes and fix ideas |
 | [`development/INSTALLATION.md`](development/INSTALLATION.md) | users | what setup does, first run |
 | [`development/CONFIGURATION.md`](development/CONFIGURATION.md) | users | `.env` map (the annotated reference is `.env.example`) |
 | [`development/DEVELOPMENT.md`](development/DEVELOPMENT.md) | contributors | the edit/check/test loop, version matrix |
