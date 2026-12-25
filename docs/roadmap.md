@@ -12,7 +12,7 @@ after milestone 5 and your Windows tests; no hand gestures.
 
 | Feature | Where |
 | --- | --- |
-| Python version saved (`python-legacy`, `python-final-v22`) | git |
+| Python version saved (`python-final-v22` tag) | git |
 | Cargo workspace, Windows CI, README / AGENTS / CLAUDE | root, `.github/` |
 | Safety gate: ALLOW/CONFIRM/DENY, power-target rule, bound confirmations, audit | `kyra-policy` |
 | Local router: lifecycle words and fast PC basics | `kyra-router` |
@@ -91,4 +91,4 @@ after milestone 5 and your Windows tests; no hand gestures.
 ## Dropped
 
 Linux and Omarchy support, local models (LM Studio, Kokoro by default), the text emotion
-engine, hand gestures. All remain on the `python-legacy` branch.
+engine, hand gestures. All remain at the `python-final-v22` tag.

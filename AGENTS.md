@@ -5,7 +5,7 @@ Instructions for coding agents (and people) changing this repo.
 ## What this is
 
 Kyra is a Windows-only assistant written in Rust. Read `docs/architecture.md` first. The
-Python version on `python-legacy` is the reference for behaviour when porting a feature;
+Python version at the `python-final-v22` tag is the reference for behaviour when porting a feature;
 `docs/history/UPDATE_V*.md` explains why each behaviour exists.
 
 ## Design direction

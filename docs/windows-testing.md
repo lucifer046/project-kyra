@@ -17,7 +17,7 @@ target\release\kyra.exe --version
 
 ## Milestone 0: save and scaffold
 
-- [ ] `python-legacy` branch and `python-final-v22` tag exist on GitHub.
+- [ ] `python-final-v22` tag exists on GitHub.
 - [ ] `cargo build --release` succeeds and `kyra.exe --version` prints `kyra 2.0.0-alpha.1`.
 - [ ] Speech spike, unpackaged: run `target\release\kyra-speech-spike.exe` and note what each
       of the three steps prints.

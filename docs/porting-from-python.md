@@ -1,6 +1,6 @@
 # Porting map: Python V22 → Rust
 
-Where each part of the Python version (`python-legacy` branch, `src/kayra/`; the Python version was called Kayra) lives now.
+Where each part of the Python version (`python-final-v22` tag, `src/kayra/`; the Python version was called Kayra) lives now.
 Use the Python file as the behaviour reference when porting; the update notes in
 `docs/history/` explain why behaviours exist.
 

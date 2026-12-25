@@ -4,9 +4,9 @@ Kyra is a light voice and text assistant for Windows 10 and 11. It handles your 
 on its own in milliseconds and will hand everything else to Claude Code on your own Claude
 plan. No Python, no local AI models.
 
-> **Rebuild in progress.** This branch (`rust-rebuild`) is the Rust rewrite. The Python
-> version, including Linux and Omarchy support, is kept on the
-> [`python-legacy`](../../tree/python-legacy) branch and the `python-final-v22` tag.
+> **Early version.** Kyra was rewritten in Rust and still needs its full Windows tests. The older
+> Python version, including Linux and Omarchy support, is kept at the
+> [`python-final-v22`](../../tree/python-final-v22) tag.
 >
 > **Kyra was called Kayra** until 24 December 2026; the Python version keeps the old name. On
 > its first start, Kyra moves your Kayra settings, routines, memories and reports to the new
@@ -77,6 +77,10 @@ docs/         Architecture, Windows test checklist, update history, legacy notes
 packaging/    Windows packaging: MSIX installer, portable zip, release script, development identity
 .github/      Windows build workflow
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 Divya Prakash.
 
 ## Roadmap
 
