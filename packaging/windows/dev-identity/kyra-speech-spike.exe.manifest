@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Embedded into kyra-speech-spike.exe by crates/kyra-voice/build.rs.
+  The <msix> element links the exe to the sparse "Kyra.Dev" package. It has no effect until
+  that package is registered with register.ps1; until then the exe runs unpackaged.
+  publisher, packageName and applicationId must match AppxManifest.xml exactly.
+-->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <assemblyIdentity version="2.0.0.0" name="Kyra.SpeechSpike" type="win32"/>
+  <msix xmlns="urn:schemas-microsoft-com:msix.v1"
+        publisher="CN=KyraDev"
+        packageName="Kyra.Dev"
+        applicationId="KyraSpeechSpike"/>
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
+    </application>
+  </compatibility>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
+      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+    </windowsSettings>
+  </application>
+</assembly>

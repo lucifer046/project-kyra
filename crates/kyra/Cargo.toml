@@ -1,0 +1,53 @@
+[package]
+name = "kyra"
+description = "Kyra, a light voice and text assistant for Windows 10 and 11."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "kyra"
+path = "src/main.rs"
+
+[dependencies]
+kyra-core.workspace = true
+kyra-hands.workspace = true
+kyra-brain.workspace = true
+kyra-store.workspace = true
+kyra-router.workspace = true
+kyra-mcp.workspace = true
+kyra-link.workspace = true
+kyra-voice.workspace = true
+kyra-bridge.workspace = true
+kyra-update.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tracing-appender.workspace = true
+
+[features]
+# Release packages (MSIX, portable zip) are built with --features gui: no console window at
+# sign-in. Subcommands still print to the terminal that started them.
+gui = []
+
+[target.'cfg(windows)'.dependencies]
+tray-icon.workspace = true
+global-hotkey.workspace = true
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Security",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_UI_Shell",
+    "Win32_System_Console",
+] }
+
+[build-dependencies]
+embed-manifest.workspace = true
+
+[lints]
+workspace = true

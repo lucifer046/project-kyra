@@ -1,0 +1,34 @@
+[package]
+name = "kyra-core"
+description = "Kyra's core: state machine, event bus, config and the router -> gate -> hands pipeline."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kyra-policy.workspace = true
+kyra-router.workspace = true
+kyra-hands.workspace = true
+kyra-store.workspace = true
+kyra-brain.workspace = true
+kyra-voice.workspace = true
+kyra-link.workspace = true
+kyra-bridge.workspace = true
+kyra-routines.workspace = true
+kyra-update.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+dirs.workspace = true
+anyhow.workspace = true
+pulldown-cmark.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }

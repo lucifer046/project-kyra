@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Installing from this file (instead of the .msix directly) lets Windows keep Kyra up to
+  date: every time Kyra starts, App Installer looks at this file's address, and when the
+  release has a newer version it updates Kyra in the background; the new version is used on
+  the next start. release.ps1 fills in {VERSION}, {PUBLISHER} and {BASE} (the release download
+  address, by default https://github.com/lucifer046/project-kyra/releases/latest/download).
+-->
+<AppInstaller xmlns="http://schemas.microsoft.com/appx/appinstaller/2018"
+              Version="{VERSION}"
+              Uri="{BASE}/Kyra.appinstaller">
+  <MainPackage Name="Kyra"
+               Publisher="{PUBLISHER}"
+               Version="{VERSION}"
+               ProcessorArchitecture="x64"
+               Uri="{BASE}/Kyra-x64.msix"/>
+  <UpdateSettings>
+    <OnLaunch HoursBetweenUpdateChecks="0" ShowPrompt="false" UpdateBlocksActivation="false"/>
+    <AutomaticBackgroundTask/>
+  </UpdateSettings>
+</AppInstaller>

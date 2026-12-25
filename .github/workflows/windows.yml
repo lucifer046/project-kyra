@@ -1,0 +1,53 @@
+name: Windows build
+
+# Started by hand: the Actions tab, or `gh workflow run windows.yml`.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: Build release
+        run: cargo build --release --locked -p kyra -p kyra-voice -p kyra-ui
+
+      - name: Version check
+        run: target\release\kyra.exe --version
+
+      - name: Package check (MSIX and zip, unsigned)
+        shell: pwsh
+        run: ./packaging/windows/release.ps1 -SkipSign
+
+      - name: Upload binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: kyra-windows-x64
+          path: |
+            target/release/kyra.exe
+            target/release/kyra-ui.exe
+            target/release/kyra-speech-spike.exe
+            target/dist/*

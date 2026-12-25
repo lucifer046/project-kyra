@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Embedded into kyra.exe by crates/kyra/build.rs.
+  Per-monitor DPI awareness (real pixels for screenshots and window snapping), UTF-8 code
+  page, long paths, Windows 10/11.
+  The <msix> element links kyra.exe to the sparse "Kyra.Dev" package for package identity,
+  which Windows speech may require. It does nothing until register.ps1 registers the package;
+  until then kyra.exe runs unpackaged as usual. Values must match AppxManifest.xml.
+-->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <assemblyIdentity version="2.0.0.0" name="Kyra.Core" type="win32"/>
+  <msix xmlns="urn:schemas-microsoft-com:msix.v1"
+        publisher="CN=KyraDev"
+        packageName="Kyra.Dev"
+        applicationId="Kyra"/>
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
+    </application>
+  </compatibility>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
+      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+      <longPathAware xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">true</longPathAware>
+    </windowsSettings>
+  </application>
+</assembly>

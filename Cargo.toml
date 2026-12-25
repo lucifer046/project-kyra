@@ -1,0 +1,62 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+default-members = ["crates/*"]
+
+[workspace.package]
+version = "2.0.0-alpha.1"
+edition = "2024"
+rust-version = "1.95"
+repository = "https://github.com/lucifer046/project-kyra"
+publish = false
+
+[workspace.dependencies]
+kyra-policy = { path = "crates/kyra-policy" }
+kyra-router = { path = "crates/kyra-router" }
+kyra-hands = { path = "crates/kyra-hands" }
+kyra-store = { path = "crates/kyra-store" }
+kyra-core = { path = "crates/kyra-core" }
+kyra-brain = { path = "crates/kyra-brain" }
+kyra-voice = { path = "crates/kyra-voice" }
+kyra-mcp = { path = "crates/kyra-mcp" }
+kyra-link = { path = "crates/kyra-link" }
+kyra-bridge = { path = "crates/kyra-bridge" }
+kyra-routines = { path = "crates/kyra-routines" }
+kyra-update = { path = "crates/kyra-update" }
+
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util", "io-std", "net"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tracing-appender = "0.2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+nucleo-matcher = "0.3"
+rusqlite = { version = "0.44", features = ["bundled", "backup"] }
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+dirs = "7"
+png = "0.18"
+tray-icon = "0.29"
+muda = "0.22"
+global-hotkey = "0.11"
+embed-manifest = "1.5"
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"

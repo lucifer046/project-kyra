@@ -1,31 +1,22 @@
-# Kayra documentation
+# Kyra docs
 
-| Folder / file | For | Contents |
-|---|---|---|
-| [`USER_GUIDE.md`](USER_GUIDE.md) | users | the full manual: setup, settings, commands, debugging, privacy |
-| [`../AGENTS.md`](../AGENTS.md) | AI agents, new contributors | rules, layout, conventions, workflow — **start here** |
-| [`../CLAUDE.md`](../CLAUDE.md) | AI agents, every session | the short always-needed context and the index of the references below |
-| [`reference/`](reference/) | anyone changing a subsystem | per-subsystem gotchas, each with the bug that taught it (voice loop, intelligence, automation, UI, proactive, gesture, setup & hardware, runtime/memory/logging, dev workflow) |
-| [`architecture/OVERVIEW.md`](architecture/OVERVIEW.md) | everyone | the 5-minute map and platform support table |
-| [`architecture/SYSTEM_DESIGN.md`](architecture/SYSTEM_DESIGN.md) | contributors | how the components interact and the invariants |
-| [`architecture/EXECUTION_FLOW.md`](architecture/EXECUTION_FLOW.md) | contributors | launch, boot, one turn, background loops, shutdown |
-| [`architecture/MODULES.md`](architecture/MODULES.md) | contributors | one line per module: what it owns |
-| [`architecture/DEPENDENCIES.md`](architecture/DEPENDENCIES.md) | maintainers | packages, constraints and why, Python 3.10–3.14 status |
-| [`architecture/BLUEPRINT.md`](architecture/BLUEPRINT.md) | contributors | dependency graph, where code goes, extension recipes |
-| [`platforms/CROSS_PLATFORM.md`](platforms/CROSS_PLATFORM.md) | contributors | the platform layer, its contract, automation isolation |
-| [`platforms/WINDOWS.md`](platforms/WINDOWS.md) | Windows users/devs | Windows specifics and what changed |
-| [`platforms/LINUX.md`](platforms/LINUX.md) | Linux users/devs | packages, uinput, behaviour, limitations |
-| [`platforms/OMARCHY.md`](platforms/OMARCHY.md) | Omarchy users | setup, Hyprland integration, window rules |
-| [`platforms/LINUX_AUTOMATION.md`](platforms/LINUX_AUTOMATION.md) | Linux users/devs | everything Kayra can do by voice on Linux, how, safety rules, changelog |
-| [`platforms/CHROME_BRIDGE.md`](platforms/CHROME_BRIDGE.md) | Chrome users | the Kayra Bridge extension: setup, Gmail/Meet/tabs, security |
-| [`roadmap/BROWSER_CONTROL_PLAN.md`](roadmap/BROWSER_CONTROL_PLAN.md) | next implementer | PLANNED full browser control: every feature, acceptance criteria, tests, decisions |
-| [`roadmap/BUGS.md`](roadmap/BUGS.md) | contributors | open and fixed bugs, with causes and fix ideas |
-| [`development/INSTALLATION.md`](development/INSTALLATION.md) | users | what setup does, first run |
-| [`development/CONFIGURATION.md`](development/CONFIGURATION.md) | users | `.env` map (the annotated reference is `.env.example`) |
-| [`development/DEVELOPMENT.md`](development/DEVELOPMENT.md) | contributors | the edit/check/test loop, version matrix |
-| [`development/TROUBLESHOOTING.md`](development/TROUBLESHOOTING.md) | users | Linux and cross-platform problems (the user guide has the rest) |
-| [`development/MIGRATION_CROSS_PLATFORM.md`](development/MIGRATION_CROSS_PLATFORM.md) | maintainers | record of the 2026-11 cross-platform change: files, reasons, verification |
-| [`../updates/`](../updates/README.md) | everyone | version history: one detailed report per major update (V1 baseline, V2 cross-platform, …) |
-| [`../tests/TESTING.md`](../tests/TESTING.md) | contributors | the authoritative testing guide |
-| [`KAYRA_SYSTEM_ARCHITECTURE.md`](KAYRA_SYSTEM_ARCHITECTURE.md) | deep dives | full subsystem design and rejected alternatives |
-| [`KAYRA_UI_ARCHITECTURE.md`](KAYRA_UI_ARCHITECTURE.md) | UI work | desktop interface design |
+| Doc | Read it when |
+| --- | --- |
+| [suggestions-and-notifications.md](suggestions-and-notifications.md) | You want "what did I miss", or to change or stop Kyra's suggestions |
+| [install.md](install.md) | You're installing Kyra (installer or portable), or want to know how it updates |
+| [releasing.md](releasing.md) | You're publishing a new version |
+| [architecture.md](architecture.md) | You need the big picture: crates, data flow, safety rules, file locations |
+| [roadmap.md](roadmap.md) | You want to know what's done, next and pending |
+| [configuration.md](configuration.md) | You want to change hotkeys, brains, voice, apps or websites |
+| [memory-and-backups.md](memory-and-backups.md) | You want Kyra to remember things, or to back up and restore its data |
+| [research.md](research.md) | You want a researched, cited report on a topic |
+| [screen-reading.md](screen-reading.md) | You want Kyra to read or click things in the window you're using |
+| [routines.md](routines.md) | You want Kyra to do things on its own: at a time, when something happens, on a phrase |
+| [browser.md](browser.md) | You're setting up Kyra in Chrome, or want to know what it can do there |
+| [windows-testing.md](windows-testing.md) | You're testing a milestone on a Windows PC |
+| [porting-from-python.md](porting-from-python.md) | You're porting a feature from the Python version |
+| [history/](history/) | You need to know why a behaviour exists (Python update notes V1–V22) |
+| [legacy/](legacy/) | You're porting more Chrome abilities from Python (old bridge notes) |
+
+Each crate also has its own `README.md` under `crates/<name>/`, and every module starts with a
+doc comment explaining its job. `AGENTS.md` at the repo root has the rules for changing code.

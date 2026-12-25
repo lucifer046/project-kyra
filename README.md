@@ -1,93 +1,94 @@
-<div align="center">
-
 # Kyra
 
-**An open-source desktop AI assistant you talk to.**<br>
-It answers, researches, and operates your computer.
+Kyra is a light voice and text assistant for Windows 10 and 11. It handles your PC commands
+on its own in milliseconds and will hand everything else to Claude Code on your own Claude
+plan. No Python, no local AI models.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-![Python 3.10–3.14](https://img.shields.io/badge/python-3.10%E2%80%933.14-blue.svg)
-![Windows and Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey.svg)
+> **Early version.** Kyra was rewritten in Rust and still needs its full Windows tests. The older
+> Python version, including Linux and Omarchy support, is kept at the
+> [`python-final-v22`](../../tree/python-final-v22) tag.
+>
+> **Kyra was called Kayra** until 24 December 2026; the Python version keeps the old name. On
+> its first start, Kyra moves your Kayra settings, routines, memories and reports to the new
+> name by itself. "Hey Kira", "Hey Keira" and other ways Windows mishears the name wake it too
+> (`[voice] name_variants`).
 
-[Quick start](#quick-start) · [What to say](#what-to-say) · [User guide](docs/USER_GUIDE.md) · [Docs](docs/README.md) · [Known bugs](docs/roadmap/BUGS.md)
+## What works today (milestones 0 to 7)
 
-</div>
+Type a command at Kyra's prompt. Known commands run locally; anything else goes to Claude
+Code (install it and sign in once), which can act on your PC through Kyra's tools:
 
-> **Kyra was called Kayra** until December 2026. This Python version still uses the old name inside
-> the app and its code, so call it "Kayra" when you speak to it.
-
-## What it does
-
-- **Talks with you** by voice or text, remembers what you ask it to, and stops mid-sentence when you say "stop".
-- **Controls your computer:** apps, windows, media, volume, Wi-Fi, files, screenshots and timers.
-- **Controls Chrome** (Linux): tabs, Gmail, Calendar, WhatsApp and Google Meet, through its own extension.
-- **Searches the web** live, or writes a full research report.
-- **Follows your hand** as a mouse pointer through the webcam, if you turn it on.
-- **Asks first** before risky actions such as shutting down the computer.
-
-## Quick start
-
-You need Python 3.10–3.14, a microphone, and Chrome or Edge (on Linux, Google Chrome).
-
-```bash
-git clone https://github.com/lucifer046/project-kyra.git
-cd project-kyra
-python setup.py    # once: installs everything and asks for API keys
-python run.py      # every time
-```
-
-On Linux, use `python3`. Say yes when setup offers the faster speech model.
-
-**Kyra needs one AI model to think with.** Either works:
-
-- **Local:** a running [LM Studio](https://lmstudio.ai) or other OpenAI-compatible server. Used first when available.
-- **Cloud:** one API key for Claude, Groq or Gemini, entered in setup or Settings.
-
-## What to say
-
-| Say | Kyra |
+| You type | Kyra does |
 | --- | --- |
-| "open YouTube" | opens the app or site |
-| "set volume to 40%" | changes the setting |
-| "set a timer for 5 minutes" | notifies you when it ends |
-| "what's the weather in Tokyo" | searches the web and answers |
-| "run deep research on solid state batteries" | writes a report into `Reports/` |
-| "stop" · "go to sleep" · "exit" | goes quiet · stands by · quits |
+| `open notepad`, `close notepad`, `open youtube` | Opens and closes apps and sites |
+| `set volume to 30%`, `volume up`, `mute` | Changes the volume |
+| `set brightness to 50%`, `brightness down` | Changes the screen brightness |
+| `snap left`, `minimize`, `maximize`, `show desktop` | Moves windows |
+| `take a screenshot` | Saves one in Pictures\Screenshots |
+| `set a timer for 1 minute` | Rings when it's done |
+| `battery status`, `system info`, `what time is it` | Answers right away |
+| `shut down my computer` | Asks first; `no` cancels, `undo` stops it within 20 seconds |
+| `undo` | Puts back the last volume, brightness, window or Wi-Fi change |
+| `go to sleep`, `wake up`, `stop listening`, `exit` | Kyra's own lifecycle |
+| `list my tabs`, `switch to the YouTube tab`, `close all other tabs` | Works in your own Chrome ([setup](docs/browser.md)) |
+| "when this download finishes, shut down", "every weekday at 9 open Outlook" | Saves a routine that runs on its own ([routines](docs/routines.md)) |
+| "remember that my sister's name is Asha", "back up my Kyra data" | Memory and backups ([more](docs/memory-and-backups.md)) |
+| "what's on my screen?", "research solid-state batteries" | Reads the window as text; writes a cited report ([screen](docs/screen-reading.md), [research](docs/research.md)) |
+| "what did I miss?", "don't interrupt me" | Reads your new Windows notifications; Kyra's occasional suggestions, and turning them off ([more](docs/suggestions-and-notifications.md)) |
+| "tell Ana on WhatsApp I'm running late", "who's in this meeting?" | WhatsApp Web, Gmail and Google Meet in your Chrome; messages ask first ([browser](docs/browser.md)) |
+| Anything else ("open calculator and type 12 plus 5", "tell me a fun fact") | Claude answers or uses Kyra's tools; risky steps still ask you |
 
-The [user guide](docs/USER_GUIDE.md#command-reference) has the full list.
+Say "Hey Kyra", pause, then your sentence; "stop" or Ctrl+. silences it, Ctrl+Alt+K talks
+without the wake word. The orb shows what Kyra is doing (click it to talk), Alt+K opens
+the command bar and Ctrl+Alt+Space the dashboard. With the Kyra Bridge extension loaded,
+Claude can also read pages, click, type and search in your Chrome, and work a page step by
+step ([docs/browser.md](docs/browser.md)).
+See [docs/roadmap.md](docs/roadmap.md).
 
-## How it works
+Settings, brains (Claude, Codex, Freebuff) and voice are in `%APPDATA%\Kyra\config.toml`
+([docs/configuration.md](docs/configuration.md)). Your own apps and websites go in `%APPDATA%\Kyra\catalog.toml` (same shape as
+[the built-in list](crates/kyra-core/data/catalog.toml)).
 
-```mermaid
-flowchart LR
-    A[Voice or text] --> B[Understand the request]
-    B --> C[Chat]
-    B --> D[Web search and research]
-    B --> E[Safety check] --> F[Your desktop]
-    C & D & F --> G[Spoken reply]
+## Install
+
+The installer (`Kyra.appinstaller`) or the portable zip from the latest GitHub release; see
+[docs/install.md](docs/install.md). Both keep themselves up to date. (No release has been
+published yet: the rebuild is waiting for its Windows tests.)
+
+## Build and run
+
+```powershell
+cargo build --release -p kyra -p kyra-ui
+target\release\kyra.exe            # tray, voice, orb + typed commands
+target\release\kyra.exe doctor     # check this PC
+claude mcp add kyra -- C:\path\to\kyra.exe mcp   # optional: Kyra's tools in your own Claude Code
 ```
 
-## Platforms
+See [docs/windows-testing.md](docs/windows-testing.md) for the full checklist,
+[docs/architecture.md](docs/architecture.md) for how it fits together, and
+[AGENTS.md](AGENTS.md) if you're changing the code (with an AI or by hand).
 
-| | Windows 10/11 | Linux (Hyprland) | Other Linux |
-| --- | :---: | :---: | :---: |
-| Voice, chat, search, research | ✅ | ✅ | ✅ |
-| Apps, media, system control | ✅ | ✅ | ✅ |
-| Windows and workspaces | ✅ | ✅ | — |
-| Chrome extension | — | ✅ | — |
+## Repository layout
 
-[Omarchy](docs/platforms/OMARCHY.md) is the main Linux target. An NVIDIA GPU is optional and only speeds up speech.
-
-## Privacy
-
-Memory, logs and settings stay on your computer, and Kyra's voice is generated offline. Three things go online: **microphone audio** (to the browser's speech service, Google or Microsoft), **web searches**, and **your requests** if you use a cloud model. [Details](docs/USER_GUIDE.md#privacy-and-your-data).
-
-## Help and contributing
-
-- **Something not working?** Run `python run.py --doctor`, then see the [debugging guide](docs/USER_GUIDE.md#debugging-guide).
-- **Found a bug?** [Open an issue](https://github.com/lucifer046/project-kyra/issues).
-- **Want to contribute?** Read [`AGENTS.md`](AGENTS.md), and run `python tests/run_all.py` before a pull request.
+```
+crates/       Rust code, one folder per crate
+extension/    Kyra Bridge Chrome extension (unchanged from V22; Kyra talks to it, docs/browser.md)
+docs/         Architecture, Windows test checklist, update history, legacy notes
+packaging/    Windows packaging: MSIX installer, portable zip, release script, development identity
+.github/      Windows build workflow
+```
 
 ## License
 
-[MIT](LICENSE) © 2026 Divya Prakash. The bundled Kokoro voice model is Apache-2.0, and some dependencies are GPL or LGPL; [see the note](docs/USER_GUIDE.md#third-party-licenses).
+[MIT](LICENSE) © 2026 Divya Prakash.
+
+## Roadmap
+
+0. Save and scaffold
+1. Core and PC control
+2. Brain (Claude Code headless) and MCP server
+3. Voice (Windows speech in and out, barge-in)
+4. UI (Slint dashboard, orb, command bar)
+5. Browser bridge (main switches to Rust here)
+6. Research, routines, screen reading, memory
+7. Installer, updates, v2.0.0
