@@ -15,6 +15,8 @@
 >   bugs below cannot be diagnosed without it.
 
 Last log review: **2026-11-11, run 16:13–16:22** (after V22).
+Last code review of this list: **2026-12-25** (B1, B2, B4, B6 reproduced on the test suite's simulated
+desktop; no live run, and the full unit tier was not runnable on that machine).
 
 ---
 
@@ -31,6 +33,10 @@ Last log review: **2026-11-11, run 16:13–16:22** (after V22).
 | B7 | low | Gmail | a badly misheard sender ("itmbs metre team") finds nothing |
 | B8 | low | WhatsApp | "lunch open lunch" — a garbled open run four times; cause unknown |
 | B9 | low | diagnostics | what the user SAID is not logged (`KAYRA_LOG_FILE` off) |
+| B10 | high | Chrome bridge | the extension in TWO profiles: they take the one connection from each other |
+| B11 | medium | Chrome bridge | a reconnect cancels a command that is already running |
+| B12 | low | imports | importing `deep_research` creates `Reports/` and builds the LLM engine |
+| B13 | low | tests | the `rm -rf ~/../../etc` policy row depends on the host OS |
 | V1 | — | verification | the V19–V22 fixes have not been tried live |
 
 ### B1 — "open email" opens Gmail in the wrong Chrome profile  *(high)*
@@ -46,7 +52,10 @@ Last log review: **2026-11-11, run 16:13–16:22** (after V22).
   profile that is not the default, open the page IN that profile
   (`google-chrome-stable --profile-directory=<folder> <url>`) and wait for the bridge;
   otherwise open by `xdg-open` and say "I can open it, but I can't control it in this profile."
-- **Files:** `automation/web_macros.py` (`email_check`, `_open_without_bridge`, `_wake_chrome`).
+- **Review 2026-12-25:** reproduced. The same shortcut is in `email_folder`, `email_draft` and
+  `calendar_agenda`, and all of them report success. Fix them through one shared helper.
+- **Files:** `automation/web_macros.py` (`email_check`, `email_folder`, `email_draft`,
+  `calendar_agenda`, `_open_without_bridge`, `_wake_chrome`).
 
 ### B2 — "work space 5" read as a Chrome profile  *(high)*
 
@@ -57,17 +66,22 @@ Last log review: **2026-11-11, run 16:13–16:22** (after V22).
 - **Cause:** the recognizer splits "workspace" into "work space"; Part 5P's profile shapes
   (`common.profile_action`) match "work" (a profile name) before the workspace rules, and a
   bare "work" can reach `scene.run work`.
+- **Review 2026-12-25 — the scene run has its own cause:** `workflows.run_scene` accepts a name when
+  `key in k or k in key`, a SUBSTRING test, so `scene work space 5` contains "work" and runs the whole
+  Work scene (reproduced). Match whole words only, and refuse a name holding a workspace number.
 - **Fix idea:** before profiles and scenes: `(?:go to |switch to |open )?(?:work|park|walk) ?space (\d+|one…ten)`
   = `system workspace N`. A scene ("start work mode") only on its own words, never on a
   sentence that also holds a workspace number. Add the phrasings to `tests/test_dmm_browser.py`.
-- **Files:** `automation/common.py` (`profile_action`, scene parsing, `_SYSTEM_VERBS`).
+- **Files:** `automation/common.py` (`profile_action`, scene parsing, `_SYSTEM_VERBS`),
+  `automation/workflows.py` (`run_scene`).
 
 ### B3 — the extension works in ONE Chrome profile only  *(high — plan P4)*
 
 - **Seen:** every run today; the Kayra Bridge is installed in **Work** only. Chrome open as
   Personal / Study → every browser command fails (now with an honest message, V22).
 - **Workaround (user):** add the extension to the other profiles (chrome://extensions →
-  Developer mode → Load unpacked → `extension/kayra-bridge`).
+  Developer mode → Load unpacked → `extension/kayra-bridge`). **Not recommended until B10 is
+  fixed:** two connected profiles fight over the one connection.
 - **Real fix:** BROWSER_CONTROL_PLAN §14 **P4** — the bridge accepts one connection per
   profile and sends each command to the profile in front.
 
@@ -75,12 +89,16 @@ Last log review: **2026-11-11, run 16:13–16:22** (after V22).
 
 - **Seen:** log 16:16:50 and 16:16:59 — `app.close chrome` AMBIGUOUS twice
   (candidates: the Work Gmail window, the Personal Meet window); nothing closed.
-- **Cause:** the question lists window titles; the answer was not one of them, and saying
-  "close chrome" again starts the same question.
+- **Cause (corrected 2026-12-25, reproduced):** the question is never remembered.
+  `common._CHOICE_DOMAINS` holds only `message` and `browser`, so an `app.close` question sets no
+  `pending_choice` and no answer can match. Adding `app` is not enough: `resolve_choice` runs the
+  action again with the window LABEL as its target, which `linux_apps.resolve` reads as an app name
+  ("I couldn't find … open"). The choice has to carry the window's address.
 - **Fix idea:** name Chrome windows by PROFILE ("Work or Personal?", from the title suffix or
   the bridge); accept "both" / "all" / "the Gmail one" / "the first one"; a repeated
   "close chrome" while the question is pending = close both (CONFIRM if a call is in one).
-- **Files:** `automation/linux.py` (`close_target`, `_describe`), `common.resolve_choice`.
+- **Files:** `automation/linux.py` (`close_target`, `_describe`), `automation/common.py`
+  (`_CHOICE_DOMAINS`, `resolve_choice`).
 
 ### B5 — the extension disconnected mid-session  *(medium, needs evidence)*
 
@@ -95,6 +113,9 @@ Last log review: **2026-11-11, run 16:13–16:22** (after V22).
 
 - **Seen:** 16:17:43 `message.search 'on'` ("I don't see a chat called on"); 16:20:53
   `browser.chrome_profile 'well'` (meant "Work"); 16:21:57 `search_web 'general search'`.
+- **Review 2026-12-25:** "on" is still accepted as a chat name. The profile "well" may not be a
+  mishearing: "open Chrome as well" parses as the profile "well" (`_PROFILE_AS_RE`), so "as well" /
+  "as usual" must not name a profile.
 - **Fix idea:** a target of one or two letters / a stop word ("on", "it", "the") is never a
   name — ask what was meant; profile names use the same sound-alike repair as on-screen names
   (V19), so "well" → "Work" when Work is a profile; the profile list joins
@@ -118,6 +139,37 @@ Last log review: **2026-11-11, run 16:13–16:22** (after V22).
 - `KAYRA_LOG_FILE=False` in `.env`, so only actions reach `logs/automation.log`. Every log
   review guesses the words. **Fix:** turn it on (user), or log the heard text + DMM tokens at
   INFO into the audit log (redacted the same way).
+
+### B10 — two profiles with the extension take the connection from each other  *(high)*
+
+- **Found:** code review 2026-12-25, reproduced with two fake clients on a test port.
+- **Cause:** `BridgeServer._serve` keeps ONE `_client`: a new connection closes the old one, whose
+  extension reconnects on its 30 s alarm and takes the place back. Commands go to whichever profile
+  connected last, so they can land in the wrong one.
+- **Fix idea:** B3 / plan P4 — one connection per profile, the command sent to the one in front.
+- **Files:** `automation/browser_bridge.py`, `extension/kayra-bridge/background.js`.
+
+### B11 — a reconnect cancels a command that is already running  *(medium)*
+
+- **Found:** code review 2026-12-25, reproduced: the command fails at once with "… failed".
+- **Cause:** the `finally` of `BridgeServer._serve` sets EVERY pending event when any connection ends,
+  including commands sent on the connection that replaced it.
+- **Fix idea:** a pending slot remembers its connection; only that connection's slots are released, with
+  "the browser disconnected" as the reason.
+- **Files:** `automation/browser_bridge.py` (`call`, `_serve`).
+
+### B12 — importing `deep_research` has side effects  *(low)*
+
+- **Found:** code review 2026-12-25. `services/deep_research.py` builds `CentralizedLLMEngine()` and
+  creates `Reports/` at import, against the "no import-time side effects" rule.
+- **Fix idea:** do both on first use.
+
+### B13 — a shell-policy test row depends on the host OS  *(low)*
+
+- **Found:** code review 2026-12-25, on Windows: `rm -rf ~/../../etc` is CONFIRM, the row expects DENY.
+- **Cause:** `~` expands to the Windows home, so the path becomes `C:\etc`, which is not protected. Linux
+  homes give `/etc` → DENY. Probably not a real hole; the row reads the host's home folder.
+- **Fix idea:** pin the home folder in `tests/test_linux_automation.py::section_hardening`.
 
 ### V1 — verify V19–V22 live  *(verification, not a bug)*
 
