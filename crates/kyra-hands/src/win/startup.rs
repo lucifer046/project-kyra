@@ -5,10 +5,12 @@
 //!   off too; once you switch it off there, only you can switch it back on there.
 //! * Portable or development builds: a value named "Kyra" under
 //!   HKCU\Software\Microsoft\Windows\CurrentVersion\Run pointing at this kyra.exe, for your
-//!   Windows account only. Nothing is written until you ask.
+//!   Windows account only. Kyra adds it once, the first time it runs; if you switch it off,
+//!   it stays off.
 
 use super::util::wide;
 use kyra_policy::ActionResult;
+use std::path::Path;
 use windows::ApplicationModel::{StartupTask, StartupTaskState};
 use windows::Win32::Foundation::ERROR_SUCCESS;
 use windows::Win32::System::Registry::{
@@ -93,6 +95,26 @@ pub fn migrate_old_name() -> bool {
     set(true).is_ok()
 }
 
+/// True the first time only: leaves `marker` behind. False when the marker can't be written, so
+/// a choice to switch it off is never undone on the next start.
+fn first_time(marker: &Path) -> bool {
+    if let Some(dir) = marker.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(marker)
+        .is_ok()
+}
+
+/// Starting with Windows is on by default: the first run of a portable or development build
+/// switches it on, once. The MSIX package does the same in its manifest. Returns true when
+/// this call switched it on.
+pub fn enable_by_default(marker: &Path) -> bool {
+    task().is_none() && first_time(marker) && !enabled() && set(true).is_ok()
+}
+
 /// True when Kyra starts with Windows.
 pub fn enabled() -> bool {
     if let Some(t) = task() {
@@ -165,4 +187,28 @@ pub fn status() -> ActionResult {
     } else {
         "No, Kyra doesn't start with Windows. Say \"start with Windows\" to change that."
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_default_applies_once() {
+        let dir = std::env::temp_dir().join(format!("kyra-startup-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let marker = dir.join("data").join("startup-default-applied");
+        assert!(first_time(&marker));
+        assert!(!first_time(&marker), "switching it off must last");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn without_a_marker_nothing_is_switched_on() {
+        let file = std::env::temp_dir().join(format!("kyra-startup-file-{}", std::process::id()));
+        std::fs::write(&file, "x").unwrap();
+        // The marker's folder can't exist below a file.
+        assert!(!first_time(&file.join("marker")));
+        std::fs::remove_file(&file).unwrap();
+    }
 }

@@ -161,8 +161,8 @@ or download them from the release workflow's run once a tag is pushed.
 - [ ] The tray's "Start with Windows" is ticked; untick it, sign out and in: Kyra doesn't
       start. "Start with Windows" by voice ticks it again.
 - [ ] "Set up the browser extension" opens a kyra-bridge folder that Chrome can load.
-- [ ] Portable: unzip, run kyra.exe, "start with Windows" adds it (Task Manager > Startup apps
-      shows Kyra). "Check for updates" answers.
+- [ ] Portable: unzip, run kyra.exe once: Task Manager > Startup apps shows Kyra. Say "don't
+      start with Windows", restart Kyra: it stays off. "Check for updates" answers.
 - [ ] Updates (needs two releases, e.g. a test repository via `[updates] repo`): the installed
       Kyra moves to the newer version after a restart; the portable one says it downloaded
       it, and after a restart `kyra --version` shows the new number.

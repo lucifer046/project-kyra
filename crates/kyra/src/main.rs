@@ -289,6 +289,12 @@ fn run_app() -> Result<()> {
         }
     }
 
+    // On by default, once: switching it off later lasts.
+    #[cfg(windows)]
+    if kyra_hands::enable_startup_by_default(&paths.data_dir.join("startup-default-applied")) {
+        tracing::info!("Kyra now starts with Windows");
+    }
+
     let brain = build_brain(&paths);
     let (core, config) = build_core_with(&paths, brain.clone())?;
     let rt = runtime()?;

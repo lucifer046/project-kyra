@@ -76,7 +76,7 @@ Set-Content "$portable\README.txt" @"
 Kyra $version, portable.
 
 Run kyra.exe. Kyra lives in the tray; Alt+K opens the command bar, Ctrl+Alt+Space the dashboard.
-Say "start with Windows" to start it when you sign in.
+It starts when you sign in. To stop that, say "don't start with Windows".
 Settings: %APPDATA%\Kyra\config.toml. Data: %LOCALAPPDATA%\Kyra.
 Docs: https://github.com/lucifer046/project-kyra/tree/main/docs
 "@ -Encoding ascii

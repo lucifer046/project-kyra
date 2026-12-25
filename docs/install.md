@@ -33,7 +33,8 @@ without the development identity step.
 
 1. Unzip `Kyra-<version>-portable-x64.zip` anywhere you can write (for example
    `C:\Users\<you>\Apps\Kyra`).
-2. Run `kyra.exe`. Say "start with Windows" (or use the tray menu) if you want it at sign-in.
+2. Run `kyra.exe`. From then on it starts when you sign in; to stop that, say "don't start with
+   Windows" or untick it in the tray menu. Kyra remembers your choice.
 
 A portable Kyra updates itself: once a day it checks the latest release, downloads the zip,
 checks it against `SHA256SUMS`, and swaps it in the next time Kyra starts (the old files are

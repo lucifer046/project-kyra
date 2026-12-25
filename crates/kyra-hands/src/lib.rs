@@ -166,6 +166,12 @@ pub fn migrate_startup_name() -> bool {
     win::startup::migrate_old_name()
 }
 
+/// Switches starting with Windows on, the first time Kyra runs. `marker` remembers it was done.
+#[cfg(windows)]
+pub fn enable_startup_by_default(marker: &std::path::Path) -> bool {
+    win::startup::enable_by_default(marker)
+}
+
 /// True when Kyra starts with Windows (for the tray's check mark).
 #[cfg(windows)]
 pub fn startup_enabled() -> bool {
