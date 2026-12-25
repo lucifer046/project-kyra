@@ -3008,7 +3008,7 @@ Marked by status. **None of these are implemented.**
 ## 33. Final folder structure
 
 ```
-kayra/
+project-kyra/
 ├── run.py                      ← launcher: locate .venv, re-exec, preflight, lock, start
 ├── setup.py                    ← environment preparation (run once)
 ├── main.py                     ← backward-compatibility shim → kayra.app.main()

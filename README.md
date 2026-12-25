@@ -1,6 +1,6 @@
 <div align="center">
 
-# Kayra
+# Kyra
 
 **An open-source desktop AI assistant you talk to.**<br>
 It answers, researches, and operates your computer.
@@ -12,6 +12,9 @@ It answers, researches, and operates your computer.
 [Quick start](#quick-start) · [What to say](#what-to-say) · [User guide](docs/USER_GUIDE.md) · [Docs](docs/README.md) · [Known bugs](docs/roadmap/BUGS.md)
 
 </div>
+
+> **Kyra was called Kayra** until December 2026. This Python version still uses the old name inside
+> the app and its code, so call it "Kayra" when you speak to it.
 
 ## What it does
 
@@ -27,22 +30,22 @@ It answers, researches, and operates your computer.
 You need Python 3.10–3.14, a microphone, and Chrome or Edge (on Linux, Google Chrome).
 
 ```bash
-git clone https://github.com/lucifer046/kayra.git
-cd kayra
+git clone https://github.com/lucifer046/project-kyra.git
+cd project-kyra
 python setup.py    # once: installs everything and asks for API keys
 python run.py      # every time
 ```
 
 On Linux, use `python3`. Say yes when setup offers the faster speech model.
 
-**Kayra needs one AI model to think with.** Either works:
+**Kyra needs one AI model to think with.** Either works:
 
 - **Local:** a running [LM Studio](https://lmstudio.ai) or other OpenAI-compatible server. Used first when available.
 - **Cloud:** one API key for Claude, Groq or Gemini, entered in setup or Settings.
 
 ## What to say
 
-| Say | Kayra |
+| Say | Kyra |
 | --- | --- |
 | "open YouTube" | opens the app or site |
 | "set volume to 40%" | changes the setting |
@@ -77,12 +80,12 @@ flowchart LR
 
 ## Privacy
 
-Memory, logs and settings stay on your computer, and Kayra's voice is generated offline. Three things go online: **microphone audio** (to the browser's speech service, Google or Microsoft), **web searches**, and **your requests** if you use a cloud model. [Details](docs/USER_GUIDE.md#privacy-and-your-data).
+Memory, logs and settings stay on your computer, and Kyra's voice is generated offline. Three things go online: **microphone audio** (to the browser's speech service, Google or Microsoft), **web searches**, and **your requests** if you use a cloud model. [Details](docs/USER_GUIDE.md#privacy-and-your-data).
 
 ## Help and contributing
 
 - **Something not working?** Run `python run.py --doctor`, then see the [debugging guide](docs/USER_GUIDE.md#debugging-guide).
-- **Found a bug?** [Open an issue](https://github.com/lucifer046/kayra/issues).
+- **Found a bug?** [Open an issue](https://github.com/lucifer046/project-kyra/issues).
 - **Want to contribute?** Read [`AGENTS.md`](AGENTS.md), and run `python tests/run_all.py` before a pull request.
 
 ## License

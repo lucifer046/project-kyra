@@ -1,7 +1,10 @@
-# Kayra user guide
+# Kyra user guide
 
 The full manual: setup, settings, every command, and fixes for common problems. For a quick
 introduction, see the [README](../README.md).
+
+> Kyra was called Kayra until December 2026. This guide covers the Python version, which still shows
+> and answers to the old name, so the screens, commands and settings below say Kayra.
 
 - [Tech stack](#tech-stack)
 - [Requirements](#requirements)
@@ -117,8 +120,8 @@ Developers and AI agents: start at [`AGENTS.md`](../AGENTS.md) and [the docs ind
 ### 1. Get the code
 
 ```bash
-git clone https://github.com/lucifer046/kayra.git
-cd kayra
+git clone https://github.com/lucifer046/project-kyra.git
+cd project-kyra
 ```
 
 The repository includes a working Kokoro speech model, so there is nothing else to download by
@@ -257,7 +260,7 @@ python -m kayra       # from inside the virtual environment
 On start you will see which interpreter and which ONNX Runtime are in play:
 
 ```
-  ·  Python  3.11.9  D:\...\kayra\.venv\Scripts\python.exe
+  ·  Python  3.11.9  D:\...\project-kyra\.venv\Scripts\python.exe
   ·  ONNX Runtime  onnxruntime-gpu 1.26.0
 ```
 
@@ -794,7 +797,7 @@ them — `tests/TESTING.md` §22 is the checklist.
 ## Project layout
 
 ```
-kayra/
+project-kyra/
 ├── LICENSE                 MIT
 ├── run.py                  launcher - finds .venv, re-execs, locks, starts
 ├── setup.py                environment provisioning and verification
