@@ -1,6 +1,6 @@
 # Troubleshooting
 
-The README's *Debugging guide* covers the general cases (setup errors, edits that do nothing,
+The [user guide](../USER_GUIDE.md)'s *Debugging guide* covers the general cases (setup errors, edits that do nothing,
 GPU vs CPU speech, stuck "stop", self-listening, duplicate instances, leftover browsers). This
 page adds the cross-platform and Linux-specific ones.
 

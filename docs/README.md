@@ -2,6 +2,7 @@
 
 | Folder / file | For | Contents |
 |---|---|---|
+| [`USER_GUIDE.md`](USER_GUIDE.md) | users | the full manual: setup, settings, commands, debugging, privacy |
 | [`../AGENTS.md`](../AGENTS.md) | AI agents, new contributors | rules, layout, conventions, workflow — **start here** |
 | [`../CLAUDE.md`](../CLAUDE.md) | AI agents, every session | the short always-needed context and the index of the references below |
 | [`reference/`](reference/) | anyone changing a subsystem | per-subsystem gotchas, each with the bug that taught it (voice loop, intelligence, automation, UI, proactive, gesture, setup & hardware, runtime/memory/logging, dev workflow) |
@@ -22,7 +23,7 @@
 | [`development/INSTALLATION.md`](development/INSTALLATION.md) | users | what setup does, first run |
 | [`development/CONFIGURATION.md`](development/CONFIGURATION.md) | users | `.env` map (the annotated reference is `.env.example`) |
 | [`development/DEVELOPMENT.md`](development/DEVELOPMENT.md) | contributors | the edit/check/test loop, version matrix |
-| [`development/TROUBLESHOOTING.md`](development/TROUBLESHOOTING.md) | users | Linux and cross-platform problems (README has the rest) |
+| [`development/TROUBLESHOOTING.md`](development/TROUBLESHOOTING.md) | users | Linux and cross-platform problems (the user guide has the rest) |
 | [`development/MIGRATION_CROSS_PLATFORM.md`](development/MIGRATION_CROSS_PLATFORM.md) | maintainers | record of the 2026-11 cross-platform change: files, reasons, verification |
 | [`../updates/`](../updates/README.md) | everyone | version history: one detailed report per major update (V1 baseline, V2 cross-platform, …) |
 | [`../tests/TESTING.md`](../tests/TESTING.md) | contributors | the authoritative testing guide |

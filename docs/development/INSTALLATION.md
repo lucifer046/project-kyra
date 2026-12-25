@@ -11,9 +11,9 @@ Two commands on every platform. The user never activates the virtual environment
 ## 1. Prerequisites
 
 - **Python 3.10–3.14** (3.11 recommended; 3.14 is Omarchy's system Python and works).
-- **Kokoro voice model** in `models/`: `kokoro.onnx` + `voices.bin` are tracked in git; the
-  faster quantized pair (`kokoro-v1.0.int8.onnx`, `voices-v1.0.bin`) is recommended — see the
-  README.
+- **Kokoro voice model** in `models/`: `kokoro.onnx` + `voices.bin` are tracked in git. The
+  much faster half-precision file (`kokoro-v1.0.fp16.onnx`) is recommended, and setup offers it —
+  see the [user guide](../USER_GUIDE.md#speech-device-cpu-or-gpu).
 - **A speech-input browser:** Windows — Edge (preinstalled) or Chrome. Linux — Google Chrome.
 - **Linux system packages:** see the table in [`../platforms/LINUX.md`](../platforms/LINUX.md#system-packages).
 - **Optional:** an NVIDIA GPU + driver (speech on CUDA), a webcam (gestures), a local LLM
