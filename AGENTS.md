@@ -23,7 +23,7 @@ Python version at the `python-final-v22` tag is the reference for behaviour when
 - **New PC ability**: action handler in `crates/kyra-hands/src/win/mod.rs` and its module →
   tool in `crates/kyra-core/src/tools.rs` (+ test) → policy rule in `kyra-policy` if it is
   risky → router pattern only if it's a fast basic → note it in `docs/roadmap.md`.
-- **New Chrome ability**: see `crates/kyra-bridge/README.md` (verb in `actions.rs` → tool in
+- **New Chrome ability**: see `crates/kyra-browser/README.md` (verb in `actions.rs` → tool in
   `tools.rs` → policy rule if risky → router phrase only for fast basics).
 - **New routine trigger**: see `crates/kyra-routines/README.md`.
 - **Release or packaging change**: `packaging/README.md` and `docs/releasing.md`; release
@@ -39,13 +39,13 @@ comment. `docs/porting-from-python.md` maps old Python modules to new crates.
 
 ## Layout rules
 
-- Keep the repo root small: `crates/`, `extension/`, `docs/`, `packaging/`, `.github/` and the
+- Keep the repo root small: `crates/`, `docs/`, `packaging/`, `.github/` and the
   root files only. New code goes in a crate under `crates/`; new docs under `docs/`.
 - One crate per concern. Only `kyra`, `kyra-hands`, `kyra-voice` and `kyra-ui` call Windows
   APIs, so every other crate's tests run anywhere. `kyra-ui` talks to the core only through
   `kyra-link`.
-- `extension/kyra-bridge/` keeps its WebSocket protocol (port 17893, origin check)
-  unchanged; the Rust server adapts to it, not the other way round.
+- Chrome is reached only through Open Browser Use, and only from `kyra-browser`. Never give the
+  brain Open Browser Use's own MCP server: its raw commands would go around the safety gate.
 
 ## Rules that protect the user
 

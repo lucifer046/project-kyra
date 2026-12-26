@@ -23,10 +23,10 @@ dashboard = "Ctrl+Alt+Space"  # milestone 4
 orb = true                    # show the floating orb when Kyra starts
 
 [browser]
-enabled = true                # the Chrome bridge (docs/browser.md)
-port = 17893                  # must match PORTS in extension/kyra-bridge/background.js
-extra_extension_ids = []      # only for your own fork of the extension
-timeout_seconds = 15          # how long to wait for Chrome to answer one command
+enabled = true                # work in Chrome (docs/browser.md)
+command = ""                  # path of open-browser-use.exe; empty = find npm's
+profile = ""                  # Chrome profile ("Profile 1" or its name); empty = last connected
+timeout_seconds = 15          # how long to wait for Chrome to answer one step
 
 [suggestions]                 # docs/suggestions-and-notifications.md
 enabled = true

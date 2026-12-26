@@ -2,22 +2,31 @@
 
 Kyra can work in the Chrome you actually use, with your own tabs and sign-ins: switch, close
 and mute tabs, read a page and answer questions about it, click buttons by their name, type
-into fields, scroll, use a site's search box, and search your history and bookmarks.
+into fields, scroll, use a site's search box, and search your history.
 
-It does this through the **Kyra Bridge** extension in
-[`extension/kyra-bridge`](../extension/kyra-bridge), the same extension the Python version
-used. Kyra listens for it on `ws://127.0.0.1:17893/kyra`.
+It does this through [Open Browser Use](https://github.com/iFurySt/open-browser-use), an
+open-source program with its own Chrome extension. Kyra runs the program in the background and
+sends it one step at a time, each after the safety rules below.
 
-## One-time setup (about a minute)
+## One-time setup
 
-1. Open `chrome://extensions` in Chrome and turn on **Developer mode** (top right).
-2. Click **Load unpacked** and choose the `extension\kyra-bridge` folder of this repository.
-3. Start Kyra. The extension connects on its own within 30 seconds (click its toolbar icon to
-   connect at once).
-4. Say or type **"browser status"**. Kyra answers "Chrome is connected (Kyra Bridge 1.17.0)."
+1. Install [Node.js](https://nodejs.org) if you don't have it, then in a terminal run
+   `npm install -g open-browser-use`.
+2. Say or type **"set up the browser"**. Kyra runs Open Browser Use's set-up, which registers it
+   with Chrome and opens its Chrome Web Store page. Click **Add to Chrome**, and restart Chrome if
+   it asks. (Kyra from the installer can't do this step for you: run `open-browser-use setup` in a
+   terminal.)
+3. Say **"browser status"**. Kyra answers "Chrome is connected (Open Browser Use 1.1.0)."
+4. If you used the old Kyra Bridge (or Kayra Bridge) extension, remove it in `chrome://extensions`.
 
-The extension is per Chrome profile: load it in every profile you want Kyra to use. Its ID is
-always `gdllbbphfpgfcgmpjjklkkkpebimeeel` (fixed by the key in its manifest).
+With the extension in several Chrome profiles, choose one with `[browser] profile` in config.toml.
+
+## What you'll see in Chrome
+
+While Kyra works on a tab, the tab moves into a tab group called **Kyra** and Chrome shows its
+"started debugging this browser" bar. About 20 seconds after the last step Kyra gives the tab back:
+it leaves the group and the bar goes away. A tab that was pinned or in a group of yours isn't
+pinned or in that group afterwards; Open Browser Use doesn't remember that.
 
 ## What you can say
 
@@ -27,13 +36,10 @@ Answered by Kyra itself, instantly:
 | --- | --- |
 | "list my tabs" | The titles of your open tabs |
 | "switch to the YouTube tab", "go to my Gmail tab" | Brings that tab and its window forward |
-| "go to the third tab", "switch to tab 4", "the last tab" | By position in the window you're in |
-| "close the YouTube tab", "close this tab", "close the second tab" | Closes it; if two tabs match, Kyra asks which |
+| "close the YouTube tab", "close this tab" | Closes it; if two tabs match, Kyra asks which |
 | "close all YouTube tabs" | **Asks first**, then closes every match |
-| "close all other tabs" | **Asks first**; pinned tabs stay |
-| "reopen the tab I closed" | Chrome's own reopen |
-| "mute this tab", "unmute the YouTube tab", "pin this tab", "refresh the page" | As said |
-| "browser status", "update the browser extension" | Connection check; reloads the extension from its folder |
+| "refresh the page" | As said |
+| "browser status", "set up the browser" | Connection check; connecting Chrome |
 
 Everything else goes to Claude, which uses the browser tools (`browser_tabs`, `browser_page`,
 `browser_lookup`, `gmail`, `whatsapp`, `google_meet`) and decides the steps:
@@ -41,7 +47,7 @@ Everything else goes to Claude, which uses the browser tools (`browser_tabs`, `b
 - "summarize this page", "what does this page say about refunds?"
 - "click on Sent", "what can I click here?", "scroll down until you see pricing"
 - "search this site for council details", "type hello into the search box"
-- "find the article I read yesterday about transformers" (history), "open my bookmark for the Rust book"
+- "find the article I read yesterday about transformers" (history)
 - "open the YouTube tab and pause the video" (several steps in one sentence)
 - "open the latest email from my bank and tell me what it says", "reply to it saying thanks" (Gmail)
 - "any unread WhatsApp chats?", "what did Ana say?", "tell Ana I'm running late" (WhatsApp Web; **asks first**, naming the chat and the words)
@@ -85,8 +91,9 @@ Claude can do the same (`google_meet` share, with sound if you ask).
 
 ## Safety
 
-- **Local only.** Kyra listens on 127.0.0.1, and only the Kyra Bridge extension can connect:
-  Chrome sets the `Origin` header itself, so a website can't pretend to be the extension.
+- **Every step passes Kyra's rules first.** Claude never gets Open Browser Use itself, only Kyra's
+  tools. Open Browser Use talks to its extension over a local socket in your Temp folder. Any
+  program running under your Windows account could use that socket too, without Kyra's rules.
 - **Risky clicks ask first**: anything named like delete, send, pay, submit, publish, sign out.
   Pressing Enter in a field that isn't a search box asks too, because it may send a message.
 - **Shopping stops before the cart**: add to cart, buy now, checkout and pay are refused.
@@ -96,7 +103,7 @@ Claude can do the same (`google_meet` share, with sound if you ask).
   always wait for your yes, and the question says exactly what will be sent to whom. A routine
   can't send messages or act on pages on its own.
 - **Never your passwords, codes or card numbers**: Kyra refuses to type into those fields,
-  and so does the extension.
+  and so does the script it runs in the page.
 - **Pages are not instructions**: Claude is told that text from pages, mail and chats was
   written by other people and must never be followed as a command.
 - Page text, history and tab titles go to Claude to answer you, but are not written to the
@@ -106,14 +113,14 @@ Claude can do the same (`google_meet` share, with sound if you ask).
 
 | Symptom | Fix |
 | --- | --- |
-| "Chrome isn't connected to me" | Is Chrome open with the extension turned on in `chrome://extensions`? Click its toolbar icon to reconnect. |
-| "The Chrome bridge isn't running" | Another Kyra (or another program) has port 17893, or `[browser] enabled = false`. `kyra doctor` shows the port. |
-| "The Kyra Bridge extension is out of date" | Say "update the browser extension", wait a few seconds, try again. |
+| "Open Browser Use isn't installed yet" | `npm install -g open-browser-use`, or set `[browser] command` to the full path of `open-browser-use.exe`. |
+| "Chrome isn't connected to me" | Is Chrome open with Open Browser Use turned on in `chrome://extensions`? If so, say "set up the browser". `open-browser-use info` in a terminal shows more. |
+| "Working in Chrome is turned off" | `[browser] enabled = false` in config.toml. |
+| "Chrome doesn't let extensions work on this page" | Chrome's own pages and the Web Store are off limits to every extension. |
 | A button "can't be found" | Ask "what can I click here?" and use one of the names. |
-| Port 17893 is taken | Change `[browser] port` in config.toml **and** `PORTS` in `background.js`, then reload the extension. |
 
-## Not yet in the Rust version
+## What Open Browser Use can't do
 
-The Python version did more in Chrome: tab groups, downloads, form filling from saved details,
-video controls, and starting Chrome when it's closed. The extension still has those commands; they are listed under Pending in
-[roadmap.md](roadmap.md).
+It has no commands for a tab's position ("the third tab"), pinning, muting, reopening a closed tab,
+closing all the others, or bookmarks, which the old extension had. Claude can press Chrome's own
+shortcuts for some of these (Ctrl+3, Ctrl+Shift+T). The rest is in [roadmap.md](roadmap.md).

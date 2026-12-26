@@ -124,7 +124,14 @@ async fn handle_connection(
                 let reply = core.handle(text, crate::Source::Typed).await;
                 json!({ "ok": true, "say": reply.say, "spoke": reply.spoke })
             }
-            "status" => json!({ "ok": true, "status": core.status() }),
+            "status" => {
+                // Reads the registry or asks Windows, so not on the async thread.
+                let c = core.clone();
+                let status = tokio::task::spawn_blocking(move || c.status())
+                    .await
+                    .unwrap_or_default();
+                json!({ "ok": true, "status": status })
+            }
             "routines" => json!({ "ok": true, "list": core.routine_list() }),
             "routine" => {
                 let verb = request["verb"].as_str().unwrap_or("");
@@ -240,6 +247,7 @@ impl Core {
             listening: self.listening(),
             brain: self.brain.name().to_owned(),
             version: env!("CARGO_PKG_VERSION").to_owned(),
+            starts_with_windows: self.hands.starts_with_windows(),
         }
     }
 

@@ -1,6 +1,6 @@
 //! `kyra doctor`: checks the PC for what Kyra needs and says what to fix.
 //! Milestone 1 checks the basics; speech languages, the microphone, package identity and the
-//! Chrome extension join as their milestones land.
+//! Chrome connection join as their milestones land.
 
 use kyra_core::{Config, Paths};
 use kyra_store::Store;
@@ -70,37 +70,34 @@ pub fn run() -> anyhow::Result<()> {
         }
     }
 
-    // The Chrome bridge port. Kyra itself listens there while it runs.
+    // Chrome, through Open Browser Use.
     {
         let (config, _) = Config::load(&paths.config_file());
-        let port = config.browser.port;
-        let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
-        let busy =
-            std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(300))
-                .is_ok();
-        if !config.browser.enabled {
-            line(
+        let (ok, what) = if !config.browser.enabled {
+            (
                 true,
-                "Chrome bridge",
-                "turned off in config.toml ([browser] enabled = false)",
-            );
-        } else if busy {
-            line(
-                true,
-                "Chrome bridge",
-                &format!(
-                    "port {port} is in use (fine if Kyra is running; otherwise another program has it)"
-                ),
-            );
+                "turned off in config.toml ([browser] enabled = false)".to_owned(),
+            )
+        } else if let Some(program) = kyra_browser::find_program(&config.browser) {
+            let browser = kyra_browser::Browser::new(&config.browser);
+            if crate::runtime()?.block_on(browser.connected()) {
+                (true, "connected through Open Browser Use".to_owned())
+            } else {
+                (
+                    false,
+                    format!(
+                        "Open Browser Use is at {}, but Chrome isn't connected: open Chrome, or say \"set up the browser\"",
+                        program.display()
+                    ),
+                )
+            }
         } else {
-            line(
-                true,
-                "Chrome bridge",
-                &format!(
-                    "port {port} is free; Kyra listens there when it runs. Load extension\\kyra-bridge in chrome://extensions once (see docs/browser.md)"
-                ),
-            );
-        }
+            (
+                false,
+                "Open Browser Use isn't installed: npm install -g open-browser-use, then say \"set up the browser\"".to_owned(),
+            )
+        };
+        line(ok, "Chrome", &what);
     }
 
     // Claude Code is the brain from milestone 2. Checked now so you can install it early.

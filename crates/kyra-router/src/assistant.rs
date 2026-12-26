@@ -84,20 +84,21 @@ pub(crate) fn match_assistant(t: &str) -> Option<Command> {
         }
     }
 
-    // ── The Chrome extension ──
+    // ── Connecting Chrome (Open Browser Use) ──
     if matches!(
         t,
         "browser set up"
             | "browser setup"
             | "set up the browser"
             | "set up chrome"
+            | "set up open browser use"
             | "set up the browser extension"
             | "set up the chrome extension"
             | "install the browser extension"
             | "install the chrome extension"
             | "connect chrome"
     ) {
-        return act("kyra", "extension_setup");
+        return act("kyra", "browser_setup");
     }
 
     // ── Updates ──
@@ -314,7 +315,7 @@ mod tests {
     fn startup_phrases() {
         assert_eq!(
             action("set up the browser extension").key(),
-            "kyra.extension_setup"
+            "kyra.browser_setup"
         );
         assert_eq!(action("check for updates").key(), "kyra.update_check");
         assert_eq!(action("start with windows").key(), "kyra.startup_on");

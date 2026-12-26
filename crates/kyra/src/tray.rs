@@ -332,6 +332,10 @@ pub fn run(
                     quitter.post_state();
                 }
                 Event::MicrophoneOpen(_) => quitter.post_state(),
+                // Switched by voice or on the dashboard: the menu's check mark follows.
+                Event::Action { key, .. } if key.starts_with("kyra.startup_") => {
+                    quitter.post_state()
+                }
                 Event::Quit => quitter.quit(),
                 _ => {}
             }
@@ -356,6 +360,7 @@ pub fn run(
                 let _ = tray.set_icon(dot_icon(code));
                 status.set_text(format!("Kyra: {name}"));
                 listening.set_checked(core.listening());
+                startup.set_checked(kyra_hands::startup_enabled());
                 sleep.set_text(if code == 4 { "Wake up" } else { "Go to sleep" });
                 continue;
             }

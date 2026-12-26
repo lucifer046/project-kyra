@@ -122,6 +122,21 @@ fn is_kyra_or_its_console(w: &AppWindow) -> bool {
         || (!console.is_invalid() && TERMINAL_HOSTS.contains(&w.process.as_str()))
 }
 
+/// "Inbox - Google Chrome - Work" -> "Inbox". Chrome adds the profile when there are several.
+fn page_title(window_title: &str) -> Option<&str> {
+    window_title
+        .rfind(" - Google Chrome")
+        .map(|at| window_title[..at].trim())
+}
+
+/// The page title in the topmost Chrome window.
+pub fn chrome_page_title() -> Option<String> {
+    app_windows()
+        .iter()
+        .filter(|w| w.process == "chrome.exe")
+        .find_map(|w| page_title(&w.title).map(str::to_owned))
+}
+
 /// The window the user means by "this window".
 pub fn current_window() -> Option<AppWindow> {
     // SAFETY: walking the z-order from the foreground window with read-only calls.

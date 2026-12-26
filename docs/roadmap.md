@@ -32,9 +32,9 @@ after milestone 5 and your Windows tests; no hand gestures.
 | Every phrase list, threshold and voice choice in config | `[voice]`, see `docs/configuration.md` |
 | Slint UI: orb (click to talk, drag), command bar (Alt+K, live matches), dashboard (Home, Conversation, Actions with undo, Routines placeholder, Settings with About) | `kyra-ui` |
 | Local link for the UI and MCP: commands, status, actions, read-only info, event stream | `kyra-link`, `kyra-core/src/link.rs` |
-| Chrome bridge server in Rust, extension unchanged: same port, origin check, request/reply | `kyra-bridge` |
-| Chrome for Claude: `browser_tabs`, `browser_page`, `browser_lookup` tools (tabs, read, click, type, scroll, site search, history, bookmarks) | `kyra-bridge/src/actions.rs`, `kyra-core/src/tools.rs` |
-| Fast tab commands: list, switch, close (by name or position), close others, reopen, mute, pin, refresh, bridge status and update | `kyra-router/src/browser.rs` |
+| Chrome through Open Browser Use (its CLI and Web Store extension); replaced the Kyra Bridge extension | `kyra-browser` |
+| Chrome for Claude: `browser_tabs`, `browser_page`, `browser_lookup` tools (tabs, read, click, type, scroll, site search, history) | `kyra-browser/src/actions.rs`, `kyra-core/src/tools.rs` |
+| Fast tab commands: list, switch, close by name, refresh, connection status | `kyra-router/src/browser.rs` |
 | Browser safety: risky clicks and bulk closes ask, shopping and secret fields refused, http(s) only, page text kept out of the audit log | `kyra-policy`, `kyra-core` |
 | Routines: trigger plus steps in `routines.toml` (hand-editable, reloaded, backed up) | `kyra-routines` |
 | Triggers: time (days or one date), app opened or closed, downloads finished, battery below, Wi-Fi joined, Kyra started, a spoken phrase | `kyra-routines/src/engine.rs`, `kyra-hands` |
@@ -46,18 +46,18 @@ after milestone 5 and your Windows tests; no hand gestures.
 | Screen reading: UI Automation text with OCR fallback, click a control by name | `kyra-hands/src/win/screen_read.rs` |
 | Research reports: Claude with web tools only, Markdown and safe HTML in Documents\Kyra Reports | `kyra-brain/src/research.rs`, `kyra-core/src/research.rs` |
 | Installer: MSIX package (startup task on by default) and App Installer file; portable zip | `packaging/windows` |
-| Start with Windows: package startup task or the Run key; tray switch, voice and a tool | `kyra-hands/src/win/startup.rs` |
+| Start with Windows: package startup task or the Run key; dashboard and tray switches, voice and a tool | `kyra-hands/src/win/startup.rs` |
 | Updates: App Installer for MSIX; portable zip checked daily, checksum-verified, swapped in on the next start with rollback | `kyra-update`, `kyra-core/src/update.rs` |
-| Page agent: Claude looks at a page as numbered elements and acts one step at a time; the element is re-checked before each action | `kyra-bridge/src/agent.rs` |
-| Gmail (open an email by sender or subject), WhatsApp Web (chats, open, read, send, react, call, mute, pin, archive, mark read), Google Meet (people, captions, react, chat, pin, mic, camera, leave) | `kyra-bridge/src/sites.rs`, tools `gmail`, `whatsapp`, `google_meet` |
+| Page agent: Claude looks at a page as numbered elements and acts one step at a time; the element is re-checked before each action | `kyra-browser/src/agent.rs` |
+| Gmail (open an email by sender or subject), WhatsApp Web (chats, open, read, send, react, call, mute, pin, archive, mark read), Google Meet (people, captions, react, chat, pin, mic, camera, leave) | `kyra-browser/src/sites.rs`, tools `gmail`, `whatsapp`, `google_meet` |
 | Agreeing to terms, consent and declarations refused on pages; messages always ask; routines can't send | `kyra-policy`, `kyra-core/src/tools.rs` |
 | Notifications inbox: "what did I miss", Claude's `notifications` tool; Windows permission asked only on your request; nothing saved | `kyra-core/src/inbox.rs`, `kyra-hands/src/win/notices.rs` |
 | Proactive suggestions: battery, new messages, breaks, usual apps; offers only, readable rules, strict budget and quiet moments | `kyra-core/src/proactive.rs` |
 | Saved page recipes: Claude saves a job's steps by element name; fast replay through the gate, asks at risky steps and carries on after your yes, hands back to Claude where the page changed | `kyra-core/src/recipes.rs`, tools `save_recipe`, `recipes` |
-| Google Meet screen sharing: asks, opens Chrome's picker on the right kind of surface (you choose), stop, status | `kyra-bridge/src/sites.rs` |
+| Google Meet screen sharing: asks, opens Chrome's picker on the right kind of surface (you choose), stop, status | `kyra-browser/src/sites.rs` |
 | Release workflow on version tags; packaging checked on every push | `.github/workflows` |
 | Windowed release builds (no console at sign-in), `--background` | `crates/kyra` (`gui` feature) |
-| "Set up the browser extension": copies it where Chrome can load it, opens the folder | `kyra-core/src/extension.rs` |
+| "Set up the browser": runs Open Browser Use's set-up, which opens the extension's Web Store page | `kyra-core/src/browser_setup.rs` |
 | Coding desk: open Claude Code in a folder | `kyra-hands/src/win/apps.rs`, tool `open_coding_session` |
 
 ## Next (major)
@@ -74,10 +74,12 @@ after milestone 5 and your Windows tests; no hand gestures.
 - Memory and backups in the dashboard (today: by voice, typing or Claude).
 - Research with Codex or Freebuff (today: Claude Code only).
 - Learned names ("no, the other one").
-- More Chrome abilities the extension already has, as general tools for Claude: WhatsApp forwarding and attachments, tab groups, downloads, video controls, form
-  filling from saved details, translate, page screenshots, saved tab sets.
+- More Chrome abilities as general tools for Claude: WhatsApp forwarding and attachments, uploads
+  and downloads, video controls, form filling from saved details, translate, page screenshots.
+- Tabs by position, pin, mute, reopen, close all others, and bookmarks: the old extension did
+  these; Open Browser Use has no commands for them yet.
 - Starting Chrome when it's closed, and "open it in my Work profile".
-- Undo for closed tabs (today: "reopen the tab I closed").
+- Undo for closed tabs.
 - Chrome connection shown in the orb and dashboard.
 - Dictation into any app ("start dictation").
 - Wake word and sentence in one breath (needs continuous recognition).

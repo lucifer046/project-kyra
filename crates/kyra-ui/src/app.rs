@@ -39,6 +39,7 @@ enum Req {
     },
     Stats,
     Status,
+    StartsWithWindows(bool),
 }
 
 /// Weak handles to the three windows, safe to move to the link thread.
@@ -294,6 +295,22 @@ async fn handle(req: Req, slot: &mut Option<CoreClient>, ui: &Ui) {
             });
             true
         }
+        Req::StartsWithWindows(on) => {
+            // The same command as saying it, so it passes the gate and lands in Actions.
+            let text = if on {
+                "start with windows"
+            } else {
+                "dont start with windows"
+            };
+            let ok = c.command(text).await.is_ok();
+            // Windows has the last word: show what it really is now.
+            if let Ok(st) = c.status().await {
+                let _ = ui.dash.upgrade_in_event_loop(move |d| {
+                    d.set_starts_with_windows(st.starts_with_windows)
+                });
+            }
+            ok
+        }
         Req::Status => match c.status().await {
             Ok(st) => {
                 let state = st.state.clone();
@@ -307,6 +324,7 @@ async fn handle(req: Req, slot: &mut Option<CoreClient>, ui: &Ui) {
                     d.set_microphone(st2.listening);
                     d.set_brain(st2.brain.into());
                     d.set_version(st2.version.into());
+                    d.set_starts_with_windows(st2.starts_with_windows);
                 });
                 true
             }
@@ -503,6 +521,14 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 let _ = std::fs::write(&path, ROUTINES_TEMPLATE);
             }
             open_in_notepad(&path);
+        });
+        let tx8 = tx.clone();
+        dash.on_refresh_settings(move || {
+            let _ = tx8.send(Req::Status);
+        });
+        let tx9 = tx.clone();
+        dash.on_set_starts_with_windows(move |on| {
+            let _ = tx9.send(Req::StartsWithWindows(on));
         });
         dash.on_open_config(|| open_in_notepad(&config_dir().join("config.toml")));
         dash.on_open_catalog(|| {

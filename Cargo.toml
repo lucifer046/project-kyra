@@ -20,7 +20,7 @@ kyra-brain = { path = "crates/kyra-brain" }
 kyra-voice = { path = "crates/kyra-voice" }
 kyra-mcp = { path = "crates/kyra-mcp" }
 kyra-link = { path = "crates/kyra-link" }
-kyra-bridge = { path = "crates/kyra-bridge" }
+kyra-browser = { path = "crates/kyra-browser" }
 kyra-routines = { path = "crates/kyra-routines" }
 kyra-update = { path = "crates/kyra-update" }
 
@@ -43,9 +43,7 @@ tray-icon = "0.29"
 muda = "0.22"
 global-hotkey = "0.11"
 embed-manifest = "1.5"
-tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
-futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"

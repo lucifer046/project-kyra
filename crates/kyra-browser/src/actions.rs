@@ -1,10 +1,9 @@
-//! Browser actions: what each `browser.*` [`Action`] asks the extension to do, and the
-//! sentence that comes back.
+//! Browser actions: what each `browser.*` [`Action`] asks Chrome to do, and the sentence that
+//! comes back.
 //!
-//! These are deliberately few and general (tabs, read, click, type, scroll, search, history,
-//! bookmarks). The brain combines them: "summarize this page" is `page_read` plus Claude, and
-//! "reply to the latest email saying thanks" is `page_click` and `page_type` in a row. The
-//! extension can do much more (`extension/kyra-bridge/background.js`); add a verb here when a
+//! These are deliberately few and general (tabs, read, click, type, scroll, search, history).
+//! The brain combines them: "summarize this page" is `page_read` plus Claude, and "reply to the
+//! latest email saying thanks" is `page_click` and `page_type` in a row. Add a verb here when a
 //! general one is missing, not one per site.
 //!
 //! Every verb here runs only after the safety gate allowed it. Verbs and their parameters:
@@ -12,52 +11,54 @@
 //! | verb | target | params |
 //! |---|---|---|
 //! | `status` | | |
-//! | `extension_update` | | |
 //! | `tabs_list` | | `detail=full` lists ids and addresses (for the brain) |
-//! | `tab_switch` | text in the title or address | `position` (1-based, -1 last), `tab_id` |
-//! | `tab_close` | text, or none for the current tab | `all=true`, `position`, `tab_id` |
-//! | `tabs_close_others` | | |
-//! | `tab_open` | `https://` address | `where` = tab, window, incognito, next |
+//! | `tab_switch` | text in the title or address | `tab_id` |
+//! | `tab_close` | text, or none for the current tab | `all=true`, `tab_id` |
+//! | `tab_open` | `https://` address | `where` = tab, window, incognito |
 //! | `tab_navigate` | `https://` address | tab selection* |
-//! | `tab_reload`, `tab_back`, `tab_forward`, `tab_pin`, `tab_duplicate` | | tab selection* |
-//! | `tab_mute`, `tab_unmute` | | tab selection* |
-//! | `tab_reopen` | | |
+//! | `tab_reload`, `tab_back`, `tab_forward`, `tab_duplicate` | | tab selection* |
 //! | `page_read` | | tab selection* |
 //! | `page_controls` | | tab selection* |
 //! | `page_click` | the control's name | `nth`, tab selection* |
 //! | `page_type` | | `field`, `text`, `submit`, `clear`, tab selection* |
 //! | `page_scroll` | | `direction` (up, down, top, bottom), `until` |
 //! | `page_search` | | `text`, tab selection* |
-//! | `history_search`, `bookmarks_search` | | `text`, `days` (history) |
+//! | `history_search` | | `text`, `days` |
 //!
 //! *tab selection: `tab` (text in the title or address) or `tab_id`; the active tab otherwise.
+//!
+//! Open Browser Use has no command for pinning, muting or reopening tabs, for their order in
+//! the window, or for bookmarks, so there are no verbs for those.
 //!
 //! The page agent's verbs (`page_look`, `page_act`) are in `agent.rs`; Gmail, WhatsApp Web and
 //! Google Meet verbs in `sites.rs`.
 
-use crate::{Bridge, BridgeError};
+use crate::{Browser, BrowserError};
 use kyra_policy::{Action, ActionResult};
 use serde_json::{Map, Value, json};
 
 /// The most page text handed to the brain in one read.
 const PAGE_TEXT_MAX: u64 = 12_000;
 
-const NOT_CONNECTED: &str = "Chrome isn't connected to me. Open Chrome, and if it's already open, check that the Kyra Bridge extension is turned on in chrome://extensions.";
+const NOT_CONNECTED: &str = "Chrome isn't connected to me. Open Chrome, and if it's already open, say \"set up the browser\".";
+/// What to do when Open Browser Use is missing.
+pub const NOT_INSTALLED: &str = "Open Browser Use isn't installed yet. In a terminal, run npm install -g open-browser-use, then say \"set up the browser\".";
 
 /// Runs one browser action the gate allowed.
-pub async fn run(bridge: &Bridge, action: &Action) -> ActionResult {
-    match run_inner(bridge, action).await {
+pub async fn run(browser: &Browser, action: &Action) -> ActionResult {
+    match run_inner(browser, action).await {
         Ok(result) => result,
-        Err(BridgeError::NotConnected) => ActionResult::failed(NOT_CONNECTED),
-        Err(BridgeError::Timeout) => ActionResult::failed("Chrome didn't answer in time."),
-        Err(BridgeError::Disconnected) => {
+        Err(BrowserError::NotInstalled) => ActionResult::failed(NOT_INSTALLED),
+        Err(BrowserError::NotConnected) => ActionResult::failed(NOT_CONNECTED),
+        Err(BrowserError::Timeout) => ActionResult::failed("Chrome didn't answer in time."),
+        Err(BrowserError::Disconnected) => {
             ActionResult::failed("Chrome disconnected before it finished.")
         }
-        Err(BridgeError::Extension(e)) => extension_error(action, &e),
+        Err(BrowserError::Chrome(e)) => chrome_error(action, &e),
     }
 }
 
-fn extension_error(action: &Action, error: &str) -> ActionResult {
+fn chrome_error(action: &Action, error: &str) -> ActionResult {
     if error.starts_with("no tab matches") {
         let what = action
             .target
@@ -66,12 +67,15 @@ fn extension_error(action: &Action, error: &str) -> ActionResult {
             .unwrap_or("that");
         return ActionResult::not_found(format!("I can't find a tab for {what}."));
     }
-    if error.starts_with("unknown command") {
-        return ActionResult::failed(
-            "The Kyra Bridge extension is out of date. Say \"update the browser extension\" and try again in a few seconds.",
-        );
-    }
-    if error.contains("Cannot access") || error.contains("cannot be scripted") {
+    if [
+        "cannot be claimed",
+        "Cannot access",
+        "cannot be scripted",
+        "Cannot attach",
+    ]
+    .iter()
+    .any(|e| error.contains(e))
+    {
         return ActionResult::failed(
             "Chrome doesn't let extensions work on this page (for example a chrome:// page or the Web Store).",
         );
@@ -79,7 +83,7 @@ fn extension_error(action: &Action, error: &str) -> ActionResult {
     ActionResult::failed(format!("Chrome said: {error}"))
 }
 
-/// `tab` / `tab_id` params -> the extension's `match` / `tabId`.
+/// `tab` / `tab_id` params -> a command's `match` / `tabId`.
 pub(crate) fn tab_args(action: &Action) -> Map<String, Value> {
     let mut args = Map::new();
     if let Some(id) = action.get("tab_id").and_then(|v| v.parse::<u64>().ok()) {
@@ -121,77 +125,35 @@ pub(crate) fn spoken_list(items: &[String]) -> String {
     }
 }
 
-/// The tab at a 1-based position in the window the user is in (-1 = the last one).
-async fn tab_at(bridge: &Bridge, position: i64) -> Result<Option<Value>, BridgeError> {
-    let active = bridge.call("tabs.active", json!({})).await?;
-    let window = active.get("windowId").cloned().unwrap_or(Value::Null);
-    let mut tabs: Vec<Value> = bridge
-        .call("tabs.list", json!({}))
-        .await?
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|t| t.get("windowId") == Some(&window))
-        .collect();
-    tabs.sort_by_key(|t| t.get("index").and_then(Value::as_i64).unwrap_or(0));
-    let len = tabs.len() as i64;
-    let index = if position < 0 {
-        len + position
-    } else {
-        position - 1
-    };
-    Ok((0..len)
-        .contains(&index)
-        .then(|| tabs.swap_remove(index as usize)))
-}
-
-/// Resolves `position` (if any) into a `tabId`; otherwise the usual tab selection.
-async fn selected_tab(
-    bridge: &Bridge,
-    action: &Action,
-) -> Result<Result<Map<String, Value>, ActionResult>, BridgeError> {
-    if let Some(pos) = action.get("position").and_then(|p| p.parse::<i64>().ok()) {
-        return Ok(match tab_at(bridge, pos).await? {
-            Some(tab) => {
-                let mut args = Map::new();
-                args.insert("tabId".into(), tab["id"].clone());
-                Ok(args)
-            }
-            None => Err(ActionResult::not_found("There's no tab at that position.")),
-        });
-    }
+/// The tab to switch to or close: `tab_id`, the target, or the active one.
+fn selected_tab(action: &Action) -> Map<String, Value> {
     let mut args = tab_args(action);
     if let Some(t) = action.target.as_deref().filter(|t| !t.trim().is_empty())
         && !args.contains_key("tabId")
     {
         args.insert("match".into(), json!(t));
     }
-    Ok(Ok(args))
+    args
 }
 
-async fn run_inner(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeError> {
-    if let Some(result) = crate::agent::run(bridge, action).await {
+async fn run_inner(browser: &Browser, action: &Action) -> Result<ActionResult, BrowserError> {
+    if let Some(result) = crate::agent::run(browser, action).await {
         return result;
     }
-    if let Some(result) = crate::sites::run(bridge, action).await {
+    if let Some(result) = crate::sites::run(browser, action).await {
         return result;
     }
     let target = action.target.as_deref().unwrap_or("").trim();
     let result = match action.verb.as_str() {
         "status" => {
-            return Ok(match bridge.version() {
-                Some(v) => ActionResult::ok(format!("Chrome is connected (Kyra Bridge {v}).")),
-                None if bridge.connected() => ActionResult::ok("Chrome is connected."),
-                None => ActionResult::failed(NOT_CONNECTED),
-            });
-        }
-        "extension_update" => {
-            bridge.call("runtime.reload", json!({})).await?;
-            ActionResult::ok("Reloading the Kyra Bridge extension. It reconnects in a few seconds.")
+            let info = browser.call("info", Value::Null).await?;
+            ActionResult::ok(format!(
+                "Chrome is connected (Open Browser Use {}).",
+                str_of(&info, "version")
+            ))
         }
         "tabs_list" => {
-            let tabs = bridge.call("tabs.list", json!({})).await?;
+            let tabs = browser.call("tabs.list", json!({})).await?;
             let tabs = tabs.as_array().cloned().unwrap_or_default();
             if flag(action, "detail") || action.get("detail") == Some("full") {
                 let lines: Vec<String> = tabs
@@ -225,20 +187,18 @@ async fn run_inner(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
                 }
             }
         }
-        "tab_switch" => match selected_tab(bridge, action).await? {
-            Err(not_found) => not_found,
-            Ok(args) => {
-                let tab = bridge.call("tabs.activate", Value::Object(args)).await?;
-                ActionResult::ok(format!("Switched to {}.", short(str_of(&tab, "title"), 60)))
-            }
-        },
-        "tab_close" => match selected_tab(bridge, action).await? {
-            Err(not_found) => not_found,
-            Ok(mut args) => {
+        "tab_switch" => {
+            let args = Value::Object(selected_tab(action));
+            let tab = browser.call("tabs.activate", args).await?;
+            ActionResult::ok(format!("Switched to {}.", short(str_of(&tab, "title"), 60)))
+        }
+        "tab_close" => {
+            let mut args = selected_tab(action);
+            {
                 if flag(action, "all") {
                     args.insert("all".into(), json!(true));
                 }
-                let r = bridge.call("tabs.close", Value::Object(args)).await?;
+                let r = browser.call("tabs.close", Value::Object(args)).await?;
                 if let Some(options) = r.get("ambiguous").and_then(Value::as_array) {
                     let titles: Vec<String> = options
                         .iter()
@@ -257,28 +217,18 @@ async fn run_inner(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
                     }
                 }
             }
-        },
-        "tabs_close_others" => {
-            let r = bridge
-                .call("tabs.close", json!({ "exceptActive": true }))
-                .await?;
-            let n = r.get("closed").and_then(Value::as_u64).unwrap_or(0);
-            ActionResult::ok(format!(
-                "Closed {n} other tab{}. Pinned tabs stay.",
-                if n == 1 { "" } else { "s" }
-            ))
         }
         "tab_open" => {
             if !is_web_address(target) {
                 return Ok(ActionResult::blocked("I only open web addresses."));
             }
             let place = action.get("where").unwrap_or("tab");
-            let place = if ["tab", "window", "incognito", "next"].contains(&place) {
+            let place = if ["tab", "window", "incognito"].contains(&place) {
                 place
             } else {
                 "tab"
             };
-            bridge
+            browser
                 .call("tabs.open", json!({ "url": target, "where": place }))
                 .await?;
             ActionResult::ok("Opened it.")
@@ -289,51 +239,18 @@ async fn run_inner(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
             }
             let mut args = tab_args(action);
             args.insert("url".into(), json!(target));
-            bridge.call("tabs.navigate", Value::Object(args)).await?;
+            browser.call("tabs.navigate", Value::Object(args)).await?;
             ActionResult::ok("Done.")
         }
         verb @ ("tab_reload" | "tab_back" | "tab_forward" | "tab_duplicate") => {
             let cmd = format!("tabs.{}", verb.trim_start_matches("tab_"));
-            bridge.call(&cmd, Value::Object(tab_args(action))).await?;
+            browser.call(&cmd, Value::Object(tab_args(action))).await?;
             ActionResult::ok("Done.")
-        }
-        "tab_pin" => {
-            let r = bridge
-                .call("tabs.pin", Value::Object(tab_args(action)))
-                .await?;
-            ActionResult::ok(if r["pinned"] == true {
-                "Pinned it."
-            } else {
-                "Unpinned it."
-            })
-        }
-        verb @ ("tab_mute" | "tab_unmute") => {
-            let mut args = tab_args(action);
-            args.insert("on".into(), json!(verb == "tab_mute"));
-            bridge.call("tabs.mute", Value::Object(args)).await?;
-            ActionResult::ok(if verb == "tab_mute" {
-                "Muted the tab."
-            } else {
-                "Unmuted the tab."
-            })
-        }
-        "tab_reopen" => {
-            let r = bridge.call("tabs.restore", json!({})).await?;
-            if r["restored"] == true {
-                let title = str_of(&r, "title");
-                if title.is_empty() {
-                    ActionResult::ok("Reopened it.")
-                } else {
-                    ActionResult::ok(format!("Reopened {}.", short(title, 60)))
-                }
-            } else {
-                ActionResult::not_found("There's nothing to reopen.")
-            }
         }
         "page_read" => {
             let mut args = tab_args(action);
             args.insert("max".into(), json!(PAGE_TEXT_MAX));
-            let r = bridge.call("page.text", Value::Object(args)).await?;
+            let r = browser.call("page.text", Value::Object(args)).await?;
             let text = str_of(&r, "text").trim();
             if text.is_empty() {
                 ActionResult::not_found("I couldn't read any text on that page.")
@@ -348,7 +265,7 @@ async fn run_inner(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
         "page_controls" => {
             let mut args = tab_args(action);
             args.insert("limit".into(), json!(60));
-            let r = bridge.call("page.controls", Value::Object(args)).await?;
+            let r = browser.call("page.controls", Value::Object(args)).await?;
             let names: Vec<String> = r
                 .as_array()
                 .cloned()
@@ -375,7 +292,7 @@ async fn run_inner(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
                 .unwrap_or(1)
                 .max(1);
             args.insert("nth".into(), json!(nth));
-            let r = bridge.call("page.click", Value::Object(args)).await?;
+            let r = browser.call("page.click", Value::Object(args)).await?;
             if r["clicked"] == true {
                 ActionResult::ok(format!("Clicked {}.", short(str_of(&r, "label"), 60)))
             } else {
@@ -391,7 +308,7 @@ async fn run_inner(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
             args.insert("text".into(), json!(text));
             args.insert("submit".into(), json!(flag(action, "submit")));
             args.insert("clear".into(), json!(flag(action, "clear")));
-            let r = bridge.call("page.type", Value::Object(args)).await?;
+            let r = browser.call("page.type", Value::Object(args)).await?;
             if r["typed"] == true {
                 ActionResult::ok(format!("Typed it into {}.", short(str_of(&r, "field"), 40)))
             } else if str_of(&r, "reason").contains("password") {
@@ -409,7 +326,7 @@ async fn run_inner(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
                 json!(action.get("direction").unwrap_or("down")),
             );
             args.insert("until".into(), json!(action.get("until").unwrap_or("")));
-            let r = bridge.call("page.scroll", Value::Object(args)).await?;
+            let r = browser.call("page.scroll", Value::Object(args)).await?;
             if r["found"] == false {
                 ActionResult::not_found("I scrolled but didn't find it.")
             } else if r["moved"] == false && r["scrolled"] == false {
@@ -423,30 +340,26 @@ async fn run_inner(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
             let mut args = tab_args(action);
             args.insert("text".into(), json!(text));
             args.insert("submit".into(), json!(true));
-            let r = bridge.call("page.search", Value::Object(args)).await?;
+            let r = browser.call("page.search", Value::Object(args)).await?;
             if r["searched"] == true {
                 ActionResult::ok(format!("Searched for {text}."))
             } else {
                 ActionResult::not_found("This page has no search box I can use.")
             }
         }
-        verb @ ("history_search" | "bookmarks_search") => {
+        "history_search" => {
             let text = action.get("text").unwrap_or(target);
-            let mut args = json!({ "text": text, "max": 10 });
-            if verb == "history_search" {
-                let days = action
-                    .get("days")
-                    .and_then(|d| d.parse::<u64>().ok())
-                    .unwrap_or(7)
-                    .clamp(1, 90);
-                args["days"] = json!(days);
-            }
-            let cmd = if verb == "history_search" {
-                "history.search"
-            } else {
-                "bookmarks.search"
-            };
-            let items = bridge.call(cmd, args).await?;
+            let days = action
+                .get("days")
+                .and_then(|d| d.parse::<u64>().ok())
+                .unwrap_or(7)
+                .clamp(1, 90);
+            let items = browser
+                .call(
+                    "history.search",
+                    json!({ "text": text, "max": 10, "days": days }),
+                )
+                .await?;
             let lines: Vec<String> = items
                 .as_array()
                 .cloned()
@@ -481,7 +394,6 @@ pub fn returns_private_text(action: &Action) -> bool {
                 | "page_controls"
                 | "page_look"
                 | "history_search"
-                | "bookmarks_search"
                 | "tabs_list"
                 | "gmail_open"
                 | "chat_list"
@@ -494,22 +406,17 @@ pub fn returns_private_text(action: &Action) -> bool {
 mod tests {
     use super::*;
     use kyra_policy::Status;
-    use std::time::Duration;
 
-    fn fake() -> Bridge {
-        let bridge = Bridge::new(Duration::from_secs(1));
-        let ext = bridge.loopback();
-        ext.hello("1.16.1");
-        ext.serve(|cmd, args| {
+    fn fake() -> Browser {
+        Browser::fake(|cmd, args| {
             let tabs = json!([
-                { "id": 11, "title": "Inbox (3) - Gmail", "url": "https://mail.google.com/mail/u/0/", "active": true, "windowId": 1, "index": 0 },
-                { "id": 12, "title": "Lo-fi beats - YouTube", "url": "https://www.youtube.com/watch?v=1", "active": false, "windowId": 1, "index": 1 },
-                { "id": 13, "title": "Rust docs", "url": "https://doc.rust-lang.org/", "active": false, "windowId": 1, "index": 2 },
-                { "id": 14, "title": "Other window", "url": "https://example.com/", "active": true, "windowId": 2, "index": 0 }
+                { "id": 11, "title": "Inbox (3) - Gmail", "url": "https://mail.google.com/mail/u/0/", "active": true },
+                { "id": 12, "title": "Lo-fi beats - YouTube", "url": "https://www.youtube.com/watch?v=1", "active": false },
+                { "id": 13, "title": "Rust docs", "url": "https://doc.rust-lang.org/", "active": false },
+                { "id": 14, "title": "Other window", "url": "https://example.com/", "active": true }
             ]);
             match cmd {
                 "tabs.list" => Ok(tabs),
-                "tabs.active" => Ok(tabs[0].clone()),
                 "tabs.activate" => {
                     let found = tabs.as_array().unwrap().iter().find(|t| {
                         t["id"] == args["tabId"]
@@ -517,7 +424,9 @@ mod tests {
                                 t["title"].as_str().unwrap().to_lowercase().contains(m)
                             })
                     });
-                    found.cloned().ok_or_else(|| format!("no tab matches {}", args["match"]))
+                    found
+                        .cloned()
+                        .ok_or_else(|| format!("no tab matches {}", args["match"]))
                 }
                 "tabs.close" if args["match"] == "youtube" => {
                     Ok(json!({ "closed": 1, "titles": ["Lo-fi beats - YouTube"] }))
@@ -526,14 +435,20 @@ mod tests {
                     json!({ "closed": 0, "ambiguous": [{ "title": "Inbox" }, { "title": "Docs" }] }),
                 ),
                 "tabs.close" => Ok(json!({ "closed": 2 })),
-                "page.text" => Ok(json!({ "title": "T", "url": "https://x.test/", "text": "Hello page" })),
-                "page.click" if args["text"] == "Sent" => Ok(json!({ "clicked": true, "label": "Sent" })),
+                "page.text" => {
+                    Ok(json!({ "title": "T", "url": "https://x.test/", "text": "Hello page" }))
+                }
+                "page.click" if args["text"] == "Sent" => {
+                    Ok(json!({ "clicked": true, "label": "Sent" }))
+                }
                 "page.click" => Ok(json!({ "clicked": false, "reason": "not found" })),
-                "page.type" => Ok(json!({ "typed": false, "reason": "password or payment field — Kyra never types into those" })),
+                "page.type" => Ok(
+                    json!({ "typed": false, "reason": "password or payment field — Kyra never types into those" }),
+                ),
+                "info" => Ok(json!({ "version": "1.1.0" })),
                 _ => Err(format!("unknown command {cmd}")),
             }
-        });
-        bridge
+        })
     }
 
     #[tokio::test]
@@ -560,20 +475,6 @@ mod tests {
         assert_eq!(r.message, "Switched to Lo-fi beats - YouTube.");
         let r = run(&b, &Action::new("browser", "tab_switch").target("netflix")).await;
         assert_eq!(r.status, Status::NotFound);
-        // Positions count in the user's window only.
-        let r = run(
-            &b,
-            &Action::new("browser", "tab_switch").param("position", "-1"),
-        )
-        .await;
-        assert_eq!(r.message, "Switched to Rust docs.");
-        let r = run(
-            &b,
-            &Action::new("browser", "tab_switch").param("position", "9"),
-        )
-        .await;
-        assert_eq!(r.status, Status::NotFound);
-
         let r = run(&b, &Action::new("browser", "tab_close").target("youtube")).await;
         assert_eq!(r.message, "Closed it.");
         let r = run(&b, &Action::new("browser", "tab_close").target("google")).await;
@@ -606,9 +507,6 @@ mod tests {
         )
         .await;
         assert_eq!(r.status, Status::Blocked);
-        // A command the extension doesn't know means the extension is old.
-        let r = run(&b, &Action::new("browser", "page_controls")).await;
-        assert!(r.message.contains("out of date"), "{}", r.message);
         let r = run(
             &b,
             &Action::new("browser", "tab_open").target("javascript:alert(1)"),
@@ -618,13 +516,16 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn status_and_not_connected() {
+    async fn status_and_not_installed() {
         let b = fake();
         let r = run(&b, &Action::new("browser", "status")).await;
-        assert_eq!(r.message, "Chrome is connected (Kyra Bridge 1.16.1).");
-        let off = Bridge::new(Duration::from_secs(1));
+        assert_eq!(r.message, "Chrome is connected (Open Browser Use 1.1.0).");
+        let off = Browser::new(&crate::BrowserSettings {
+            command: "/no/such/open-browser-use".into(),
+            ..Default::default()
+        });
         let r = run(&off, &Action::new("browser", "tabs_list")).await;
         assert_eq!(r.status, Status::Failed);
-        assert!(r.message.starts_with("Chrome isn't connected"));
+        assert_eq!(r.message, NOT_INSTALLED);
     }
 }

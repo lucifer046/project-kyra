@@ -15,6 +15,6 @@ Feature `gui` (release packages): a windowed program, so nothing flashes up at s
 subcommands attach to the terminal that started them, and `console = true` in config.toml opens a
 console for typed commands. `kyra --background` is how Windows starts it at sign-in. On start, a
 portable Kyra first applies a downloaded update (`kyra-update`) and restarts itself; then it
-refreshes its copy of the Chrome extension, and checks for updates three minutes later and daily.
+checks for updates three minutes later and daily.
 
 On non-Windows it runs the console with `FakeHands`, for development only.

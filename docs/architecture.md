@@ -21,7 +21,7 @@ decision, made with Kyra's tools. Safety is the part that stays hard-coded on pu
  └─────────────┘                └──────────────┘
 
  Processes: kyra.exe (core, tray, voice) ◀── kyra-link (127.0.0.1) ──▶ kyra-ui.exe, kyra mcp
-            kyra.exe (kyra-bridge)    ◀── ws://127.0.0.1:17893/kyra ──── Chrome + Kyra Bridge extension
+            kyra.exe (kyra-browser) ──▶ open-browser-use mcp ──▶ Chrome + Open Browser Use extension
 ```
 
 ## Crates
@@ -39,7 +39,7 @@ decision, made with Kyra's tools. Safety is the part that stays hard-coded on pu
 | `crates/kyra-link` | The local link between processes: protocol and a small client | Milestone 4 |
 | `crates/kyra-ui` | `kyra-ui.exe`: orb, command bar, dashboard on Slint | Milestone 4 |
 | `crates/kyra-voice` | Voice traits, the listening loop, Windows speech engines, the speech spike | Milestone 3 |
-| `crates/kyra-bridge` | Chrome bridge: WebSocket server for the Kyra Bridge extension, browser actions | Milestone 5 |
+| `crates/kyra-browser` | Your own Chrome through Open Browser Use: tabs, pages, Gmail, WhatsApp Web, Meet | Milestone 5 |
 | `crates/kyra-update` | Updates: GitHub releases, checksums, swapping a portable update in on start | Milestone 7 |
 | `crates/kyra-routines` | Routines: the `routines.toml` format, the store, and the trigger engine | Milestone 6 |
 

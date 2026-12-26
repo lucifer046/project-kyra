@@ -61,7 +61,6 @@ impl Hands for WinHands {
             "kyra.startup_off" => startup::set(false).into(),
             "kyra.startup_status" => startup::status().into(),
             "file.open_report" => apps::open_report(target),
-            "kyra.open_extension_folder" => apps::open_folder(target),
             "dev.coding_session" => apps::coding_session(target),
             "mouse.click_text" => screen_read::click(target).into(),
             "window.snap" => windows_ctl::snap(action.get("side").unwrap_or("left")),
@@ -95,6 +94,14 @@ impl Hands for WinHands {
 
     fn presence(&self) -> crate::Presence {
         notices::presence()
+    }
+
+    fn starts_with_windows(&self) -> bool {
+        startup::enabled()
+    }
+
+    fn chrome_page_title(&self) -> Option<String> {
+        windows_ctl::chrome_page_title()
     }
 
     fn sense(&self, needs: &kyra_routines::Needs) -> kyra_routines::Snapshot {

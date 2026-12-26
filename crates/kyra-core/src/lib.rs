@@ -6,10 +6,10 @@
 //! broadcast bus; the tray, the console, the UI and (from milestone 3) the voice read them.
 
 mod backup;
+mod browser_setup;
 mod catalog;
 mod config;
 mod events;
-pub mod extension;
 mod inbox;
 pub mod link;
 mod memory;
@@ -97,9 +97,8 @@ pub struct Core {
     last_said: Mutex<String>,
     /// UIs subscribed over the link (dashboard, orb, command bar).
     pub(crate) ui_subscribers: std::sync::atomic::AtomicUsize,
-    /// The Chrome bridge, once kyra.exe has started it. Browser actions fail politely
-    /// without it.
-    browser: std::sync::OnceLock<kyra_bridge::Bridge>,
+    /// Chrome, through Open Browser Use. Browser actions fail politely without it.
+    browser: std::sync::OnceLock<kyra_browser::Browser>,
     /// Saved routines (`routines.toml`) and the trigger engine. See `routines.rs`.
     pub(crate) routines: Mutex<kyra_routines::RoutineStore>,
     pub(crate) engine: Mutex<kyra_routines::Engine>,
@@ -124,6 +123,10 @@ pub struct Core {
     pub(crate) recipe_resume: Mutex<Option<recipes::Resume>>,
 }
 
+/// Said when `[browser] enabled = false`.
+pub(crate) const BROWSER_OFF: &str =
+    "Working in Chrome is turned off. Set enabled = true under [browser] in config.toml.";
+
 fn capitalise(text: &str) -> String {
     let mut chars = text.chars();
     match chars.next() {
@@ -135,7 +138,7 @@ fn capitalise(text: &str) -> String {
 /// Results that are the user's own content (pages, history, memory, screen text): the audit
 /// log keeps their length, not their text.
 fn returns_private_text(action: &Action) -> bool {
-    kyra_bridge::actions::returns_private_text(action)
+    kyra_browser::actions::returns_private_text(action)
         || matches!(
             action.key().as_str(),
             "memory.list" | "screen.read" | "inbox.read"
@@ -185,9 +188,6 @@ fn confirmation_prompt(action: &Action, reason: &str) -> String {
             "Forget everything you've asked me to remember? This can't be undone, though a backup can bring it back. Should I go ahead?".into()
         }
         "backup.restore" => "Restore your last backup? I'll save the current state first, so you can go back. Should I go ahead?".into(),
-        "browser.tabs_close_others" => {
-            "Close every other tab in this window? Pinned tabs stay. Should I go ahead?".into()
-        }
         "browser.tab_close" => format!(
             "Close every tab that matches {}? Should I go ahead?",
             action.target.as_deref().unwrap_or("that")
@@ -291,13 +291,15 @@ impl Core {
         let _ = self.paths.set(paths);
     }
 
-    /// Gives the core the running Chrome bridge. Only the first call counts.
-    pub fn attach_browser(&self, bridge: kyra_bridge::Bridge) {
-        let _ = self.browser.set(bridge);
+    /// Lets the core work in Chrome. Only the first call counts.
+    pub fn attach_browser(&self, browser: kyra_browser::Browser) {
+        let hands = self.hands.clone();
+        browser.set_front_page(Arc::new(move || hands.chrome_page_title()));
+        let _ = self.browser.set(browser);
     }
 
-    /// The Chrome bridge, if it was started.
-    pub fn browser(&self) -> Option<&kyra_bridge::Bridge> {
+    /// Chrome, unless it's turned off in config.toml.
+    pub fn browser(&self) -> Option<&kyra_browser::Browser> {
         self.browser.get()
     }
 
@@ -604,7 +606,7 @@ impl Core {
             "inbox.read" => Outcome::done(self.run_inbox_action(&action).await),
             "proactive.on" | "proactive.off" => Outcome::done(self.run_proactive_action(&action)),
             "kyra.update_check" => Outcome::done(self.run_update_action().await),
-            "kyra.extension_setup" => Outcome::done(self.run_extension_setup().await),
+            "kyra.browser_setup" => Outcome::done(self.run_browser_setup().await),
             key if key.starts_with("recipe.") => {
                 Outcome::done(self.run_recipe_action(&action).await)
             }
@@ -613,10 +615,8 @@ impl Core {
             }
             key if key.starts_with("browser.") && key != "browser.open_site" => {
                 match self.browser.get() {
-                    Some(bridge) => Outcome::done(kyra_bridge::run(bridge, &action).await),
-                    None => Outcome::done(ActionResult::failed(
-                        "The Chrome bridge isn't running. Check [browser] in config.toml, or another Kyra may be using its port.",
-                    )),
+                    Some(browser) => Outcome::done(kyra_browser::run(browser, &action).await),
+                    None => Outcome::done(ActionResult::failed(BROWSER_OFF)),
                 }
             }
             _ => {

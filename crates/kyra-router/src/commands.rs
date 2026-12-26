@@ -148,7 +148,7 @@ pub fn match_command(text: &str, assistant_alias: &str, sites: &[SiteEntry]) -> 
         return Some(Command::Undo);
     }
 
-    // ── Chrome tabs (before volume, so "mute this tab" mutes the tab, not the PC) ──
+    // ── Chrome tabs ──
     if let Some(command) = crate::browser::match_browser(t) {
         return Some(command);
     }
@@ -731,7 +731,6 @@ mod tests {
         assert_eq!(action("close this window").key(), "window.close");
         assert_eq!(action("close all windows").key(), "window.close_all");
         assert_eq!(action("close this tab").key(), "browser.tab_close");
-        assert_eq!(action("mute this tab").key(), "browser.tab_mute");
         assert_eq!(action("mute").key(), "media.mute");
     }
 

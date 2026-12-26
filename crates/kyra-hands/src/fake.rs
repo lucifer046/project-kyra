@@ -58,7 +58,6 @@ impl Hands for FakeHands {
                 action.target.as_deref().unwrap_or("it")
             ))),
             "file.open_report" => Outcome::done(ActionResult::ok("Opened the report.")),
-            "kyra.open_extension_folder" => Outcome::done(ActionResult::ok("Opened the folder.")),
             "screen.read" => Outcome::done(ActionResult::ok(
                 "Window: Save As (notepad.exe)\ntext: The file could not be saved: access is denied.\nbutton: OK",
             )),
