@@ -1,4 +1,4 @@
-//! Gmail, WhatsApp Web and Google Meet: the extension's site-specific commands, as a few
+//! Gmail, WhatsApp Web and Google Meet: the site-specific commands of `page.js`, as a few
 //! general verbs for the brain. Claude decides when to use them; these only make each step
 //! reliable on that site and say what happened.
 //!
@@ -17,12 +17,12 @@
 //! | `chat_action` | the chat's name | `op` (react, call, mute, unmute, pin, unpin, archive, mark_read), `emoji`, `kind` (voice, video) |
 //! | `meet_action` | a person's name for pin | `op` (people, captions, react, chat, pin, mic_on, mic_off, camera_on, camera_off, leave, share, stop_share, sharing), `emoji`, `text`, `surface` (screen, window, tab), `audio` |
 //!
-//! Sharing: Kyra presses Meet's "Share screen" (older Meet: "Present now") after telling the
-//! extension's page hook (`meet_main.js`) which kind of surface to offer first. Chrome then shows
+//! Sharing: Kyra presses Meet's "Share screen" (older Meet: "Present now") after telling a
+//! small hook in the page (`meet_share.js`) which kind of surface to offer first. Chrome then shows
 //! its own picker, and the user chooses what to share and presses Share: Kyra never picks.
 
 use crate::actions::{short, spoken_list, str_of, tab_args};
-use crate::{Bridge, BridgeError};
+use crate::{Browser, BrowserError};
 use kyra_policy::{Action, ActionResult};
 use serde_json::{Map, Value, json};
 use std::time::Duration;
@@ -32,19 +32,19 @@ const WHATSAPP: &str = "web.whatsapp.com";
 const MEET: &str = "meet.google.com";
 
 pub(crate) async fn run(
-    bridge: &Bridge,
+    browser: &Browser,
     action: &Action,
-) -> Option<Result<ActionResult, BridgeError>> {
+) -> Option<Result<ActionResult, BrowserError>> {
     Some(match action.verb.as_str() {
-        "gmail_open" => gmail_open(bridge, action).await,
-        "chat_list" => chat_list(bridge, action).await,
-        "chat_open" => chat_open(bridge, action)
+        "gmail_open" => gmail_open(browser, action).await,
+        "chat_list" => chat_list(browser, action).await,
+        "chat_open" => chat_open(browser, action)
             .await
             .map(|r| r.unwrap_or_else(|name| ActionResult::ok(format!("Opened {name}.")))),
-        "chat_read" => chat_read(bridge, action).await,
-        "chat_send" => chat_send(bridge, action).await,
-        "chat_action" => chat_action(bridge, action).await,
-        "meet_action" => meet_action(bridge, action).await,
+        "chat_read" => chat_read(browser, action).await,
+        "chat_send" => chat_send(browser, action).await,
+        "chat_action" => chat_action(browser, action).await,
+        "meet_action" => meet_action(browser, action).await,
         _ => return None,
     })
 }
@@ -80,16 +80,16 @@ fn site_missing(site: &str, error: &str) -> Option<ActionResult> {
 
 /// Runs a call; a missing site tab becomes a plain sentence instead of an error.
 async fn call(
-    bridge: &Bridge,
+    browser: &Browser,
     site: &str,
     cmd: &str,
     args: Value,
-) -> Result<Result<Value, ActionResult>, BridgeError> {
-    match bridge.call(cmd, args).await {
+) -> Result<Result<Value, ActionResult>, BrowserError> {
+    match browser.call(cmd, args).await {
         Ok(v) => Ok(Ok(v)),
-        Err(BridgeError::Extension(e)) => match site_missing(site, &e) {
+        Err(BrowserError::Chrome(e)) => match site_missing(site, &e) {
             Some(r) => Ok(Err(r)),
-            None => Err(BridgeError::Extension(e)),
+            None => Err(BrowserError::Chrome(e)),
         },
         Err(e) => Err(e),
     }
@@ -104,7 +104,7 @@ macro_rules! try_site {
     };
 }
 
-async fn gmail_open(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeError> {
+async fn gmail_open(browser: &Browser, action: &Action) -> Result<ActionResult, BrowserError> {
     let which = action.get("which").unwrap_or("first");
     let nth = action
         .get("nth")
@@ -114,7 +114,7 @@ async fn gmail_open(bridge: &Bridge, action: &Action) -> Result<ActionResult, Br
         site_args(action, GMAIL),
         json!({ "which": which, "nth": nth, "query": action.target.as_deref().unwrap_or("") }),
     );
-    let r = try_site!(call(bridge, GMAIL, "gmail.open", args).await);
+    let r = try_site!(call(browser, GMAIL, "gmail.open", args).await);
     Ok(if r["opened"] == true {
         ActionResult::ok(format!(
             "Opened the email from {}: {} ({}). Read it with browser_page read.",
@@ -130,9 +130,9 @@ async fn gmail_open(bridge: &Bridge, action: &Action) -> Result<ActionResult, Br
     })
 }
 
-async fn chat_list(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeError> {
+async fn chat_list(browser: &Browser, action: &Action) -> Result<ActionResult, BrowserError> {
     let args = with(site_args(action, WHATSAPP), json!({ "max": 40 }));
-    let r = try_site!(call(bridge, WHATSAPP, "chat.list", args).await);
+    let r = try_site!(call(browser, WHATSAPP, "chat.list", args).await);
     if r["ready"] != true {
         return Ok(ActionResult::failed(
             "WhatsApp Web hasn't finished loading, or it's waiting for you to link your phone.",
@@ -168,9 +168,9 @@ async fn chat_list(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
 /// Opens a chat by name: WhatsApp's own search, then the one that matches. `Ok(Err(name))`
 /// means it's open now (and is called `name`); `Ok(Ok(result))` is a sentence to say instead.
 async fn chat_open(
-    bridge: &Bridge,
+    browser: &Browser,
     action: &Action,
-) -> Result<Result<ActionResult, String>, BridgeError> {
+) -> Result<Result<ActionResult, String>, BrowserError> {
     let want = action.target.as_deref().unwrap_or("").trim();
     if want.is_empty() {
         return Ok(Ok(ActionResult::failed("Which chat?")));
@@ -179,7 +179,7 @@ async fn chat_open(
         site_args(action, WHATSAPP),
         json!({ "text": want, "max": 20 }),
     );
-    let found = match call(bridge, WHATSAPP, "chat.search", args).await? {
+    let found = match call(browser, WHATSAPP, "chat.search", args).await? {
         Ok(v) => v,
         Err(r) => return Ok(Ok(r)),
     };
@@ -214,13 +214,13 @@ async fn chat_open(
         }));
     };
     let args = with(site_args(action, WHATSAPP), json!({ "name": name }));
-    let r = bridge.call("chat.open", args).await?;
+    let r = browser.call("chat.open", args).await?;
     if r["opened"] != true {
         return Ok(Ok(ActionResult::failed(format!("I couldn't open {name}."))));
     }
     // Wait for the chat's header to show its name.
     for _ in 0..15 {
-        let c = bridge
+        let c = browser
             .call("chat.composer", Value::Object(site_args(action, WHATSAPP)))
             .await?;
         if str_of(&c, "chat").eq_ignore_ascii_case(&name) {
@@ -232,8 +232,8 @@ async fn chat_open(
 }
 
 /// The chat that is open now, by its header.
-async fn open_chat(bridge: &Bridge, action: &Action) -> Result<String, BridgeError> {
-    let c = bridge
+async fn open_chat(browser: &Browser, action: &Action) -> Result<String, BrowserError> {
+    let c = browser
         .call("chat.composer", Value::Object(site_args(action, WHATSAPP)))
         .await?;
     Ok(str_of(&c, "chat").to_owned())
@@ -241,16 +241,16 @@ async fn open_chat(bridge: &Bridge, action: &Action) -> Result<String, BridgeErr
 
 /// Makes sure the chat named in the target is the open one.
 async fn ensure_chat(
-    bridge: &Bridge,
+    browser: &Browser,
     action: &Action,
-) -> Result<Result<String, ActionResult>, BridgeError> {
+) -> Result<Result<String, ActionResult>, BrowserError> {
     let want = action.target.as_deref().unwrap_or("").trim();
-    let open = match bridge
+    let open = match browser
         .call("chat.composer", Value::Object(site_args(action, WHATSAPP)))
         .await
     {
         Ok(c) => str_of(&c, "chat").to_owned(),
-        Err(BridgeError::Extension(e)) => {
+        Err(BrowserError::Chrome(e)) => {
             return Ok(Err(site_missing(WHATSAPP, &e).unwrap_or_else(|| {
                 ActionResult::failed(format!("Chrome said: {e}"))
             })));
@@ -267,14 +267,14 @@ async fn ensure_chat(
     if open.eq_ignore_ascii_case(want) {
         return Ok(Ok(open));
     }
-    Ok(match chat_open(bridge, action).await? {
+    Ok(match chat_open(browser, action).await? {
         Err(name) => Ok(name),
         Ok(result) => Err(result),
     })
 }
 
-async fn chat_read(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeError> {
-    let chat = match ensure_chat(bridge, action).await? {
+async fn chat_read(browser: &Browser, action: &Action) -> Result<ActionResult, BrowserError> {
+    let chat = match ensure_chat(browser, action).await? {
         Ok(name) => name,
         Err(r) => return Ok(r),
     };
@@ -284,7 +284,7 @@ async fn chat_read(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
         .unwrap_or(20)
         .clamp(1, 60);
     let args = with(site_args(action, WHATSAPP), json!({ "limit": limit }));
-    let r = bridge.call("chat.messages", args).await?;
+    let r = browser.call("chat.messages", args).await?;
     let lines: Vec<String> = r["messages"]
         .as_array()
         .cloned()
@@ -313,7 +313,7 @@ async fn chat_read(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
     })
 }
 
-async fn chat_send(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeError> {
+async fn chat_send(browser: &Browser, action: &Action) -> Result<ActionResult, BrowserError> {
     let text = action.get("text").unwrap_or("").trim();
     if text.is_empty() {
         return Ok(ActionResult::failed("What should the message say?"));
@@ -321,12 +321,15 @@ async fn chat_send(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
     if action.target.as_deref().unwrap_or("").trim().is_empty() {
         return Ok(ActionResult::failed("Who should I send it to?"));
     }
-    let chat = match ensure_chat(bridge, action).await? {
+    let chat = match ensure_chat(browser, action).await? {
         Ok(name) => name,
         Err(r) => return Ok(r),
     };
     // The open chat must be the one you agreed to; checked again right before typing.
-    if !open_chat(bridge, action).await?.eq_ignore_ascii_case(&chat) {
+    if !open_chat(browser, action)
+        .await?
+        .eq_ignore_ascii_case(&chat)
+    {
         return Ok(ActionResult::failed(
             "The open chat changed, so I didn't send anything.",
         ));
@@ -335,7 +338,7 @@ async fn chat_send(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
         site_args(action, WHATSAPP),
         json!({ "field": "type a message", "text": text, "submit": true, "clear": true }),
     );
-    let r = bridge.call("page.type", args).await?;
+    let r = browser.call("page.type", args).await?;
     if r["typed"] != true {
         return Ok(ActionResult::failed(
             "I couldn't find the message box, so nothing was sent.",
@@ -343,7 +346,7 @@ async fn chat_send(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
     }
     for _ in 0..10 {
         tokio::time::sleep(Duration::from_millis(200)).await;
-        let c = bridge
+        let c = browser
             .call("chat.composer", Value::Object(site_args(action, WHATSAPP)))
             .await?;
         if str_of(&c, "text").is_empty() {
@@ -355,9 +358,9 @@ async fn chat_send(bridge: &Bridge, action: &Action) -> Result<ActionResult, Bri
     )))
 }
 
-async fn chat_action(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeError> {
+async fn chat_action(browser: &Browser, action: &Action) -> Result<ActionResult, BrowserError> {
     let op = action.get("op").unwrap_or("");
-    let chat = match ensure_chat(bridge, action).await? {
+    let chat = match ensure_chat(browser, action).await? {
         Ok(name) => name,
         Err(r) => return Ok(r),
     };
@@ -392,7 +395,7 @@ async fn chat_action(bridge: &Bridge, action: &Action) -> Result<ActionResult, B
         "mark_read" => menu(&["mark as read"], None, &[]),
         other => return Ok(ActionResult::failed(format!("I can't {other} a chat."))),
     };
-    let r = bridge.call("wa.do", args).await?;
+    let r = browser.call("wa.do", args).await?;
     if r["ok"] != true {
         return Ok(ActionResult::failed(match str_of(&r, "reason") {
             "" => format!("That didn't work in {chat}."),
@@ -411,7 +414,7 @@ async fn chat_action(bridge: &Bridge, action: &Action) -> Result<ActionResult, B
     }))
 }
 
-async fn meet_action(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeError> {
+async fn meet_action(browser: &Browser, action: &Action) -> Result<ActionResult, BrowserError> {
     let op = action.get("op").unwrap_or("people");
     let args = |extra: Value| with(site_args(action, MEET), extra);
     // Microphone, camera and leaving are Meet's own buttons, found by their names.
@@ -424,7 +427,15 @@ async fn meet_action(bridge: &Bridge, action: &Action) -> Result<ActionResult, B
         _ => None,
     };
     if op == "sharing" {
-        let r = try_site!(call(bridge, MEET, "page.controls", args(json!({ "limit": 120 }))).await);
+        let r = try_site!(
+            call(
+                browser,
+                MEET,
+                "page.controls",
+                args(json!({ "limit": 120 }))
+            )
+            .await
+        );
         return Ok(ActionResult::ok(if presenting(&r) {
             "Yes, you're sharing your screen in the call."
         } else {
@@ -435,7 +446,7 @@ async fn meet_action(bridge: &Bridge, action: &Action) -> Result<ActionResult, B
         for label in ["stop presenting", "stop sharing", "stop screen sharing"] {
             let r = try_site!(
                 call(
-                    bridge,
+                    browser,
                     MEET,
                     "page.click",
                     args(json!({ "text": label, "nth": 1 }))
@@ -449,8 +460,15 @@ async fn meet_action(bridge: &Bridge, action: &Action) -> Result<ActionResult, B
         return Ok(ActionResult::not_found("You're not sharing anything."));
     }
     if op == "share" {
-        let controls =
-            try_site!(call(bridge, MEET, "page.controls", args(json!({ "limit": 120 }))).await);
+        let controls = try_site!(
+            call(
+                browser,
+                MEET,
+                "page.controls",
+                args(json!({ "limit": 120 }))
+            )
+            .await
+        );
         if presenting(&controls) {
             return Ok(ActionResult::ok(
                 "You're already sharing. Say stop sharing first to share something else.",
@@ -461,14 +479,14 @@ async fn meet_action(bridge: &Bridge, action: &Action) -> Result<ActionResult, B
             "tab" => "browser",
             _ => "monitor",
         };
-        bridge
+        browser
             .call(
                 "page.setMain",
                 args(json!({ "key": "__kyraShareSurface", "value": surface })),
             )
             .await?;
         if action.get("audio") == Some("true") {
-            bridge
+            browser
                 .call(
                     "page.setMain",
                     args(json!({ "key": "__kyraShareAudio", "value": true })),
@@ -476,7 +494,7 @@ async fn meet_action(bridge: &Bridge, action: &Action) -> Result<ActionResult, B
                 .await?;
         }
         for label in ["share screen", "present now"] {
-            let r = bridge
+            let r = browser
                 .call("page.click", args(json!({ "text": label, "nth": 1 })))
                 .await?;
             if r["clicked"] == true {
@@ -497,7 +515,7 @@ async fn meet_action(bridge: &Bridge, action: &Action) -> Result<ActionResult, B
     if let Some((label, done)) = button {
         let r = try_site!(
             call(
-                bridge,
+                browser,
                 MEET,
                 "page.click",
                 args(json!({ "text": label, "nth": 1 }))
@@ -519,7 +537,7 @@ async fn meet_action(bridge: &Bridge, action: &Action) -> Result<ActionResult, B
         "pin" => json!({ "op": "pin", "name": action.target.as_deref().unwrap_or("") }),
         other => return Ok(ActionResult::failed(format!("I can't {other} in Meet."))),
     };
-    let r = try_site!(call(bridge, MEET, "meet.do", args(extra)).await);
+    let r = try_site!(call(browser, MEET, "meet.do", args(extra)).await);
     let ok = r["ok"] == true;
     Ok(match op {
         "people" if ok => {
@@ -584,12 +602,9 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     /// A WhatsApp that remembers what was typed, and whose composer empties on send.
-    fn whatsapp(typed: Arc<Mutex<Vec<String>>>) -> Bridge {
-        let bridge = Bridge::new(Duration::from_secs(1));
-        let ext = bridge.loopback();
-        ext.hello("1.16.1");
+    fn whatsapp(typed: Arc<Mutex<Vec<String>>>) -> Browser {
         let open = Arc::new(Mutex::new(String::new()));
-        ext.serve(move |cmd, args| match cmd {
+        Browser::fake(move |cmd, args| match cmd {
             "chat.list" => Ok(json!({ "ready": true, "chats": [
                 { "name": "Ana", "unread": 2, "preview": "see you" },
                 { "name": "Work group", "unread": 0, "preview": "" }
@@ -622,8 +637,7 @@ mod tests {
                 Ok(json!({ "typed": true, "field": "type a message" }))
             }
             _ => Err(format!("no tab matches {}", args["match"])),
-        });
-        bridge
+        })
     }
 
     #[tokio::test]
@@ -667,12 +681,9 @@ mod tests {
 
     #[tokio::test]
     async fn meet_share_opens_chromes_picker() {
-        let bridge = Bridge::new(Duration::from_secs(1));
-        let ext = bridge.loopback();
-        ext.hello("1.16.1");
         let calls = Arc::new(Mutex::new(Vec::<String>::new()));
         let seen = calls.clone();
-        ext.serve(move |cmd, args| {
+        let browser = Browser::fake(move |cmd, args| {
             seen.lock().unwrap().push(format!(
                 "{cmd} {}",
                 args["value"]
@@ -688,7 +699,7 @@ mod tests {
             }
         });
         let r = run(
-            &bridge,
+            &browser,
             &Action::new("browser", "meet_action")
                 .param("op", "share")
                 .param("surface", "window"),
@@ -709,7 +720,7 @@ mod tests {
         );
         assert_eq!(calls.last().unwrap(), "page.click present now");
         let r = run(
-            &bridge,
+            &browser,
             &Action::new("browser", "meet_action").param("op", "sharing"),
         )
         .await

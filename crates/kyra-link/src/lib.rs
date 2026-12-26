@@ -51,6 +51,9 @@ pub struct Status {
     pub listening: bool,
     pub brain: String,
     pub version: String,
+    /// Kyra starts when the user signs in to Windows.
+    #[serde(default)]
+    pub starts_with_windows: bool,
 }
 
 /// One safety-gate decision, for the Actions screen.

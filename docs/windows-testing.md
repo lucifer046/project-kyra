@@ -101,22 +101,22 @@ Build it too: `cargo build --release -p kyra -p kyra-ui`, so `kyra-ui.exe` sits 
 
 ## Milestone 5: Chrome
 
-Load `extension\kyra-bridge` once (`docs/browser.md`), then start Kyra.
+Set up Open Browser Use once (`docs/browser.md`), then start Kyra.
 
-- [ ] "browser status" says Chrome is connected with version 1.16.1 within 30 seconds of
-      starting Kyra (or at once after clicking the extension's toolbar icon).
-- [ ] With three or more tabs open: "list my tabs", "switch to the YouTube tab", "go to the
-      second tab", "the last tab" each do what they say, and Chrome comes to the front.
+- [ ] "browser status" says Chrome is connected, with Open Browser Use's version.
+- [ ] With three or more tabs open: "list my tabs" and "switch to the YouTube tab" do what they
+      say, and Chrome comes to the front.
+- [ ] With two Chrome windows open, "summarize this page" reads the one in front.
 - [ ] "close the YouTube tab" closes it; with two YouTube tabs it asks which. "close all
-      YouTube tabs" asks first; "no" leaves them. "reopen the tab I closed" brings one back.
-- [ ] "close all other tabs" asks, then keeps the current tab and pinned tabs.
-- [ ] "mute this tab" mutes the tab, not your PC; "pin this tab" pins it.
+      YouTube tabs" asks first; "no" leaves them.
+- [ ] After "summarize this page" the tab sits in a "Kyra" group with Chrome's debugging bar;
+      about 20 seconds later both are gone and the tab is still open.
 - [ ] Ask Claude "summarize this page" on an article, and "click on Sent" in Gmail.
 - [ ] Ask Claude to click a "Delete" or "Send" button: Kyra asks first. "Add to cart" on a
       shop is refused.
 - [ ] `kyra actions` shows browser.page_read without the page's text.
 - [ ] Close Chrome: "list my tabs" says Chrome isn't connected, and Kyra keeps working.
-- [ ] `kyra doctor` shows the Chrome bridge port line.
+- [ ] `kyra doctor` shows the Chrome line.
 
 ## Milestone 6: routines
 
@@ -158,9 +158,13 @@ or download them from the release workflow's run once a tag is pushed.
 - [ ] On a clean Windows user account: trust `Kyra-signing.cer` (admin), open
       `Kyra.appinstaller`, install, open Kyra once. Sign out and in: Kyra starts by itself,
       with no console window.
+- [ ] The dashboard's Settings page has "Start Kyra when I sign in to Windows" switched on. Switch
+      it off: the tray's tick goes too, and after signing out and in Kyra doesn't start.
+- [ ] Switch Kyra off in Task Manager > Startup apps: the Settings page shows it off.
 - [ ] The tray's "Start with Windows" is ticked; untick it, sign out and in: Kyra doesn't
       start. "Start with Windows" by voice ticks it again.
-- [ ] "Set up the browser extension" opens a kyra-bridge folder that Chrome can load.
+- [ ] "Set up the browser" opens Open Browser Use's Web Store page (portable), or says what to run
+      in a terminal (installed).
 - [ ] Portable: unzip, run kyra.exe once: Task Manager > Startup apps shows Kyra. Say "don't
       start with Windows", restart Kyra: it stays off. "Check for updates" answers.
 - [ ] Updates (needs two releases, e.g. a test repository via `[updates] repo`): the installed
@@ -171,7 +175,7 @@ or download them from the release workflow's run once a tag is pushed.
 
 ## After milestone 7: Chrome sites, page agent, inbox, suggestions
 
-Chrome with the Kyra Bridge extension, signed in to Gmail and WhatsApp Web:
+Chrome with Open Browser Use, signed in to Gmail and WhatsApp Web:
 
 - [ ] "Open the latest email from <someone> and tell me what it says": Gmail opens it and
       Claude summarizes it.
@@ -204,18 +208,17 @@ Chrome with the Kyra Bridge extension, signed in to Gmail and WhatsApp Web:
       the Kayra folders are gone.
 - [ ] "Hey Kyra" wakes it, and so does "Hey Kira" / "Hey Keira". If a variant wakes it by
       mistake, remove it from `[voice] name_variants`.
-- [ ] Chrome: remove the old Kayra Bridge in chrome://extensions, say "set up the browser
-      extension" and load the kyra-bridge folder; "browser status" says Kyra Bridge 1.17.0.
+- [ ] Chrome: remove the old Kayra or Kyra Bridge in chrome://extensions, then "set up the browser".
 
 ## What was only compile-checked in the cloud
 
 Everything that calls Windows: the tray and hotkeys, every action in `kyra-hands`, the
-speech spike, the voice engines, the whole of kyra-ui and `register.ps1`. The Chrome bridge
-was tested with real sockets and a fake extension on Linux, not with Chrome. Routines were tested
+speech spike, the voice engines, the whole of kyra-ui and `register.ps1`. Browser control
+was tested on Windows with real headless Chrome 160 and Open Browser Use 1.1.0 on local test pages. Routines were tested
 with a simulated clock and PC; the Windows battery and Wi-Fi readers were only compile-checked.
 Screen reading (UI Automation, OCR) was only compile-checked; research was tested with a fake
-`claude` script, not the real CLI and the web. The Gmail, WhatsApp and Meet steps and the page agent were tested against a fake extension,
-not real sites (the extension's site code is the Python version's, unchanged); notification
+`claude` script, not the real CLI and the web. The Gmail, WhatsApp and Meet steps were tested against a fake Chrome,
+not the real sites; notification
 reading and presence (idle time, Focus) were only compile-checked. The MSIX and portable packaging, the startup task
 and Run key, and the PowerShell scripts were never run; the update logic was tested on Linux
 with local folders, not with real releases. The brain was tested with a fake `claude` script, not the

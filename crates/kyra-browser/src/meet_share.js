@@ -1,11 +1,7 @@
-// Kyra Bridge — runs inside the call page's own context (world: MAIN): Google Meet, and since
-// 1.16.0 Zoom, Teams and Discord in the browser (§12 M4.5) — the same getDisplayMedia path.
-//
-// When Kyra is asked to "share my entire screen", it sets window.__kyraShareSurface =
-// "monitor" (or "window" / "browser") and clicks Meet's share button. Meet then calls getDisplayMedia(); this wrapper
-// adds Chrome's standard hint so the browser's picker opens on "Entire screen" instead of
-// "Chrome tab". It only adds hints the page could have set itself — it never shares
-// anything without the picker, and it does nothing unless Kyra asked.
+// Runs in Google Meet's own world just before Kyra presses its share button. Meet then calls
+// getDisplayMedia(), and this adds Chrome's standard hint so the picker opens on the kind of
+// surface you asked for (window.__kyraShareSurface: "monitor", "window" or "browser"). It never
+// shares anything without the picker, and does nothing unless Kyra asked.
 (() => {
   const media = navigator.mediaDevices;
   if (!media || !media.getDisplayMedia || media.__kyraWrapped) return;

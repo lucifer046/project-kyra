@@ -14,12 +14,15 @@ use std::path::Path;
 use windows::ApplicationModel::{StartupTask, StartupTaskState};
 use windows::Win32::Foundation::ERROR_SUCCESS;
 use windows::Win32::System::Registry::{
-    HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
+    HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW,
+    RegSetKeyValueW,
 };
 use windows::core::{HSTRING, PCWSTR};
 
 const TASK_ID: &str = "KyraStartup";
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+const APPROVED_KEY: &str =
+    r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 const VALUE: &str = "Kyra";
 
 /// The package's startup task, when Kyra runs from its MSIX package.
@@ -35,9 +38,10 @@ fn exe_command() -> Option<String> {
     Some(format!("\"{}\" --background", exe.display()))
 }
 
-fn run_value() -> Option<String> {
+/// A string value under the user's own Run key.
+fn run_value(name: &str) -> Option<String> {
     let key = wide(RUN_KEY);
-    let name = wide(VALUE);
+    let name = wide(name);
     let mut buf = vec![0u16; 1024];
     let mut size = (buf.len() * 2) as u32;
     // SAFETY: reads a string value into our buffer, whose size we pass.
@@ -59,40 +63,77 @@ fn run_value() -> Option<String> {
     Some(String::from_utf16_lossy(&buf[..len.min(buf.len())]))
 }
 
+fn delete_value(key: &str, name: &str) {
+    let (key, name) = (wide(key), wide(name));
+    // SAFETY: deletes one value under the user's own registry hive.
+    let _ = unsafe {
+        RegDeleteKeyValueW(
+            HKEY_CURRENT_USER,
+            PCWSTR(key.as_ptr()),
+            PCWSTR(name.as_ptr()),
+        )
+    };
+}
+
+/// Task Manager's Startup apps page doesn't remove the Run value when you switch Kyra off
+/// there: it leaves a note here, and Windows then skips the entry.
+fn switched_off_in_task_manager() -> bool {
+    let (key, name) = (wide(APPROVED_KEY), wide(VALUE));
+    let mut buf = [0u8; 64];
+    let mut size = buf.len() as u32;
+    // SAFETY: reads a binary value into our buffer, whose size we pass.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            PCWSTR(key.as_ptr()),
+            PCWSTR(name.as_ptr()),
+            RRF_RT_REG_BINARY,
+            None,
+            Some(buf.as_mut_ptr().cast()),
+            Some(&mut size),
+        )
+    };
+    status == ERROR_SUCCESS && size > 0 && note_means_off(buf[0])
+}
+
+/// The note's first byte: even (2, 6) is on, odd (3, 7) is off.
+fn note_means_off(first: u8) -> bool {
+    first & 1 == 1
+}
+
+/// The program in a Run command: the quoted part, or everything before the first space.
+fn program(command: &str) -> &Path {
+    let command = command.trim();
+    Path::new(match command.strip_prefix('"') {
+        Some(rest) => rest.split('"').next().unwrap_or(rest),
+        None => command.split(' ').next().unwrap_or(command),
+    })
+}
+
 /// Kyra was called Kayra: a portable Kayra's Run value ("Kayra") becomes "Kyra", pointing at
 /// this kyra.exe. Returns true when it moved one.
 pub fn migrate_old_name() -> bool {
     if task().is_some() {
         return false;
     }
-    let key = wide(RUN_KEY);
-    let old = wide("Kayra");
-    let mut buf = vec![0u16; 1024];
-    let mut size = (buf.len() * 2) as u32;
-    // SAFETY: reads a string value into our buffer, whose size we pass.
-    let found = unsafe {
-        RegGetValueW(
-            HKEY_CURRENT_USER,
-            PCWSTR(key.as_ptr()),
-            PCWSTR(old.as_ptr()),
-            RRF_RT_REG_SZ,
-            None,
-            Some(buf.as_mut_ptr().cast()),
-            Some(&mut size),
-        )
-    } == ERROR_SUCCESS;
-    if !found {
+    if run_value("Kayra").is_none() {
         return false;
     }
-    // SAFETY: deletes one value under the user's own Run key.
-    let _ = unsafe {
-        RegDeleteKeyValueW(
-            HKEY_CURRENT_USER,
-            PCWSTR(key.as_ptr()),
-            PCWSTR(old.as_ptr()),
-        )
-    };
+    delete_value(RUN_KEY, "Kayra");
     set(true).is_ok()
+}
+
+/// When the kyra.exe Windows would start is gone (the portable folder was moved or renamed),
+/// points the entry at this one. Another Kyra that still exists is left alone. Returns true
+/// when it changed the entry.
+pub fn repair() -> bool {
+    if task().is_some() {
+        return false;
+    }
+    match (run_value(VALUE), exe_command()) {
+        (Some(old), Some(new)) => !program(&old).exists() && write_run_value(&new),
+        _ => false,
+    }
 }
 
 /// True the first time only: leaves `marker` behind. False when the marker can't be written, so
@@ -123,7 +164,24 @@ pub fn enabled() -> bool {
             Ok(StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy)
         );
     }
-    run_value().is_some()
+    run_value(VALUE).is_some() && !switched_off_in_task_manager()
+}
+
+fn write_run_value(command: &str) -> bool {
+    let (key, name) = (wide(RUN_KEY), wide(VALUE));
+    let data = wide(command);
+    // SAFETY: writes one string value; data is a NUL-terminated UTF-16 buffer we own.
+    let status = unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            PCWSTR(key.as_ptr()),
+            PCWSTR(name.as_ptr()),
+            REG_SZ.0,
+            Some(data.as_ptr().cast()),
+            (data.len() * 2) as u32,
+        )
+    };
+    status == ERROR_SUCCESS
 }
 
 pub fn set(on: bool) -> ActionResult {
@@ -145,38 +203,19 @@ pub fn set(on: bool) -> ActionResult {
         let _ = t.Disable();
         return ActionResult::ok("Kyra won't start with Windows any more.");
     }
-    let key = wide(RUN_KEY);
-    let name = wide(VALUE);
     if on {
         let Some(command) = exe_command() else {
             return ActionResult::failed("I couldn't find kyra.exe.");
         };
-        let data: Vec<u16> = command.encode_utf16().chain(std::iter::once(0)).collect();
-        // SAFETY: writes one string value; data is a NUL-terminated UTF-16 buffer we own.
-        let status = unsafe {
-            RegSetKeyValueW(
-                HKEY_CURRENT_USER,
-                PCWSTR(key.as_ptr()),
-                PCWSTR(name.as_ptr()),
-                REG_SZ.0,
-                Some(data.as_ptr().cast()),
-                (data.len() * 2) as u32,
-            )
-        };
-        if status == ERROR_SUCCESS {
+        if write_run_value(&command) {
+            delete_value(APPROVED_KEY, VALUE);
             ActionResult::ok("Kyra will start when you sign in to Windows.")
         } else {
             ActionResult::failed("Windows didn't let me add Kyra to the startup apps.")
         }
     } else {
-        // SAFETY: deletes one value under the user's own Run key.
-        let _ = unsafe {
-            RegDeleteKeyValueW(
-                HKEY_CURRENT_USER,
-                PCWSTR(key.as_ptr()),
-                PCWSTR(name.as_ptr()),
-            )
-        };
+        delete_value(RUN_KEY, VALUE);
+        delete_value(APPROVED_KEY, VALUE);
         ActionResult::ok("Kyra won't start with Windows any more.")
     }
 }
@@ -201,6 +240,22 @@ mod tests {
         assert!(first_time(&marker));
         assert!(!first_time(&marker), "switching it off must last");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn task_managers_note() {
+        assert!(!note_means_off(2) && !note_means_off(6));
+        assert!(note_means_off(3) && note_means_off(7));
+    }
+
+    #[test]
+    fn program_in_a_run_command() {
+        let exe = Path::new(r"C:\My Apps\kyra.exe");
+        assert_eq!(program(r#""C:\My Apps\kyra.exe" --background"#), exe);
+        assert_eq!(
+            program(r"C:\kyra.exe --background"),
+            Path::new(r"C:\kyra.exe")
+        );
     }
 
     #[test]

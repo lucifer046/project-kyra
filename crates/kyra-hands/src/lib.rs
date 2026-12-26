@@ -144,6 +144,17 @@ pub trait Hands: Send + Sync {
     fn presence(&self) -> Presence {
         Presence::default()
     }
+
+    /// Whether Kyra starts when you sign in to Windows (for the dashboard's switch).
+    fn starts_with_windows(&self) -> bool {
+        false
+    }
+
+    /// The title of the page in the Chrome window you used last, if one is open. Open Browser
+    /// Use lists tabs without saying which window is in front; this tells them apart.
+    fn chrome_page_title(&self) -> Option<String> {
+        None
+    }
 }
 
 /// Processes and downloads, the parts of [`Hands::sense`] that need no Windows API.
@@ -170,6 +181,12 @@ pub fn migrate_startup_name() -> bool {
 #[cfg(windows)]
 pub fn enable_startup_by_default(marker: &std::path::Path) -> bool {
     win::startup::enable_by_default(marker)
+}
+
+/// Points the start-with-Windows entry at this kyra.exe when the one it names is gone.
+#[cfg(windows)]
+pub fn repair_startup() -> bool {
+    win::startup::repair()
 }
 
 /// True when Kyra starts with Windows (for the tray's check mark).

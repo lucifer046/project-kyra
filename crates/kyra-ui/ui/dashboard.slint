@@ -95,6 +95,7 @@ export component Dashboard inherits Window {
     in property <string> routines-error: "";
     in property <string> config-path: "";
     in property <string> hotkeys-text: "";
+    in-out property <bool> starts-with-windows: false;
 
     callback command(string);
     callback talk();
@@ -105,6 +106,8 @@ export component Dashboard inherits Window {
     callback enable-routine(string, bool);
     callback open-routines();
     callback open-config();
+    callback refresh-settings();
+    callback set-starts-with-windows(bool);
     callback open-catalog();
     callback open-logs();
 
@@ -126,7 +129,7 @@ export component Dashboard inherits Window {
                 NavItem { label: "Conversation"; selected: root.page == 1; clicked => { root.page = 1; } }
                 NavItem { label: "Actions"; selected: root.page == 2; clicked => { root.page = 2; root.refresh-actions(); } }
                 NavItem { label: "Routines"; selected: root.page == 3; clicked => { root.page = 3; root.refresh-routines(); } }
-                NavItem { label: "Settings"; selected: root.page == 4; clicked => { root.page = 4; } }
+                NavItem { label: "Settings"; selected: root.page == 4; clicked => { root.page = 4; root.refresh-settings(); } }
                 Rectangle { }
                 Caption { text: Theme.state-label(root.connected ? root.state : "offline"); }
                 Caption { text: root.brain == "" ? "" : "Brain: " + root.brain; }
@@ -325,6 +328,22 @@ export component Dashboard inherits Window {
                     spacing: Theme.gap;
                     alignment: start;
                     Heading { text: "Settings"; }
+                    Card {
+                        VerticalLayout {
+                            padding: Theme.pad;
+                            spacing: 8px;
+                            Switch {
+                                text: "Start Kyra when I sign in to Windows";
+                                enabled: root.connected;
+                                checked <=> root.starts-with-windows;
+                                toggled => { root.set-starts-with-windows(self.checked); }
+                            }
+                            Caption {
+                                text: root.connected ? "Kyra comes back by itself after a restart. It waits quietly in the tray." : "Start Kyra to change this.";
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
                     Card {
                         VerticalLayout {
                             padding: Theme.pad;

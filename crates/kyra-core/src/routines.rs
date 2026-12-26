@@ -31,7 +31,6 @@ pub(crate) fn spoken_action(action: &Action) -> String {
         "system.sleep" => "put the computer to sleep".into(),
         "system.wifi_off" => "turn off Wi-Fi".into(),
         "window.close_all" => "close every window".into(),
-        "browser.tabs_close_others" => "close your other Chrome tabs".into(),
         "browser.tab_close" => format!("close every {target} tab"),
         "browser.page_click" => format!("click {target} in Chrome"),
         "browser.page_type" => "type and press Enter in Chrome".into(),

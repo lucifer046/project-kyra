@@ -7,8 +7,9 @@ anything beyond PC commands (install it from claude.com/claude-code and run `cla
 
 Kyra was called Kayra. The first time Kyra starts, it moves `%APPDATA%\Kayra`,
 `%LOCALAPPDATA%\Kayra` and `Documents\Kayra Reports` to their Kyra names (settings, routines,
-recipes, memories, backups) and moves a portable start-with-Windows entry over. Reload the Chrome
-extension from its new folder (say "set up the browser extension"); its ID stays the same.
+recipes, memories, backups) and moves a portable start-with-Windows entry over. Kyra now
+works in Chrome through Open Browser Use: remove the old Kayra or Kyra Bridge extension in
+`chrome://extensions` and see [Chrome](#chrome) below.
 
 ## The installer (recommended)
 
@@ -21,8 +22,8 @@ extension from its new folder (say "set up the browser extension"); its ID stays
 
 Installing from `Kyra.appinstaller` is what keeps Kyra up to date: each time it starts,
 Windows checks the latest release and updates Kyra in the background; the new version is used
-on the next start. To stop starting with Windows, say "don't start with Windows", untick
-"Start with Windows" in the tray menu, or switch it off in Task Manager > Startup apps.
+on the next start. To stop starting with Windows, switch it off on the dashboard's Settings page
+or in the tray menu, say "don't start with Windows", or switch it off in Task Manager > Startup apps.
 Uninstall from Settings > Apps like any app; your settings and data stay in
 `%APPDATA%\Kyra` and `%LOCALAPPDATA%\Kyra` until you delete them.
 
@@ -33,8 +34,8 @@ without the development identity step.
 
 1. Unzip `Kyra-<version>-portable-x64.zip` anywhere you can write (for example
    `C:\Users\<you>\Apps\Kyra`).
-2. Run `kyra.exe`. From then on it starts when you sign in; to stop that, say "don't start with
-   Windows" or untick it in the tray menu. Kyra remembers your choice.
+2. Run `kyra.exe`. From then on it starts when you sign in; to stop that, switch it off
+   on the dashboard's Settings page or in the tray menu, or say "don't start with Windows". Kyra remembers your choice.
 
 A portable Kyra updates itself: once a day it checks the latest release, downloads the zip,
 checks it against `SHA256SUMS`, and swaps it in the next time Kyra starts (the old files are
@@ -44,9 +45,8 @@ Kyra, use the installer, which gives Kyra the identity Windows speech may need.
 
 ## Chrome
 
-Say "set up the browser extension". Kyra puts the Kyra Bridge extension in a folder, opens
-it and tells you the three clicks in `chrome://extensions` (Developer mode, Load unpacked,
-choose the folder). Details in `browser.md`.
+Install Open Browser Use (`npm install -g open-browser-use`, needs Node.js), then say "set up the
+browser" and add the extension on the Chrome Web Store page that opens. Details in `browser.md`.
 
 ## Development builds
 

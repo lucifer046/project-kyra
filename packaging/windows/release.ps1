@@ -63,9 +63,8 @@ if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 
 function Copy-AppFiles($to) {
-    New-Item -ItemType Directory -Force -Path "$to\extension" | Out-Null
+    New-Item -ItemType Directory -Force -Path $to | Out-Null
     Copy-Item "$bin\kyra.exe", "$bin\kyra-ui.exe" $to
-    Copy-Item "$repo\extension\kyra-bridge" "$to\extension\kyra-bridge" -Recurse
 }
 
 # ── Portable zip ──
@@ -76,7 +75,7 @@ Set-Content "$portable\README.txt" @"
 Kyra $version, portable.
 
 Run kyra.exe. Kyra lives in the tray; Alt+K opens the command bar, Ctrl+Alt+Space the dashboard.
-It starts when you sign in. To stop that, say "don't start with Windows".
+It starts when you sign in. To stop that, use the Settings page or say "don't start with Windows".
 Settings: %APPDATA%\Kyra\config.toml. Data: %LOCALAPPDATA%\Kyra.
 Docs: https://github.com/lucifer046/project-kyra/tree/main/docs
 "@ -Encoding ascii

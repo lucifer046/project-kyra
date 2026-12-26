@@ -56,15 +56,6 @@ pub fn open_report(path: &str) -> Outcome {
     }
 }
 
-/// Opens a folder in File Explorer (the gate allows only Kyra's extension folder).
-pub fn open_folder(path: &str) -> Outcome {
-    if std::path::Path::new(path).is_dir() && shell_open(path) {
-        ActionResult::ok("Opened the folder.").into()
-    } else {
-        ActionResult::failed("I couldn't open the folder.").into()
-    }
-}
-
 /// The coding desk: Claude Code, interactive, in a terminal in `folder`. Windows Terminal if
 /// it's installed, otherwise a console window.
 pub fn coding_session(folder: &str) -> Outcome {

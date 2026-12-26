@@ -420,19 +420,6 @@ pub fn classify(action: &Action) -> Verdict {
         return verdict;
     }
 
-    // Kyra opens the folder of its own copy of the Chrome extension, and no other folder.
-    if key == "kyra.open_extension_folder" {
-        let path = action.target.as_deref().unwrap_or("").to_lowercase();
-        let path = path.trim_end_matches(['\\', '/']);
-        if !path.ends_with("kyra-bridge") || path.contains("..") {
-            return Verdict::new(
-                Risk::Deny,
-                "only Kyra's extension folder can be opened this way",
-            );
-        }
-        return Verdict::allow();
-    }
-
     // Kyra opens the reports it wrote, and nothing else this way.
     if key == "file.open_report" {
         let path = action.target.as_deref().unwrap_or("").to_lowercase();
@@ -462,16 +449,6 @@ mod tests {
 
     fn a(domain: &str, verb: &str) -> Action {
         Action::new(domain, verb)
-    }
-
-    #[test]
-    fn extension_folder_only() {
-        let open = |p: &str| classify(&a("kyra", "open_extension_folder").target(p)).risk;
-        assert_eq!(
-            open(r"C:\Users\me\AppData\Local\Kyra\kyra-bridge"),
-            Risk::Allow
-        );
-        assert_eq!(open(r"C:\Windows"), Risk::Deny);
     }
 
     #[test]

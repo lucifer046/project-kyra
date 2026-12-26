@@ -161,15 +161,14 @@ pub fn catalogue() -> Vec<ToolSpec> {
         },
         ToolSpec {
             name: "browser_tabs",
-            description: "Work with the tabs of the user's own Chrome (their real tabs and sign-ins, through the Kyra Bridge extension). Commands: list (titles, addresses and tab_id of every tab), switch, close, close_all_matching (asks the user first), close_others (asks first; pinned tabs stay), open (a new tab; where = tab, window, incognito or next), navigate (the current or chosen tab to an address), reload, back, forward, pin, mute, unmute, reopen_closed, status (is Chrome connected), update_extension. Pick a tab by match (words from its title or address, such as \"youtube\"), tab_id from list, or position (1 = first tab of the window the user is in, -1 = last). With none, the active tab.",
+            description: "Work with the tabs of the user's own Chrome (their real tabs and sign-ins, through Open Browser Use). Commands: list (titles, addresses and tab_id of every tab, last used first), switch, close, close_all_matching (asks the user first), open (a new tab; where = tab, window or incognito), navigate (the current or chosen tab to an address), reload, back, forward, status (is Chrome connected). Pick a tab by match (words from its title or address, such as \"youtube\") or tab_id from list. With neither, the active tab. There is no command for pinning or muting a tab, its position, or closing all the others: for reopening a closed tab use press_keys ctrl+shift+t, and for the third or the last tab ctrl+3 or ctrl+9, once Chrome is the window in front. Ask the user before closing several tabs one by one.",
             schema: obj(
                 json!({
-                    "command": { "type": "string", "enum": ["list", "switch", "close", "close_all_matching", "close_others", "open", "navigate", "reload", "back", "forward", "pin", "mute", "unmute", "reopen_closed", "status", "update_extension"] },
+                    "command": { "type": "string", "enum": ["list", "switch", "close", "close_all_matching", "open", "navigate", "reload", "back", "forward", "status"] },
                     "match": { "type": "string", "description": "Words from the tab's title or address" },
                     "tab_id": { "type": "integer" },
-                    "position": { "type": "integer" },
                     "url": { "type": "string", "description": "Full https:// address, for open and navigate" },
-                    "where": { "type": "string", "enum": ["tab", "window", "incognito", "next"] }
+                    "where": { "type": "string", "enum": ["tab", "window", "incognito"] }
                 }),
                 &["command"],
             ),
@@ -291,10 +290,10 @@ pub fn catalogue() -> Vec<ToolSpec> {
         },
         ToolSpec {
             name: "browser_lookup",
-            description: "Search the user's Chrome history (the last `days` days, default 7) or bookmarks. Returns titles and addresses; open one with browser_tabs open.",
+            description: "Search the user's Chrome history (the last `days` days, default 7). Returns titles and addresses; open one with browser_tabs open.",
             schema: obj(
                 json!({
-                    "command": { "type": "string", "enum": ["history", "bookmarks"] },
+                    "command": { "type": "string", "enum": ["history"] },
                     "query": { "type": "string" },
                     "days": { "type": "integer", "minimum": 1, "maximum": 90 }
                 }),
@@ -622,7 +621,6 @@ pub fn to_action(name: &str, args: &Value) -> Result<ToolCall, String> {
         "browser_lookup" => {
             let verb = match s(args, "command")? {
                 "history" => "history_search",
-                "bookmarks" => "bookmarks_search",
                 other => return Err(format!("unknown lookup '{other}'")),
             };
             let mut a = Action::new("browser", verb).param("text", s(args, "query")?);
@@ -809,9 +807,7 @@ fn browser_tabs(args: &Value) -> Result<Action, String> {
     // switch and close name their tab as the target, so the audit log shows which one.
     let pick = |verb: &str| -> Action {
         let mut a = b(verb);
-        if let Some(pos) = args.get("position").and_then(Value::as_i64) {
-            a = a.param("position", pos.to_string());
-        } else if let Some(id) = args.get("tab_id").and_then(Value::as_u64) {
+        if let Some(id) = args.get("tab_id").and_then(Value::as_u64) {
             a = a.param("tab_id", id.to_string());
         } else if let Some(m) = opt_str(args, "match") {
             a = a.target(m.to_lowercase());
@@ -823,7 +819,7 @@ fn browser_tabs(args: &Value) -> Result<Action, String> {
         "switch" => {
             let a = pick("tab_switch");
             if a.target.is_none() && a.params.is_empty() {
-                return Err("switch needs match, tab_id or position".into());
+                return Err("switch needs match or tab_id".into());
             }
             a
         }
@@ -831,18 +827,15 @@ fn browser_tabs(args: &Value) -> Result<Action, String> {
         "close_all_matching" => b("tab_close")
             .target(s(args, "match")?.to_lowercase())
             .param("all", "true"),
-        "close_others" => b("tabs_close_others"),
         "open" => {
             let place = opt_str(args, "where").unwrap_or("tab");
             b("tab_open").target(web_url(args)?).param("where", place)
         }
         "navigate" => with_tab(b("tab_navigate").target(web_url(args)?), args, "match"),
-        verb @ ("reload" | "back" | "forward" | "pin" | "mute" | "unmute") => {
+        verb @ ("reload" | "back" | "forward") => {
             with_tab(b(&format!("tab_{verb}")), args, "match")
         }
-        "reopen_closed" => b("tab_reopen"),
         "status" => b("status"),
-        "update_extension" => b("extension_update"),
         other => return Err(format!("unknown tabs command '{other}'")),
     })
 }
@@ -1049,11 +1042,8 @@ mod tests {
             (a.key().as_str(), a.target.as_deref()),
             ("browser.tab_switch", Some("youtube"))
         );
-        let a = act(
-            "browser_tabs",
-            json!({ "command": "close", "position": -1 }),
-        );
-        assert_eq!(a.get("position"), Some("-1"));
+        let a = act("browser_tabs", json!({ "command": "close", "tab_id": 12 }));
+        assert_eq!(a.get("tab_id"), Some("12"));
         let a = act(
             "browser_tabs",
             json!({ "command": "close_all_matching", "match": "reddit" }),

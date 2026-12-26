@@ -118,7 +118,7 @@ impl Recipe {
         }
         self.site = site;
         if let Some(url) = &self.start_url
-            && !kyra_bridge::actions::is_web_address(url)
+            && !kyra_browser::actions::is_web_address(url)
         {
             return Err("the start address must be an ordinary web address".into());
         }
@@ -356,9 +356,7 @@ impl Core {
             return ActionResult::not_found(format!("There's no recipe called {name}."));
         };
         if self.browser().is_none() {
-            return ActionResult::failed(
-                "The Chrome bridge isn't running, so I can't replay recipes.",
-            );
+            return ActionResult::failed(crate::BROWSER_OFF);
         }
         if from == 0 && !self.on_site(&recipe.site).await {
             match &recipe.start_url {
@@ -444,10 +442,10 @@ impl Core {
 
     /// True when the active tab is on the site.
     async fn on_site(&self, site: &str) -> bool {
-        let Some(bridge) = self.browser() else {
+        let Some(browser) = self.browser() else {
             return false;
         };
-        bridge
+        browser
             .call("tabs.active", serde_json::json!({}))
             .await
             .ok()

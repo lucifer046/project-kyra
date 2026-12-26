@@ -1,38 +1,39 @@
-//! Chrome tab commands that are safe and common enough to answer without the brain:
-//! switch to, close, mute and pin a tab by name or position, list tabs, reopen a closed tab,
-//! close the others, and the bridge's own status and update. Everything else about the
-//! browser ("summarize this page", "reply to Ana saying...") goes to the brain, which has the
-//! `browser_*` tools. The actions run through the Chrome bridge (kyra-bridge).
+//! Chrome tab commands that are safe and common enough to answer without the brain: switch to
+//! and close a tab by name, list tabs, reload, and the connection's status. Everything else
+//! about the browser ("summarize this page", "reply to Ana saying...") goes to the brain, which
+//! has the `browser_*` tools. The actions run through Open Browser Use (kyra-browser).
 
 use crate::commands::Command;
-use crate::normalize::parse_number;
 use kyra_policy::Action;
 
 /// Which tab a phrase names.
 #[derive(Debug, Clone, PartialEq)]
 enum TabRef {
     Current,
-    /// 1-based in the user's window; -1 is the last tab.
-    Position(i64),
     Name(String),
     /// "all youtube tabs"
     All(String),
 }
 
-fn ordinal(word: &str) -> Option<i64> {
-    Some(match word {
-        "first" | "1st" => 1,
-        "second" | "2nd" => 2,
-        "third" | "3rd" => 3,
-        "fourth" | "4th" => 4,
-        "fifth" | "5th" => 5,
-        "sixth" | "6th" => 6,
-        "seventh" | "7th" => 7,
-        "eighth" | "8th" => 8,
-        "ninth" | "9th" => 9,
-        "tenth" | "10th" => 10,
-        "last" => -1,
-        _ => return None,
+/// "the third tab", "the last tab": Open Browser Use doesn't know the order of tabs, so the
+/// brain gets these (it can press Ctrl and a number).
+fn is_ordinal(word: &str) -> bool {
+    matches!(
+        word,
+        "first"
+            | "second"
+            | "third"
+            | "fourth"
+            | "fifth"
+            | "sixth"
+            | "seventh"
+            | "eighth"
+            | "ninth"
+            | "tenth"
+            | "last"
+    ) || ["st", "nd", "rd", "th"].iter().any(|end| {
+        word.strip_suffix(end)
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
     })
 }
 
@@ -67,20 +68,12 @@ fn tab_ref(phrase: &str) -> Option<TabRef> {
         }
         return Some(TabRef::All(name.to_owned()));
     }
-    if let Some(rest) = p.strip_prefix("tab ") {
-        let rest = rest.strip_prefix("number ").unwrap_or(rest);
-        let ws: Vec<&str> = rest.split(' ').collect();
-        return match parse_number(&ws) {
-            Some((n, used)) if used == ws.len() && n >= 1 => Some(TabRef::Position(n.into())),
-            _ => None,
-        };
-    }
     let head = strip_owner(p.strip_suffix(" tab")?);
     if head.is_empty() {
         return Some(TabRef::Current);
     }
-    if let Some(n) = ordinal(head) {
-        return Some(TabRef::Position(n));
+    if is_ordinal(head) {
+        return None;
     }
     if matches!(
         head,
@@ -104,7 +97,6 @@ fn after<'a>(text: &'a str, prefixes: &[&str]) -> Option<&'a str> {
 
 fn switch_to(r: TabRef) -> Option<Command> {
     let a = match r {
-        TabRef::Position(n) => browser("tab_switch").param("position", n.to_string()),
         TabRef::Name(name) => browser("tab_switch").target(name),
         TabRef::Current | TabRef::All(_) => return None,
     };
@@ -157,20 +149,10 @@ pub(crate) fn match_browser(t: &str) -> Option<Command> {
             | "is chrome connected"
             | "is the browser connected"
             | "is the extension connected"
+            | "is open browser use connected"
             | "check the browser connection"
     ) {
         return Some(Command::Action(browser("status")));
-    }
-    if matches!(
-        t,
-        "browser update"
-            | "update the browser extension"
-            | "update the extension"
-            | "reload the extension"
-            | "update the chrome extension"
-            | "reload the browser extension"
-    ) {
-        return Some(Command::Action(browser("extension_update")));
     }
     if matches!(
         t,
@@ -188,32 +170,6 @@ pub(crate) fn match_browser(t: &str) -> Option<Command> {
             | "how many tabs do i have open"
     ) {
         return Some(Command::Action(browser("tabs_list")));
-    }
-    if matches!(
-        t,
-        "close all other tabs"
-            | "close other tabs"
-            | "close the other tabs"
-            | "close every other tab"
-            | "close all tabs except this one"
-            | "close all the other tabs"
-            | "close all tabs but this one"
-    ) {
-        return Some(Command::Action(browser("tabs_close_others")));
-    }
-    if matches!(
-        t,
-        "reopen the tab i closed"
-            | "reopen closed tab"
-            | "reopen the closed tab"
-            | "reopen the last tab"
-            | "reopen last closed tab"
-            | "reopen the last closed tab"
-            | "bring back the tab i closed"
-            | "bring back that tab"
-            | "undo close tab"
-    ) {
-        return Some(Command::Action(browser("tab_reopen")));
     }
     if matches!(
         t,
@@ -238,25 +194,10 @@ pub(crate) fn match_browser(t: &str) -> Option<Command> {
     if let Some(rest) = after(t, &["close", "shut"]) {
         let a = match tab_ref(rest)? {
             TabRef::Current => browser("tab_close"),
-            TabRef::Position(n) => browser("tab_close").param("position", n.to_string()),
             TabRef::Name(name) => browser("tab_close").target(name),
             TabRef::All(name) => browser("tab_close").target(name).param("all", "true"),
         };
         return Some(Command::Action(a));
-    }
-    for (verb, prefixes) in [
-        ("tab_unmute", &["unmute"][..]),
-        ("tab_mute", &["mute", "silence"][..]),
-        ("tab_pin", &["pin", "unpin"][..]),
-    ] {
-        if let Some(rest) = after(t, prefixes) {
-            let a = match tab_ref(rest)? {
-                TabRef::Current => browser(verb),
-                TabRef::Name(name) => browser(verb).param("tab", name),
-                TabRef::Position(_) | TabRef::All(_) => return None,
-            };
-            return Some(Command::Action(a));
-        }
     }
     if let Some(rest) = after(
         t,
@@ -275,7 +216,7 @@ pub(crate) fn match_browser(t: &str) -> Option<Command> {
     ) {
         return switch_to(tab_ref(rest)?);
     }
-    // "the third tab", "the last tab", "the youtube tab" on their own.
+    // "the youtube tab" on its own.
     if t.starts_with("the ") || t.starts_with("my ") {
         return switch_to(tab_ref(t)?);
     }
@@ -323,13 +264,6 @@ mod tests {
             action("open the google sheets tab").target.as_deref(),
             Some("google sheets")
         );
-        assert_eq!(action("go to the third tab").get("position"), Some("3"));
-        assert_eq!(action("switch to tab 4").get("position"), Some("4"));
-        assert_eq!(
-            action("switch to tab number two").get("position"),
-            Some("2")
-        );
-        assert_eq!(action("the last tab").get("position"), Some("-1"));
         assert_eq!(action("the youtube tab").target.as_deref(), Some("youtube"));
     }
 
@@ -352,32 +286,13 @@ mod tests {
         );
         let a = action("close this tab");
         assert!(a.target.is_none() && a.params.is_empty());
-        assert_eq!(action("close the second tab").get("position"), Some("2"));
-        assert_eq!(action("close the last tab").get("position"), Some("-1"));
-        assert_eq!(
-            action("close all other tabs").key(),
-            "browser.tabs_close_others"
-        );
     }
 
     #[test]
     fn other_tab_commands() {
         assert_eq!(action("list my tabs").key(), "browser.tabs_list");
-        assert_eq!(action("mute this tab").key(), "browser.tab_mute");
-        let a = action("mute the youtube tab");
-        assert_eq!(a.get("tab"), Some("youtube"));
-        assert_eq!(action("unmute this tab").key(), "browser.tab_unmute");
-        assert_eq!(action("pin this tab").key(), "browser.tab_pin");
-        assert_eq!(
-            action("reopen the tab i closed").key(),
-            "browser.tab_reopen"
-        );
         assert_eq!(action("refresh the page").key(), "browser.tab_reload");
         assert_eq!(action("browser status").key(), "browser.status");
-        assert_eq!(
-            action("update the browser extension").key(),
-            "browser.extension_update"
-        );
     }
 
     #[test]
@@ -388,6 +303,15 @@ mod tests {
             "mute",
             "switch to the next tab",
             "close all tabs",
+            // Open Browser Use can't do these; the brain may find another way.
+            "close all other tabs",
+            "close the second tab",
+            "go to the 3rd tab",
+            "switch to tab 4",
+            "the last tab",
+            "mute this tab",
+            "pin this tab",
+            "reopen the tab i closed",
             "open a new tab",
             "summarize this tab",
             "what's on this page",

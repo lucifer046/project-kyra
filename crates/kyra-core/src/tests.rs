@@ -192,22 +192,21 @@ async fn brain_cannot_call_unknown_tools() {
 /// A core with a stand-in Chrome: two tabs, and a log of the commands it received.
 fn core_with_chrome() -> (Core, Arc<std::sync::Mutex<Vec<String>>>) {
     let core = core_with(Arc::new(FakeHands::new()));
-    let bridge = kyra_bridge::Bridge::new(Duration::from_secs(1));
-    let ext = bridge.loopback();
-    ext.hello("1.16.1");
     let log = Arc::new(std::sync::Mutex::new(Vec::new()));
     let seen = log.clone();
-    ext.serve(move |cmd, args| {
+    let browser = kyra_browser::Browser::fake(move |cmd, args| {
         seen.lock().unwrap().push(format!("{cmd} {args}"));
         let youtube = serde_json::json!({ "id": 2, "title": "Lo-fi - YouTube", "url": "https://youtube.com/", "windowId": 1, "index": 1 });
         match cmd {
             "tabs.activate" => Ok(youtube),
             "tabs.close" => Ok(serde_json::json!({ "closed": 3 })),
-            "page.text" => Ok(serde_json::json!({ "title": "Inbox", "url": "https://mail.google.com/", "text": "Secret mail body" })),
+            "page.text" => Ok(
+                serde_json::json!({ "title": "Inbox", "url": "https://mail.google.com/", "text": "Secret mail body" }),
+            ),
             _ => Err(format!("unknown command {cmd}")),
         }
     });
-    core.attach_browser(bridge);
+    core.attach_browser(browser);
     (core, log)
 }
 
@@ -252,14 +251,10 @@ async fn page_text_goes_to_the_brain_but_not_the_log() {
 }
 
 #[tokio::test]
-async fn browser_actions_without_the_bridge_explain_why() {
+async fn browser_actions_explain_when_turned_off() {
     let core = core_with(Arc::new(FakeHands::new()));
     let reply = core.handle("list my tabs", Source::Typed).await;
-    assert!(
-        reply.say.contains("Chrome bridge isn't running"),
-        "{}",
-        reply.say
-    );
+    assert!(reply.say.contains("turned off"), "{}", reply.say);
 }
 
 mod routines {
@@ -707,32 +702,22 @@ mod research {
 }
 
 #[tokio::test]
-async fn browser_extension_setup_copies_and_opens_the_folder() {
-    let root = std::env::temp_dir().join(format!("kyra-ext-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    let hands = Arc::new(FakeHands::new());
-    let core = core_with(hands.clone());
-    core.set_paths(Paths {
-        config_dir: root.join("config"),
-        data_dir: root.join("data"),
-    });
-    let r = core
-        .handle("set up the browser extension", Source::Typed)
-        .await;
-    assert!(
-        r.say
-            .starts_with("The Kyra Bridge extension is ready. I've opened the folder."),
-        "{}",
-        r.say
-    );
-    assert!(root.join("data/kyra-bridge/manifest.json").exists());
-    assert!(
-        hands
-            .entries()
-            .iter()
-            .any(|e| e.starts_with("kyra.open_extension_folder"))
-    );
-    std::fs::remove_dir_all(&root).unwrap();
+async fn setting_up_the_browser() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let connected = Arc::new(AtomicBool::new(false));
+    let seen = connected.clone();
+    let core = core_with(Arc::new(FakeHands::new()));
+    core.attach_browser(kyra_browser::Browser::fake(move |cmd, _| match cmd {
+        "info" if seen.load(Ordering::SeqCst) => Ok(serde_json::json!({})),
+        "info" => Err("not connected".into()),
+        "setup" => Ok(serde_json::json!({})),
+        _ => Err(format!("unknown command {cmd}")),
+    }));
+    let r = core.handle("set up the browser", Source::Typed).await;
+    assert!(r.say.contains("Chrome Web Store"), "{}", r.say);
+    connected.store(true, Ordering::SeqCst);
+    let r = core.handle("connect chrome", Source::Typed).await;
+    assert_eq!(r.say, "Chrome is already connected.");
 }
 
 #[tokio::test]
@@ -888,26 +873,29 @@ fn suggestion_follow_ups_are_router_commands() {
 
 fn core_on_a_form() -> (Core, Arc<std::sync::Mutex<Vec<String>>>) {
     let core = core_with(Arc::new(FakeHands::new()));
-    let bridge = kyra_bridge::Bridge::new(Duration::from_secs(1));
-    let ext = bridge.loopback();
-    ext.hello("1.16.1");
     let acts = Arc::new(std::sync::Mutex::new(Vec::new()));
     let seen = acts.clone();
-    ext.serve(move |cmd, args| match cmd {
-        "tabs.active" => Ok(serde_json::json!({ "id": 1, "url": "https://timesheets.example.com/week" })),
-        "page.snapshot" => Ok(serde_json::json!({ "url": "https://timesheets.example.com/week", "title": "Week", "text": "", "items": [
-            { "id": 1, "role": "textbox", "name": "Hours" },
-            { "id": 2, "role": "button", "name": "Next" },
-            { "id": 3, "role": "button", "name": "Submit timesheet" },
-            { "id": 4, "role": "button", "name": "Done" }
-        ]})),
+    let browser = kyra_browser::Browser::fake(move |cmd, args| match cmd {
+        "tabs.active" => {
+            Ok(serde_json::json!({ "id": 1, "url": "https://timesheets.example.com/week" }))
+        }
+        "page.snapshot" => Ok(
+            serde_json::json!({ "url": "https://timesheets.example.com/week", "title": "Week", "text": "", "items": [
+                { "id": 1, "role": "textbox", "name": "Hours" },
+                { "id": 2, "role": "button", "name": "Next" },
+                { "id": 3, "role": "button", "name": "Submit timesheet" },
+                { "id": 4, "role": "button", "name": "Done" }
+            ]}),
+        ),
         "page.act" => {
-            seen.lock().unwrap().push(format!("{} {}", args["op"].as_str().unwrap(), args["id"]));
+            seen.lock()
+                .unwrap()
+                .push(format!("{} {}", args["op"].as_str().unwrap(), args["id"]));
             Ok(serde_json::json!({ "ok": true }))
         }
         _ => Err(format!("unknown command {cmd}")),
     });
-    core.attach_browser(bridge);
+    core.attach_browser(browser);
     (core, acts)
 }
 

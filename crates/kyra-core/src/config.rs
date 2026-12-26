@@ -19,8 +19,8 @@ pub struct Config {
     /// Wake words, stop words, voice, speaking rate and timing. See kyra-voice.
     pub voice: kyra_voice::VoiceSettings,
     pub ui: UiSettings,
-    /// The Chrome bridge (port, extra extension IDs). See kyra-bridge.
-    pub browser: kyra_bridge::BridgeSettings,
+    /// Chrome, through Open Browser Use. See kyra-browser.
+    pub browser: kyra_browser::BrowserSettings,
     /// Research reports: model, time limit and folder. See kyra-brain's research.rs.
     pub research: kyra_brain::ResearchSettings,
     /// Update checks against GitHub releases. See kyra-update.
@@ -74,7 +74,7 @@ impl Default for Config {
             brain: kyra_brain::BrainSettings::default(),
             voice: kyra_voice::VoiceSettings::default(),
             ui: UiSettings::default(),
-            browser: kyra_bridge::BridgeSettings::default(),
+            browser: kyra_browser::BrowserSettings::default(),
             research: kyra_brain::ResearchSettings::default(),
             updates: kyra_update::UpdateSettings::default(),
             suggestions: crate::proactive::SuggestionSettings::default(),

@@ -294,6 +294,10 @@ fn run_app() -> Result<()> {
     if kyra_hands::enable_startup_by_default(&paths.data_dir.join("startup-default-applied")) {
         tracing::info!("Kyra now starts with Windows");
     }
+    #[cfg(windows)]
+    if kyra_hands::repair_startup() {
+        tracing::info!("the start-with-Windows entry named a kyra.exe that is gone; fixed");
+    }
 
     let brain = build_brain(&paths);
     let (core, config) = build_core_with(&paths, brain.clone())?;
@@ -304,23 +308,9 @@ fn run_app() -> Result<()> {
     if let Err(e) = rt.block_on(kyra_core::link::serve(core.clone(), &paths.data_dir)) {
         tracing::warn!(error = %e, "tool endpoint did not start; the brain can talk but not act");
     }
-    // The Chrome bridge: the Kyra Bridge extension connects to it on its own.
+    // Chrome, through Open Browser Use. It starts with the first browser command.
     if config.browser.enabled {
-        match rt.block_on(kyra_bridge::Bridge::start(&config.browser)) {
-            Ok(bridge) => {
-                tracing::info!(port = ?bridge.port(), "Chrome bridge listening");
-                core.attach_browser(bridge);
-            }
-            Err(e) => tracing::warn!(
-                error = %e,
-                port = config.browser.port,
-                "Chrome bridge did not start; is another Kyra running?"
-            ),
-        }
-    }
-    // Keep Kyra's copy of the Chrome extension current (an update may bring a new one).
-    if let Err(e) = kyra_core::extension::sync_extension(&paths.data_dir) {
-        tracing::info!(error = %e, "extension copy not refreshed");
+        core.attach_browser(kyra_browser::Browser::new(&config.browser));
     }
 
     // Research reports run in the background with Claude Code's web tools.
@@ -416,6 +406,12 @@ fn run_app() -> Result<()> {
         quit_flag.store(true, std::sync::atomic::Ordering::SeqCst);
         // Tell the UI and the voice threads; give the link a moment to deliver it.
         core.shutdown();
+        if let Some(browser) = core.browser() {
+            // A tab Kyra was working in leaves its group.
+            let _ = rt.block_on(async {
+                tokio::time::timeout(std::time::Duration::from_secs(2), browser.release()).await
+            });
+        }
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
     #[cfg(not(windows))]

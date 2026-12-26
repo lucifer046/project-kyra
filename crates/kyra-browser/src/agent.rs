@@ -7,10 +7,10 @@
 //!
 //! * `page_act` carries the element's name as its target, so the gate in `kyra-policy` judges
 //!   the click by what it says ("Send", "Place order", "I agree"), exactly as for `page_click`.
-//! * Before acting, the bridge looks again and checks that the number still names that same
+//! * Before acting, Kyra looks again and checks that the number still names that same
 //!   element. If the page changed, nothing happens and Claude is told to look again, so a
 //!   verdict about "Archive" can never land on "Delete".
-//! * Password, code and card fields are never typed into, here and in the extension.
+//! * Password, code and card fields are never typed into, here and in `page.js`.
 //!
 //! | verb | target | params |
 //! |---|---|---|
@@ -22,7 +22,7 @@
 //! about four seconds for the element to appear, since the step before may have loaded a page.
 
 use crate::actions::{short, str_of, tab_args};
-use crate::{Bridge, BridgeError};
+use crate::{Browser, BrowserError};
 use kyra_policy::{Action, ActionResult};
 use serde_json::{Value, json};
 
@@ -31,21 +31,21 @@ const LOOK_ITEMS: u64 = 120;
 const LOOK_TEXT: u64 = 1_500;
 
 pub(crate) async fn run(
-    bridge: &Bridge,
+    browser: &Browser,
     action: &Action,
-) -> Option<Result<ActionResult, BridgeError>> {
+) -> Option<Result<ActionResult, BrowserError>> {
     Some(match action.verb.as_str() {
-        "page_look" => look(bridge, action).await,
-        "page_act" => act(bridge, action).await,
+        "page_look" => look(browser, action).await,
+        "page_act" => act(browser, action).await,
         _ => return None,
     })
 }
 
-async fn snapshot(bridge: &Bridge, action: &Action) -> Result<Value, BridgeError> {
+async fn snapshot(browser: &Browser, action: &Action) -> Result<Value, BrowserError> {
     let mut args = tab_args(action);
     args.insert("max".into(), json!(LOOK_ITEMS));
     args.insert("textMax".into(), json!(LOOK_TEXT));
-    bridge.call("page.snapshot", Value::Object(args)).await
+    browser.call("page.snapshot", Value::Object(args)).await
 }
 
 /// One element as a line the brain can read: `[12] button "Reply"`.
@@ -75,8 +75,8 @@ fn line(item: &Value) -> String {
     s
 }
 
-async fn look(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeError> {
-    let r = snapshot(bridge, action).await?;
+async fn look(browser: &Browser, action: &Action) -> Result<ActionResult, BrowserError> {
+    let r = snapshot(browser, action).await?;
     let items = r["items"].as_array().cloned().unwrap_or_default();
     if items.is_empty() && str_of(&r, "text").is_empty() {
         return Ok(ActionResult::not_found(
@@ -111,10 +111,10 @@ fn same_name(seen: &str, claimed: &str) -> bool {
 
 /// The number of the element called `name`, waiting a little for it to appear.
 async fn find_by_name(
-    bridge: &Bridge,
+    browser: &Browser,
     action: &Action,
     name: &str,
-) -> Result<Option<u64>, BridgeError> {
+) -> Result<Option<u64>, BrowserError> {
     let nth = action
         .get("nth")
         .and_then(|n| n.parse::<usize>().ok())
@@ -125,7 +125,7 @@ async fn find_by_name(
         if attempt > 0 {
             tokio::time::sleep(std::time::Duration::from_millis(700)).await;
         }
-        let r = snapshot(bridge, action).await?;
+        let r = snapshot(browser, action).await?;
         let items = r["items"].as_array().cloned().unwrap_or_default();
         let exact: Vec<u64> = items
             .iter()
@@ -148,7 +148,7 @@ async fn find_by_name(
     Ok(None)
 }
 
-async fn act(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeError> {
+async fn act(browser: &Browser, action: &Action) -> Result<ActionResult, BrowserError> {
     let op = action.get("op").unwrap_or("click");
     let mut args = tab_args(action);
     if op == "scroll" {
@@ -157,7 +157,7 @@ async fn act(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeErr
             "direction".into(),
             json!(action.get("direction").unwrap_or("down")),
         );
-        let r = bridge.call("page.act", Value::Object(args)).await?;
+        let r = browser.call("page.act", Value::Object(args)).await?;
         return Ok(if r["ok"] == true {
             ActionResult::ok("Scrolled.")
         } else {
@@ -167,7 +167,7 @@ async fn act(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeErr
     let claimed = action.target.as_deref().unwrap_or("");
     let id = match action.get("id").and_then(|i| i.parse::<u64>().ok()) {
         Some(id) => id,
-        None if !claimed.trim().is_empty() => match find_by_name(bridge, action, claimed).await? {
+        None if !claimed.trim().is_empty() => match find_by_name(browser, action, claimed).await? {
             Some(id) => id,
             None => {
                 return Ok(ActionResult::not_found(format!(
@@ -183,7 +183,7 @@ async fn act(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeErr
         }
     };
     // Look again: the number must still name the element the gate judged.
-    let r = snapshot(bridge, action).await?;
+    let r = snapshot(browser, action).await?;
     let item = r["items"]
         .as_array()
         .and_then(|items| items.iter().find(|i| i["id"].as_u64() == Some(id)).cloned());
@@ -224,7 +224,7 @@ async fn act(bridge: &Bridge, action: &Action) -> Result<ActionResult, BridgeErr
     if action.get("clear") == Some("false") {
         args.insert("clear".into(), json!(false));
     }
-    let r = bridge.call("page.act", Value::Object(args)).await?;
+    let r = browser.call("page.act", Value::Object(args)).await?;
     let label = short(name, 60);
     Ok(if r["ok"] == true {
         match op {
@@ -270,13 +270,9 @@ mod tests {
     use super::*;
     use kyra_policy::Status;
     use std::sync::{Arc, Mutex};
-    use std::time::Duration;
 
-    fn fake(acted: Arc<Mutex<Vec<Value>>>) -> Bridge {
-        let bridge = Bridge::new(Duration::from_secs(1));
-        let ext = bridge.loopback();
-        ext.hello("1.16.1");
-        ext.serve(move |cmd, args| match cmd {
+    fn fake(acted: Arc<Mutex<Vec<Value>>>) -> Browser {
+        Browser::fake(move |cmd, args| match cmd {
             "page.snapshot" => Ok(json!({
                 "url": "https://mail.example/", "title": "Inbox",
                 "items": [
@@ -291,8 +287,7 @@ mod tests {
                 Ok(json!({ "ok": true, "name": "Archive", "option": "M" }))
             }
             _ => Err(format!("unknown command {cmd}")),
-        });
-        bridge
+        })
     }
 
     #[tokio::test]

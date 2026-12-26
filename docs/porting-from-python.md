@@ -16,7 +16,7 @@ Use the Python file as the behaviour reference when porting; the update notes in
 | memory, backups | `kyra-store` memory table, `kyra-core/src/memory.rs`, `backup.rs` | Done (learned names pending) |
 | screen OCR / vision | `kyra-hands/src/win/screen_read.rs` (UI Automation + Windows OCR) | Done (screenshot to Claude pending) |
 | `automation/workflows.py` (automations, modes) | `crates/kyra-routines` + `kyra-core/src/routines.rs` | Done (routines and triggers) |
-| `automation/browser_bridge.py` | `crates/kyra-bridge` (server, actions) | Done |
+| `automation/browser_bridge.py` | `crates/kyra-browser` (through Open Browser Use) | Done |
 | `automation/web_macros.py`, `page_agent.py` | Claude with the `browser_*` tools; per-site macros and the page agent | Pending |
 | `services/deep_research.py` | Web brain (milestone 6) | Pending |
 | `services/proactive_agent.py`, `intelligence/proactive_presence.py` | Milestone 6 | Done: `kyra-core/src/proactive.rs` (same principle: rules decide, no model call per tick) |
